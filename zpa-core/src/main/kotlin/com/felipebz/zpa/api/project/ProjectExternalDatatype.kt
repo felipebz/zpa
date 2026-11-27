@@ -17,41 +17,41 @@ import java.util.*
  * nullability, default, constraint or domain.
  */
 @ZpaExperimentalApi
-class ProjectExternalDatatype private constructor(
+public class ProjectExternalDatatype private constructor(
     /** `DATA_TYPE` verbatim, for example `NUMBER`, `TIMESTAMP(3)` or `INTERVAL DAY(2) TO SECOND(6)`. */
-    val name: String,
+    public val name: String,
     typeOwner: ProjectIdentifier?,
     length: Int?,
     lengthSemantics: LengthSemantics?,
     precision: Int?,
     scale: Int?
 ) {
-    enum class LengthSemantics { BYTE, CHAR }
+    public enum class LengthSemantics { BYTE, CHAR }
 
     /**
      * `DATA_TYPE_OWNER` as an exact dictionary name, preserved as supplied.
      * For named types, the value may reflect how the type was referenced
      * in the column declaration, including through a synonym.
      */
-    val typeOwner: Optional<ProjectIdentifier> = Optional.ofNullable(typeOwner)
+    public val typeOwner: Optional<ProjectIdentifier> = Optional.ofNullable(typeOwner)
 
     /** Declared length in [lengthSemantics] units (character length for character types, bytes for `RAW`). */
-    val length: OptionalInt = length?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
+    public val length: OptionalInt = length?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
-    val lengthSemantics: Optional<LengthSemantics> = Optional.ofNullable(lengthSemantics)
+    public val lengthSemantics: Optional<LengthSemantics> = Optional.ofNullable(lengthSemantics)
 
     /** `DATA_PRECISION` with dictionary meaning (binary digits for `FLOAT`, leading field precision for `INTERVAL`). */
-    val precision: OptionalInt = precision?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
+    public val precision: OptionalInt = precision?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     /** `DATA_SCALE` with dictionary meaning (may be negative; fractional seconds precision for datetime types). */
-    val scale: OptionalInt = scale?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
+    public val scale: OptionalInt = scale?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     /**
      * The existing built-in category recognized from the base name (the text before `(`), only for types without an
      * owner; `TIMESTAMP…` and `INTERVAL…` are [ProjectBuiltInTypeCategory.DATE]. Empty means the type is known but not
      * represented by a category (object types, `XMLTYPE`, `VECTOR`, `LONG RAW`, ...); its name and owner remain reliable.
      */
-    val category: Optional<ProjectBuiltInTypeCategory> = Optional.ofNullable(if (typeOwner == null) categoryOf(name) else null)
+    public val category: Optional<ProjectBuiltInTypeCategory> = Optional.ofNullable(if (typeOwner == null) categoryOf(name) else null)
 
     override fun equals(other: Any?): Boolean = other is ProjectExternalDatatype && name == other.name &&
         typeOwner == other.typeOwner && length == other.length && lengthSemantics == other.lengthSemantics &&
@@ -70,7 +70,7 @@ class ProjectExternalDatatype private constructor(
         if (args.isNotEmpty()) append(args.joinToString(", ", "[", "]"))
     }
 
-    companion object {
+    public companion object {
         /**
          * @param dataType `DATA_TYPE`, nonblank
          * @param dataTypeOwner `DATA_TYPE_OWNER` as an exact dictionary name, or null
@@ -82,7 +82,7 @@ class ProjectExternalDatatype private constructor(
          *   semantics without a length
          */
         @JvmStatic
-        fun of(
+        public fun of(
             dataType: String,
             dataTypeOwner: String?,
             length: Int?,

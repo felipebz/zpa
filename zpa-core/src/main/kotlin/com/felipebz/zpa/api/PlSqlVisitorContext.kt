@@ -21,10 +21,10 @@ import com.felipebz.zpa.symbols.local.LocalFields
 import com.felipebz.zpa.symbols.local.LocalSemanticFacts
 import com.felipebz.zpa.symbols.local.LocalValueCategories
 
-open class PlSqlVisitorContext private constructor(private val rootTree: AstNode?,
+public open class PlSqlVisitorContext private constructor(private val rootTree: AstNode?,
                                                    private val plSqlFile: PlSqlFile?,
                                                    private val parsingException: RecognitionException?,
-                                                   var formsMetadata: FormsMetadata?) {
+                                                   public var formsMetadata: FormsMetadata?) {
     /**
      * Deprecated: part of the legacy symbol model, removed in the next major version. Use the read queries of
      * PlSqlVisitorContext instead: nameBinding, usageEvidence, hidingEvidence, exceptionBinding, regionUncertainty,
@@ -36,7 +36,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
         "regionUncertainty, valueCategory and declaredType."
     )
     @Suppress("DEPRECATION")
-    var symbolTable: SymbolTable = SymbolTableImpl()
+    public var symbolTable: SymbolTable = SymbolTableImpl()
     /**
      * Deprecated: part of the legacy symbol model, removed in the next major version. Use the read queries of
      * PlSqlVisitorContext instead: nameBinding, usageEvidence, hidingEvidence, exceptionBinding, regionUncertainty,
@@ -48,23 +48,23 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
         "regionUncertainty, valueCategory and declaredType."
     )
     @Suppress("DEPRECATION")
-    var currentScope: Scope? = null
+    public var currentScope: Scope? = null
 
-    constructor(rootTree: AstNode,
+    public constructor(rootTree: AstNode,
                 plsqlFile: PlSqlFile?,
                 metadata: FormsMetadata?) :
         this(rootTree, plsqlFile, null, metadata)
 
-    constructor(plsqlFile: PlSqlFile?,
+    public constructor(plsqlFile: PlSqlFile?,
                 parsingException: RecognitionException,
                 metadata: FormsMetadata?) :
         this(null, plsqlFile, parsingException, metadata)
 
-    fun rootTree() = rootTree
+    public fun rootTree(): AstNode? = rootTree
 
-    fun plSqlFile() = plSqlFile
+    public fun plSqlFile(): PlSqlFile? = plSqlFile
 
-    fun parsingException() = parsingException
+    public fun parsingException(): RecognitionException? = parsingException
 
     /** The file's local semantic resolution, left by the pipeline's pre-pass; null when it did not run or failed. */
     internal var localSemanticFacts: LocalSemanticFacts? = null
@@ -96,14 +96,14 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * hole. Parsed only when asked, at most once per expression in a scan.
      */
     @ZpaExperimentalApi
-    fun dynamicSql(expression: AstNode): DynamicSqlText? = dynamicSqlSupport().fromExpression(expression, ::isNumberValue)
+    public fun dynamicSql(expression: AstNode): DynamicSqlText? = dynamicSqlSupport().fromExpression(expression, ::isNumberValue)
 
     /**
      * The SQL text built by joining [parts] in order, each a node of this file classified as in [dynamicSql]: for a
      * text gathered from several places, such as the assignments of a variable. Cached per list of nodes.
      */
     @ZpaExperimentalApi
-    fun dynamicSql(parts: List<AstNode>): DynamicSqlText? = dynamicSqlSupport().fromParts(parts, ::isNumberValue)
+    public fun dynamicSql(parts: List<AstNode>): DynamicSqlText? = dynamicSqlSupport().fromParts(parts, ::isNumberValue)
 
     /** Whether [expression], a hole of a dynamic text, is a number: such a value writes no name into the text. */
     private fun isNumberValue(expression: AstNode): Boolean = valueCategories?.isNumber(expression) == true
@@ -120,7 +120,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * the file did not complete, the answer is [UsageEvidence.Unavailable] for every declaration: report nothing then.
      */
     @ZpaExperimentalApi
-    fun usageEvidence(declaration: AstNode): UsageEvidence =
+    public fun usageEvidence(declaration: AstNode): UsageEvidence =
         localSemanticFacts?.usages?.evidence(declaration) ?: UsageEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -133,7 +133,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * analysis of the file did not complete, the answer is [HidingEvidence.Unavailable]: report nothing then.
      */
     @ZpaExperimentalApi
-    fun hidingEvidence(declaration: AstNode): HidingEvidence =
+    public fun hidingEvidence(declaration: AstNode): HidingEvidence =
         localSemanticFacts?.hiding?.evidence(declaration) ?: HidingEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -143,7 +143,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * [ExceptionBinding.Unknown] is never a proof.
      */
     @ZpaExperimentalApi
-    fun exceptionBinding(name: AstNode): ExceptionBinding =
+    public fun exceptionBinding(name: AstNode): ExceptionBinding =
         localSemanticFacts?.exceptions?.binding(name) ?: ExceptionBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -151,7 +151,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * its body): empty when that region, and every region inside it, is complete. Null when the file was not analyzed.
      */
     @ZpaExperimentalApi
-    fun regionUncertainty(node: AstNode): Set<Uncertainty>? = localSemanticFacts?.exceptions?.regionUncertainty(node)
+    public fun regionUncertainty(node: AstNode): Set<Uncertainty>? = localSemanticFacts?.exceptions?.regionUncertainty(node)
 
     /**
      * What [name], a `VARIABLE_NAME` read in an expression (in PL/SQL, or in SQL inside PL/SQL), naming a call in a
@@ -181,7 +181,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * Oracle compiles the text on its own: no declaration of the file is visible there.
      */
     @ZpaExperimentalApi
-    fun nameBinding(name: AstNode): NameBinding {
+    public fun nameBinding(name: AstNode): NameBinding {
         val facts = localSemanticFacts ?: return NameBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
         if (name.parentOrNull != null && rootTree != null) {
             val root = generateSequence(name) { it.parentOrNull }.last()
@@ -207,7 +207,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * `RETURNING t`) and any other node are [NameBinding.Unavailable].
      */
     @ZpaExperimentalApi
-    fun typeBinding(name: AstNode): NameBinding =
+    public fun typeBinding(name: AstNode): NameBinding =
         localSemanticFacts?.names?.typeBinding(name) ?: NameBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -253,7 +253,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * name outside static SQL, is [ColumnBinding.Unavailable].
      */
     @ZpaExperimentalApi
-    fun columnBinding(name: AstNode): ColumnBinding {
+    public fun columnBinding(name: AstNode): ColumnBinding {
         if (localSemanticFacts == null) return ColumnBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
         val root = generateSequence(name) { it.parentOrNull }.last()
         if (root !== rootTree) {
@@ -272,7 +272,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * not decided, or when the file was not analyzed. Only `false` is a proof: no outer join gives nulls for [source].
      */
     @ZpaExperimentalApi
-    fun mayBeOuterJoined(source: ColumnSource): Boolean {
+    public fun mayBeOuterJoined(source: ColumnSource): Boolean {
         if (localSemanticFacts == null) return true
         val root = generateSequence(source.node) { it.parentOrNull }.last()
         if (root !== rootTree) {
@@ -288,7 +288,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * file was not analyzed.
      */
     @ZpaExperimentalApi
-    fun isOuterJoined(source: ColumnSource): Boolean {
+    public fun isOuterJoined(source: ColumnSource): Boolean {
         if (localSemanticFacts == null) return false
         val root = generateSequence(source.node) { it.parentOrNull }.last()
         if (root !== rootTree) {
@@ -349,7 +349,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * method: [CallBinding.KeptLocal] for a value of the file, the project's answer for the written name otherwise.
      */
     @ZpaExperimentalApi
-    fun callBinding(name: AstNode): CallBinding {
+    public fun callBinding(name: AstNode): CallBinding {
         val facts = localSemanticFacts ?: return CallBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
         if (name.parentOrNull != null && rootTree != null) {
             val root = generateSequence(name) { it.parentOrNull }.last()
@@ -384,7 +384,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * their [CursorBinding.Local.arguments] and [CursorBinding.Project.arguments] are null.
      */
     @ZpaExperimentalApi
-    fun cursorBinding(name: AstNode): CursorBinding =
+    public fun cursorBinding(name: AstNode): CursorBinding =
         cursors?.takeIf { localSemanticFacts != null }?.binding(name) ?: CursorBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -417,7 +417,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * (a `${'$'}IF`, a substitution) leaves the member undecided.
      */
     @ZpaExperimentalApi
-    fun fieldBinding(segment: AstNode): FieldBinding =
+    public fun fieldBinding(segment: AstNode): FieldBinding =
         fields?.takeIf { localSemanticFacts != null }?.binding(segment) ?: FieldBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -440,7 +440,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * documents for a reference, the host variable is not typed.
      */
     @ZpaExperimentalApi
-    fun valueCategory(name: AstNode): ValueCategory =
+    public fun valueCategory(name: AstNode): ValueCategory =
         if (localSemanticFacts == null) ValueCategory.Unavailable(Unavailability.FILE_NOT_ANALYZED)
         else valueCategories?.category(name) ?: ValueCategory.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
@@ -468,7 +468,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * the category of a value of the type, followed as [valueCategory] follows a value's type.
      */
     @ZpaExperimentalApi
-    fun declaredType(node: AstNode): DeclaredType =
+    public fun declaredType(node: AstNode): DeclaredType =
         if (localSemanticFacts == null) DeclaredType.Unavailable(Unavailability.FILE_NOT_ANALYZED)
         else valueCategories?.declaredType(node, fields) ?: DeclaredType.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
@@ -479,7 +479,7 @@ open class PlSqlVisitorContext private constructor(private val rootTree: AstNode
      * variable of a body, a project that is not prepared) or [datatype] is another node.
      */
     @ZpaExperimentalApi
-    fun projectTypeReference(datatype: AstNode): ProjectTypeReference? =
+    public fun projectTypeReference(datatype: AstNode): ProjectTypeReference? =
         localSemanticFacts?.let { valueCategories?.projectTypeReference(datatype) }
 
 }

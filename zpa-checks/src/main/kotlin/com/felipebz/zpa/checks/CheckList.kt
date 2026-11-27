@@ -5,11 +5,11 @@
 
 package com.felipebz.zpa.checks
 
-object CheckList {
+public object CheckList {
 
-    const val SONAR_WAY_PROFILE = "Sonar way"
+    public const val SONAR_WAY_PROFILE: String = "Sonar way"
 
-    val checks: List<Class<*>>
+    public val checks: List<Class<*>>
         get() = listOf(
                 EmptyBlockCheck::class.java,
                 ParsingErrorCheck::class.java,

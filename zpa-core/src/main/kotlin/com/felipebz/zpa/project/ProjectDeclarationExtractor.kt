@@ -17,11 +17,11 @@ import java.util.*
  * This scanner deliberately understands declaration boundaries only; it does not parse
  * PL/SQL statements or expressions.
  */
-fun interface ProjectDeclarationSourceExtractor {
-    fun extract(fileId: FileId, source: String): List<ProjectDeclaration>
+public fun interface ProjectDeclarationSourceExtractor {
+    public fun extract(fileId: FileId, source: String): List<ProjectDeclaration>
 }
 
-class ProjectDeclarationExtractor(
+public class ProjectDeclarationExtractor(
     configuration: PlSqlConfiguration = PlSqlConfiguration(StandardCharsets.UTF_8, true)
 ) : ProjectDeclarationSourceExtractor {
     /** FLR lexers keep mutable cursor state, so a concurrent preparation needs one per worker. */

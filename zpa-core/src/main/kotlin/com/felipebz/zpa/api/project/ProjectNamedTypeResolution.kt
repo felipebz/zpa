@@ -16,16 +16,16 @@ import java.util.*
  * cardinality. Subtype bases, anchors and `REF` are not followed.
  */
 @ZpaExperimentalApi
-class ProjectNamedTypeResolution private constructor(
-    val status: Status,
-    val name: ProjectQualifiedName,
+public class ProjectNamedTypeResolution private constructor(
+    public val status: Status,
+    public val name: ProjectQualifiedName,
     packageOwner: ProjectQualifiedName?,
     declaration: ProjectTypeDeclarationView?,
     candidates: List<ProjectTypeDeclarationView>,
     failures: List<ProjectPreparationFailure>,
     synonyms: List<ProjectExternalSynonym> = emptyList()
 ) {
-    enum class Status {
+    public enum class Status {
         RESOLVED,
         AMBIGUOUS,
         NOT_FOUND_IN_PROJECT,
@@ -34,19 +34,19 @@ class ProjectNamedTypeResolution private constructor(
     }
 
     /** The explicit package lookup context supplied by the caller, if any. */
-    val packageOwner: Optional<ProjectQualifiedName> = Optional.ofNullable(packageOwner)
+    public val packageOwner: Optional<ProjectQualifiedName> = Optional.ofNullable(packageOwner)
 
     /** Present only for [Status.RESOLVED]. */
-    val declaration: Optional<ProjectTypeDeclarationView> = Optional.ofNullable(declaration)
+    public val declaration: Optional<ProjectTypeDeclarationView> = Optional.ofNullable(declaration)
 
     /** Runtime-unmodifiable known matches in index order. */
-    val candidates: List<ProjectTypeDeclarationView> = immutableList(candidates)
+    public val candidates: List<ProjectTypeDeclarationView> = immutableList(candidates)
 
     /** Runtime-unmodifiable preparation failures; nonempty only for [Status.INCOMPLETE_INDEX]. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     /** As [ProjectValueResolution.synonyms], for the type name. Runtime-unmodifiable. */
-    val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
+    public val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
 
     init {
         when (status) {

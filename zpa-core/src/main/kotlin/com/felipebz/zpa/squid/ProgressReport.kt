@@ -12,7 +12,7 @@ import java.util.concurrent.locks.Condition
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-class ProgressReport @JvmOverloads constructor(threadName: String,
+public class ProgressReport @JvmOverloads constructor(threadName: String,
                                                private val period: Long,
                                                private val logger: Logger = Loggers.getLogger(ProgressReport::class.java)) :
     Runnable {
@@ -51,7 +51,7 @@ class ProgressReport @JvmOverloads constructor(threadName: String,
     }
 
     @Synchronized
-    fun start(files: Collection<String>) {
+    public fun start(files: Collection<String>) {
         count = files.size
         iterator = files.iterator()
 
@@ -62,7 +62,7 @@ class ProgressReport @JvmOverloads constructor(threadName: String,
     }
 
     @Synchronized
-    fun nextFile() {
+    public fun nextFile() {
         if (iterator.hasNext()) {
             currentFileNumber++
             currentFile = iterator.next()
@@ -70,7 +70,7 @@ class ProgressReport @JvmOverloads constructor(threadName: String,
     }
 
     @Synchronized
-    fun stop() {
+    public fun stop() {
         interrupted.set(true)
         success = true
         thread.interrupt()
@@ -78,13 +78,13 @@ class ProgressReport @JvmOverloads constructor(threadName: String,
     }
 
     @Synchronized
-    fun cancel() {
+    public fun cancel() {
         interrupted.set(true)
         thread.interrupt()
         join()
     }
 
-    fun join() {
+    public fun join() {
         try {
             thread.join()
         } catch (e: InterruptedException) {

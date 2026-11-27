@@ -15,20 +15,20 @@ import java.util.stream.Stream
  * A narrow source adapter shared by frontends. The reader is used only while the per-file
  * declaration facts are being built; neither it nor its source contents enter the index.
  */
-class ProjectSource(
-    val fileId: FileId,
+public class ProjectSource(
+    public val fileId: FileId,
     private val reader: ProjectSourceReader
 ) {
-    fun contents(): String = reader.read()
+    public fun contents(): String = reader.read()
 }
 
-fun interface ProjectSourceReader {
-    fun read(): String
+public fun interface ProjectSourceReader {
+    public fun read(): String
 }
 
 /** Builds the AST-free project declaration index before file-local analysis. */
 @OptIn(ZpaExperimentalApi::class)
-class ProjectIndexPreparation private constructor(
+public class ProjectIndexPreparation private constructor(
     private val extractor: ProjectDeclarationSourceExtractor,
     /**
      * The schemas: each file's from [ProjectExternalContext.fileSchema], given to the declarations written without an
@@ -36,9 +36,9 @@ class ProjectIndexPreparation private constructor(
      */
     private val schemas: ProjectExternalContext
 ) {
-    constructor(extractor: ProjectDeclarationSourceExtractor = ProjectDeclarationExtractor()) : this(extractor, ProjectExternalContext.none())
+    public constructor(extractor: ProjectDeclarationSourceExtractor = ProjectDeclarationExtractor()) : this(extractor, ProjectExternalContext.none())
 
-    fun prepare(sources: Collection<ProjectSource>, concurrent: Boolean = true): ProjectIndexPreparationResult {
+    public fun prepare(sources: Collection<ProjectSource>, concurrent: Boolean = true): ProjectIndexPreparationResult {
         require(sources.map { it.fileId }.distinct().size == sources.size) {
             "Project sources must have unique file identities"
         }
@@ -74,27 +74,27 @@ class ProjectIndexPreparation private constructor(
         )
     }
 
-    companion object {
+    public companion object {
         /** A preparation whose declarations get the schemas files compile in ([schemas] supplies the paths and default). */
         @ZpaExperimentalApi
         @JvmStatic
-        fun withSchemas(extractor: ProjectDeclarationSourceExtractor, schemas: ProjectExternalContext): ProjectIndexPreparation =
+        public fun withSchemas(extractor: ProjectDeclarationSourceExtractor, schemas: ProjectExternalContext): ProjectIndexPreparation =
             ProjectIndexPreparation(extractor, schemas)
     }
 }
 
 
 /** Failure summary retained without the exception or any parser state. */
-data class ProjectIndexPreparationFailure(
+public data class ProjectIndexPreparationFailure(
     val fileId: FileId,
     val exceptionType: String
 )
 
 /** Immutable result of preparing the project declaration index. */
 @OptIn(ZpaExperimentalApi::class)
-class ProjectIndexPreparationResult(
-    val index: ProjectSymbolIndex,
-    val attemptedFileCount: Int,
+public class ProjectIndexPreparationResult(
+    public val index: ProjectSymbolIndex,
+    public val attemptedFileCount: Int,
     failures: Collection<ProjectIndexPreparationFailure>
 ) {
     /**
@@ -102,7 +102,7 @@ class ProjectIndexPreparationResult(
      * this result uses them by default, so the index and the lookups cannot disagree.
      */
     @ZpaExperimentalApi
-    var schemas: ProjectExternalContext = ProjectExternalContext.none()
+    public var schemas: ProjectExternalContext = ProjectExternalContext.none()
         private set
 
     internal constructor(
@@ -114,8 +114,8 @@ class ProjectIndexPreparationResult(
     /** The same result over [index], a view of this one's index. */
     internal fun withIndex(index: ProjectSymbolIndex) = ProjectIndexPreparationResult(index, attemptedFileCount, failures, schemas)
 
-    val failures: List<ProjectIndexPreparationFailure> = immutableList(failures)
-    val successfulFileCount: Int = attemptedFileCount - this.failures.size
+    public val failures: List<ProjectIndexPreparationFailure> = immutableList(failures)
+    public val successfulFileCount: Int = attemptedFileCount - this.failures.size
 
     init {
         require(attemptedFileCount >= 0) { "Attempted file count cannot be negative" }

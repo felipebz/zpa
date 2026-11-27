@@ -19,8 +19,8 @@ import com.felipebz.zpa.api.symbols.PlSqlType
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class ExceptionDatatype : PlSqlDatatype {
-    override val type = PlSqlType.EXCEPTION
+public class ExceptionDatatype : PlSqlDatatype {
+    override val type: PlSqlType = PlSqlType.EXCEPTION
 
     override val name: String = "EXCEPTION"
 

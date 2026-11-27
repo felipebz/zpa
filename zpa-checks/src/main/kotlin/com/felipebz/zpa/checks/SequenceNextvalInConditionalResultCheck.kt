@@ -18,7 +18,7 @@ import java.util.*
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class SequenceNextvalInConditionalResultCheck : AbstractBaseCheck() {
+public class SequenceNextvalInConditionalResultCheck : AbstractBaseCheck() {
 
     private val reportedNextvals = Collections.newSetFromMap(IdentityHashMap<AstNode, Boolean>())
 

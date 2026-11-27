@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * impossible overloads only; it is not a complete datatype and implies no overload preference.
  */
 @ZpaExperimentalApi
-enum class ProjectDatatypeFamily {
+public enum class ProjectDatatypeFamily {
     /** NUMBER, PLS_INTEGER, BINARY_FLOAT, BINARY_DOUBLE and their predefined subtypes. */
     NUMERIC,
 

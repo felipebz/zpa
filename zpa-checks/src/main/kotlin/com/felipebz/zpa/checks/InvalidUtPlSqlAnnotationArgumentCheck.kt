@@ -14,7 +14,7 @@ import java.util.*
 @Rule(priority = Priority.MAJOR, tags = [Tags.UTPLSQL, Tags.BUG], category = RuleCategory.LOGIC_ERROR)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class InvalidUtPlSqlAnnotationArgumentCheck : AbstractBaseCheck() {
+public class InvalidUtPlSqlAnnotationArgumentCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         val contextModel = UtPlSqlContextCollector.collect(node)
@@ -176,7 +176,7 @@ class InvalidUtPlSqlAnnotationArgumentCheck : AbstractBaseCheck() {
             tag.none { it in TAG_EXPRESSION_CHARACTERS } &&
             tag !in RESERVED_TAG_WORDS
 
-    companion object {
+    public companion object {
         private val TAG_EXPRESSION_CHARACTERS = setOf('(', ')', '&', '|', '!')
         private val RESERVED_TAG_WORDS = setOf("none", "any")
         private val PACKAGE_ONLY = setOf(

@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.utils.log
 
-class ZpaLoggers : Loggers() {
+public class ZpaLoggers : Loggers() {
     override fun getLogger(name: String): Logger {
         return ZpaLogger(java.util.logging.Logger.getLogger(name))
     }

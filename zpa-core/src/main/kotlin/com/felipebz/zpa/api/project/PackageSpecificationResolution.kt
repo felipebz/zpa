@@ -10,13 +10,13 @@ import java.util.*
 
 /** Result of correlating a package-body implementation with its package specification. */
 @ZpaExperimentalApi
-class PackageSpecificationResolution private constructor(
-    val status: Status,
+public class PackageSpecificationResolution private constructor(
+    public val status: Status,
     body: PackageSubprogram?,
     specification: PackageSubprogram?
 ) {
     /** The outcome of the package specification query. */
-    enum class Status {
+    public enum class Status {
         RESOLVED,
         NOT_FOUND,
         AMBIGUOUS,
@@ -25,9 +25,9 @@ class PackageSpecificationResolution private constructor(
         NOT_APPLICABLE
     }
 
-    val body: Optional<PackageSubprogram> = Optional.ofNullable(body)
+    public val body: Optional<PackageSubprogram> = Optional.ofNullable(body)
 
-    val specification: Optional<PackageSubprogram> = Optional.ofNullable(specification)
+    public val specification: Optional<PackageSubprogram> = Optional.ofNullable(specification)
 
     internal companion object {
         @JvmSynthetic

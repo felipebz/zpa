@@ -13,10 +13,10 @@ import com.felipebz.zpa.project.ProjectSource
 
 /** Source-independent entry point to the existing Project System preparation pipeline. */
 @ZpaExperimentalApi
-object ProjectSnapshots {
+public object ProjectSnapshots {
     /** Prepares synchronously with concurrent source reads/extraction enabled. */
     @JvmStatic
-    fun prepare(sources: Collection<ProjectSourceInput>): ProjectSnapshot = prepare(sources, true)
+    public fun prepare(sources: Collection<ProjectSourceInput>): ProjectSnapshot = prepare(sources, true)
 
     /**
      * Stabilizes collection membership, then synchronously reads/extracts all sources.
@@ -32,7 +32,7 @@ object ProjectSnapshots {
      * @throws IllegalArgumentException if file identities are blank or duplicated
      */
     @JvmStatic
-    fun prepare(sources: Collection<ProjectSourceInput>, concurrent: Boolean): ProjectSnapshot {
+    public fun prepare(sources: Collection<ProjectSourceInput>, concurrent: Boolean): ProjectSnapshot {
         // Stabilize caller membership before constructing validated core source adapters.
         val inputs = sources.toList()
         val preparedSources = inputs.map { input ->

@@ -10,13 +10,13 @@ import com.felipebz.zpa.project.immutableList
 
 /** Immutable package subprogram metadata exposed to project-aware custom rules. */
 @ZpaExperimentalApi
-class PackageSubprogram private constructor(
-    val kind: PackageSubprogramKind,
+public class PackageSubprogram private constructor(
+    public val kind: PackageSubprogramKind,
     parameters: List<PackageParameter>,
     /** Whether this package function declaration is marked DETERMINISTIC. */
-    val isDeterministic: Boolean
+    public val isDeterministic: Boolean
 ) {
-    val parameters: List<PackageParameter> = immutableList(parameters)
+    public val parameters: List<PackageParameter> = immutableList(parameters)
 
     internal companion object {
         @JvmSynthetic

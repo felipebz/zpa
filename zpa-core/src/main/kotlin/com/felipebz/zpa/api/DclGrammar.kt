@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.PlSqlKeyword.*
 import com.felipebz.zpa.api.PlSqlPunctuator.*
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class DclGrammar : GrammarRuleKey {
+public enum class DclGrammar : GrammarRuleKey {
 
     IDENTIFIER_OR_KEYWORD,
     GRANT_STATEMENT,
@@ -30,8 +30,8 @@ enum class DclGrammar : GrammarRuleKey {
     REVOKE_ROLES_FROM_PROGRAMS,
     DCL_COMMAND;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             createDclCommands(b)
         }
 

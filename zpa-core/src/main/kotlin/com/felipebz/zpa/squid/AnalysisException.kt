@@ -5,4 +5,4 @@
 
 package com.felipebz.zpa.squid
 
-class AnalysisException(string: String, e: Throwable) : RuntimeException(string, e)
+public class AnalysisException(string: String, e: Throwable) : RuntimeException(string, e)

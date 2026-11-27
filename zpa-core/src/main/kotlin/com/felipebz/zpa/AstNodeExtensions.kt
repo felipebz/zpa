@@ -10,12 +10,12 @@ import com.felipebz.flr.api.AstNodeType
 import com.felipebz.zpa.api.squid.SemanticAstNode
 
 
-fun AstNode?.typeIs(type: AstNodeType): Boolean = this?.type == type
+public fun AstNode?.typeIs(type: AstNodeType): Boolean = this?.type == type
 
-fun AstNode?.typeIs(types: Array<out AstNodeType>): Boolean  =
+public fun AstNode?.typeIs(types: Array<out AstNodeType>): Boolean  =
     types.any { it == this?.type }
 
-fun AstNode.asSemantic(): SemanticAstNode = (this as SemanticAstNode)
+public fun AstNode.asSemantic(): SemanticAstNode = (this as SemanticAstNode)
 
-fun List<AstNode>.asSemantic(): List<SemanticAstNode> =
+public fun List<AstNode>.asSemantic(): List<SemanticAstNode> =
     this.map { it.asSemantic() }

@@ -7,7 +7,7 @@ package com.felipebz.zpa.rules
 
 import org.sonar.api.server.rule.RulesDefinition
 
-class SonarQubeRuleParamAdapter(private val param: RulesDefinition.NewParam) : ZpaRuleParam {
+internal class SonarQubeRuleParamAdapter(private val param: RulesDefinition.NewParam) : ZpaRuleParam {
     override val key: String
         get() = param.key()
 

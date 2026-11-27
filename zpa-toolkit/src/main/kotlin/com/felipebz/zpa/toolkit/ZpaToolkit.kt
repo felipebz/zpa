@@ -7,7 +7,7 @@ package com.felipebz.zpa.toolkit
 
 import com.felipebz.flr.toolkit.Toolkit
 
-fun main() {
+public fun main() {
     val toolkit = Toolkit("ZPA Toolkit", ZpaConfigurationModel())
     toolkit.run()
 }

@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.semantics.ColumnBinding
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class NotInWithNullCheck : AbstractBaseCheck() {
+public class NotInWithNullCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.IN_EXPRESSION, PlSqlGrammar.COMPARISON_EXPRESSION)

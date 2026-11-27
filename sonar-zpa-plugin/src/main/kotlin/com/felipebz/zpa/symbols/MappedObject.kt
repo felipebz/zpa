@@ -10,7 +10,7 @@ import com.felipebz.zpa.api.PlSqlFile
 import org.sonar.api.batch.fs.InputFile
 import java.nio.file.Path
 
-data class MappedObject(
+internal data class MappedObject(
     val identifier: String,
     val objectType: AstNodeType,
     val fileType: PlSqlFile.Type,

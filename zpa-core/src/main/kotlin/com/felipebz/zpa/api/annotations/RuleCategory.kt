@@ -6,7 +6,7 @@
 package com.felipebz.zpa.api.annotations
 
 /** The kind of problem a rule finds in PL/SQL code. */
-enum class RuleCategory {
+public enum class RuleCategory {
     /** Not declared by the rule. */
     UNSPECIFIED,
 

@@ -13,25 +13,25 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * list a cursor row follows, as zpa resolves it from the value's declared type. A guess is never a [Field].
  */
 @ZpaExperimentalApi
-sealed interface FieldBinding {
+public sealed interface FieldBinding {
     /** The segment names [declaration]. */
-    class Field(val declaration: FieldDeclaration) : FieldBinding {
-        override fun equals(other: Any?) = other is Field && declaration == other.declaration
+    public class Field(public val declaration: FieldDeclaration) : FieldBinding {
+        override fun equals(other: Any?): Boolean = other is Field && declaration == other.declaration
 
-        override fun hashCode() = declaration.hashCode()
+        override fun hashCode(): Int = declaration.hashCode()
 
-        override fun toString() = "Field($declaration)"
+        override fun toString(): String = "Field($declaration)"
     }
 
     /** Not decided; [reasons] says what the analysis could not see. Never a proof that the segment is not a field. */
-    class Unknown(reasons: Set<Uncertainty>) : FieldBinding {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>) : FieldBinding {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 
     /**
@@ -39,7 +39,7 @@ sealed interface FieldBinding {
      * record type of this file, a cursor row whose select list names every item, or an object type whose whole
      * supertype chain is known. Oracle rejects the reference (PLS-00302).
      */
-    data object NoSuchField : FieldBinding
+    public data object NoSuchField : FieldBinding
 
     /**
      * Not a field, and no proof of a missing one: the node is not a segment written after a value (the first name of a
@@ -47,12 +47,12 @@ sealed interface FieldBinding {
      * have, a column of a table's or view's `%ROWTYPE`, a segment of a record whose select list repeats a name), or the
      * file was not analyzed.
      */
-    class Unavailable(val reason: Unavailability) : FieldBinding {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : FieldBinding {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
@@ -65,30 +65,30 @@ sealed interface FieldBinding {
  * column name, one without a name at its start.
  */
 @ZpaExperimentalApi
-class FieldDeclaration internal constructor(
-    val kind: FieldDeclarationKind,
-    val ordinal: Int,
-    val line: Int,
-    val column: Int,
-    val fileId: String? = null
+public class FieldDeclaration internal constructor(
+    public val kind: FieldDeclarationKind,
+    public val ordinal: Int,
+    public val line: Int,
+    public val column: Int,
+    public val fileId: String? = null
 ) {
-    override fun equals(other: Any?) = other is FieldDeclaration && kind == other.kind && ordinal == other.ordinal &&
+    override fun equals(other: Any?): Boolean = other is FieldDeclaration && kind == other.kind && ordinal == other.ordinal &&
         line == other.line && column == other.column && fileId == other.fileId
 
-    override fun hashCode() = (((kind.hashCode() * 31 + ordinal) * 31 + line) * 31 + column) * 31 + fileId.hashCode()
+    override fun hashCode(): Int = (((kind.hashCode() * 31 + ordinal) * 31 + line) * 31 + column) * 31 + fileId.hashCode()
 
-    override fun toString() = "$kind#$ordinal@" + (fileId?.let { "$it:" } ?: "") + "$line:$column"
+    override fun toString(): String = "$kind#$ordinal@" + (fileId?.let { "$it:" } ?: "") + "$line:$column"
 }
 
 /** A field of a record type declared in this file: its [name] as written, and the [declaration] [FieldBinding.Field] gives for it. */
 @ZpaExperimentalApi
-class DeclaredField internal constructor(val name: String, val declaration: FieldDeclaration) {
-    override fun toString() = "$name=$declaration"
+public class DeclaredField internal constructor(public val name: String, public val declaration: FieldDeclaration) {
+    override fun toString(): String = "$name=$declaration"
 }
 
 /** What a [FieldDeclaration] is a member of. */
 @ZpaExperimentalApi
-enum class FieldDeclarationKind {
+public enum class FieldDeclarationKind {
     /** A field of a record type. */
     RECORD_FIELD,
 

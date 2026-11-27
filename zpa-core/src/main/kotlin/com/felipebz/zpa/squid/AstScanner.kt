@@ -38,7 +38,7 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
 @OptIn(ZpaExperimentalApi::class)
-class AstScanner @JvmOverloads constructor(private val checks: Collection<PlSqlVisitor>,
+public class AstScanner @JvmOverloads constructor(private val checks: Collection<PlSqlVisitor>,
                  private val formsMetadata: FormsMetadata?,
                  isErrorRecoveryEnabled: Boolean,
                  charset: Charset = StandardCharsets.UTF_8,
@@ -56,7 +56,7 @@ class AstScanner @JvmOverloads constructor(private val checks: Collection<PlSqlV
     )
 
     /** Java-friendly variant of [scanFile]: [FileId] is an inline class, so Java cannot call it directly. */
-    fun scanFile(inputFile: PlSqlFile, extraVisitors: List<PlSqlVisitor>, fileId: String): AstScannerResult =
+    public fun scanFile(inputFile: PlSqlFile, extraVisitors: List<PlSqlVisitor>, fileId: String): AstScannerResult =
         scanFile(inputFile, extraVisitors, FileId(fileId))
 
     /**
@@ -71,7 +71,7 @@ class AstScanner @JvmOverloads constructor(private val checks: Collection<PlSqlV
      * calls: create them for each call.
      */
     @JvmOverloads
-    fun scanFile(
+    public fun scanFile(
         inputFile: PlSqlFile,
         extraVisitors: List<PlSqlVisitor> = emptyList(),
         fileId: FileId = FileId(inputFile.path().toString())
@@ -189,7 +189,7 @@ class AstScanner @JvmOverloads constructor(private val checks: Collection<PlSqlV
         return rootException
     }
 
-    companion object {
+    public companion object {
         private val LOG = Loggers.getLogger(AstScanner::class.java)
         private val lock = ReentrantLock()
     }

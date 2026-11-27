@@ -11,16 +11,16 @@ import com.felipebz.flr.api.Trivia
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.checks.PlSqlCheck
 
-class MetricsVisitor : PlSqlCheck() {
+public class MetricsVisitor : PlSqlCheck() {
 
-    var numberOfStatements: Int = 0
+    public var numberOfStatements: Int = 0
         private set
     private val linesOfCode = HashSet<Int>()
     private val linesOfComments = HashSet<Int>()
     private val noSonar = HashSet<Int>()
     private val executableLines = HashSet<Int>()
 
-    val linesWithNoSonar: Set<Int>
+    public val linesWithNoSonar: Set<Int>
         get() = noSonar
 
     override fun init() {
@@ -63,13 +63,13 @@ class MetricsVisitor : PlSqlCheck() {
         }
     }
 
-    fun getLinesOfCode(): Set<Int> = linesOfCode
+    public fun getLinesOfCode(): Set<Int> = linesOfCode
 
-    fun getLinesOfComments(): Set<Int> = linesOfComments
+    public fun getLinesOfComments(): Set<Int> = linesOfComments
 
-    fun getExecutableLines(): Set<Int> = executableLines
+    public fun getExecutableLines(): Set<Int> = executableLines
 
-    companion object {
+    public companion object {
         private val newlineChars = charArrayOf('\n', '\r')
     }
 

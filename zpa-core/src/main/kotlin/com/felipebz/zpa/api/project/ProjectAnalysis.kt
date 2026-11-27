@@ -14,7 +14,7 @@ import com.felipebz.zpa.symbols.packageNameOf
 
 /** Read-only project information available to a custom check during one analysis run. */
 @ZpaExperimentalApi
-class ProjectAnalysis private constructor(contextHolder: Any) {
+public class ProjectAnalysis private constructor(contextHolder: Any) {
 
     internal val projectAnalysisContext = contextHolder as? ProjectAnalysisContext
         ?: throw IllegalArgumentException("Unexpected project analysis context")
@@ -24,14 +24,14 @@ class ProjectAnalysis private constructor(contextHolder: Any) {
      * a new run issues a new snapshot with its own declaration-ID scope. For a run without a
      * prepared project the snapshot reports [ProjectPreparationState.NOT_PREPARED].
      */
-    val snapshot: ProjectSnapshot = ProjectSnapshot.create(projectAnalysisContext)
+    public val snapshot: ProjectSnapshot = ProjectSnapshot.create(projectAnalysisContext)
 
     /**
      * External metadata supplied for this run, with its compilation-schema rule; [ProjectExternalContext.none] when
      * the run has none. Use it with [snapshot]: `snapshot.describeExternalType(reference, owner,
      * externalContext.metadata, externalContext.compilationSchema(unitName).orElse(null))`.
      */
-    val externalContext: ProjectExternalContext get() = projectAnalysisContext.externalContext
+    public val externalContext: ProjectExternalContext get() = projectAnalysisContext.externalContext
 
     private val specificationResolver = ProjectSubprogramSpecificationResolver(projectAnalysisContext)
     private val sequenceReferenceResolver = ProjectSequenceReferenceResolver(projectAnalysisContext)
@@ -41,7 +41,7 @@ class ProjectAnalysis private constructor(contextHolder: Any) {
      * Nodes that are not associated package-body declarations return NOT_APPLICABLE.
      */
     @ZpaExperimentalApi
-    fun resolvePackageSpecification(node: AstNode): PackageSpecificationResolution {
+    public fun resolvePackageSpecification(node: AstNode): PackageSpecificationResolution {
         if (projectAnalysisContext.state.kind == ProjectAnalysisContext.State.Kind.NOT_PREPARED) {
             return PackageSpecificationResolution.notPrepared()
         }
@@ -67,7 +67,7 @@ class ProjectAnalysis private constructor(contextHolder: Any) {
      * the current analysis callback.
      */
     @ZpaExperimentalApi
-    fun resolvePackageProcedure(
+    public fun resolvePackageProcedure(
         node: AstNode,
         reference: PackageProcedureReference
     ): PackageProcedureResolution {
@@ -128,7 +128,7 @@ class ProjectAnalysis private constructor(contextHolder: Any) {
      * semantic evidence. Unresolved or ambiguous references return UNKNOWN.
      */
     @ZpaExperimentalApi
-    fun resolveSequenceReference(node: AstNode): SequenceReferenceResolution =
+    public fun resolveSequenceReference(node: AstNode): SequenceReferenceResolution =
         when (sequenceReferenceResolver.resolve(node)) {
             ProjectSequenceReferenceResolution.RESOLVED_SEQUENCE ->
                 SequenceReferenceResolution.RESOLVED_SEQUENCE

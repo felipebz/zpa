@@ -5,9 +5,9 @@
 
 package com.felipebz.zpa
 
-object SonarQubeUtils {
+internal object SonarQubeUtils {
 
-    val isCommercialEdition by lazy {
+    val isCommercialEdition: Boolean by lazy {
         var value = false
         try {
             // is it running a commercial edition of SQ?

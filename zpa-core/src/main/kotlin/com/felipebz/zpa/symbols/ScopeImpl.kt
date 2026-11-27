@@ -26,7 +26,7 @@ import kotlin.concurrent.withLock
     "Part of the legacy symbol model. It will be removed in the next major version. There is no replacement: it " +
     "was never meant as API."
 )
-class ScopeImpl(override val outer: Scope? = null,
+public class ScopeImpl(override val outer: Scope? = null,
                 node: AstNode? = null,
                 override val firstToken: Token? = null,
                 override val lastToken: Token? = null,
@@ -48,7 +48,7 @@ class ScopeImpl(override val outer: Scope? = null,
 
     override val type: AstNodeType? = type ?: tree?.type
 
-    override val symbols = mutableListOf<Symbol>()
+    override val symbols: MutableList<Symbol> = mutableListOf<Symbol>()
 
     private val exactNameIndex = HashMap<String, MutableList<Symbol>>()
     private val caseInsensitiveNameIndex = HashMap<String, MutableList<Symbol>>()
@@ -72,7 +72,7 @@ class ScopeImpl(override val outer: Scope? = null,
         }
         path
     }
-    override val innerScopes = mutableListOf<Scope>()
+    override val innerScopes: MutableList<Scope> = mutableListOf<Scope>()
 
     override val isGlobal: Boolean = isGlobalContext ||
         (outer as? ScopeImpl)?.isGlobalContext == true ||
@@ -82,7 +82,7 @@ class ScopeImpl(override val outer: Scope? = null,
      * @param kind of the symbols to look for
      * @return the symbols corresponding to the given kind
      */
-    override fun getSymbols(kind: Symbol.Kind) =
+    override fun getSymbols(kind: Symbol.Kind): List<Symbol> =
         symbols.filter { it.`is`(kind) }.toList()
 
     override fun getSymbolsAcessibleInScope(name: String, vararg kinds: Symbol.Kind): Deque<Symbol> {
@@ -169,6 +169,6 @@ class ScopeImpl(override val outer: Scope? = null,
         return true
     }
 
-    override fun toString() = "Scope name=${identifier ?: "<unnamed>"} type=$type path=$path"
+    override fun toString(): String = "Scope name=${identifier ?: "<unnamed>"} type=$type path=$path"
 
 }

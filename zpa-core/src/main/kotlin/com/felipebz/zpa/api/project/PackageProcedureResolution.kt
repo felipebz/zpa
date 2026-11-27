@@ -10,8 +10,8 @@ import java.util.*
 
 /** Result of resolving a package procedure for a zero-argument invocation. */
 @ZpaExperimentalApi
-class PackageProcedureResolution private constructor(val status: Status, procedure: PackageSubprogram?) {
-    enum class Status {
+public class PackageProcedureResolution private constructor(public val status: Status, procedure: PackageSubprogram?) {
+    public enum class Status {
         RESOLVED,
         NOT_FOUND,
         NOT_CALLABLE,
@@ -23,7 +23,7 @@ class PackageProcedureResolution private constructor(val status: Status, procedu
         NOT_APPLICABLE
     }
 
-    val procedure: Optional<PackageSubprogram> = Optional.ofNullable(procedure)
+    public val procedure: Optional<PackageSubprogram> = Optional.ofNullable(procedure)
 
     internal companion object {
         @JvmSynthetic

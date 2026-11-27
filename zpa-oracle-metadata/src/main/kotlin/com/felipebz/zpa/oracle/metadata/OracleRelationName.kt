@@ -13,17 +13,17 @@ import java.util.*
  * names are upper case, quoted names keep their case). Names are compared exactly; nothing is upper-cased or quoted.
  */
 @ZpaExperimentalApi
-class OracleRelationName private constructor(val schema: String, val name: String) {
+public class OracleRelationName private constructor(public val schema: String, public val name: String) {
     override fun equals(other: Any?): Boolean = other is OracleRelationName && schema == other.schema && name == other.name
 
     override fun hashCode(): Int = Objects.hash(schema, name)
 
     override fun toString(): String = "$schema.$name"
 
-    companion object {
+    public companion object {
         /** @throws IllegalArgumentException if a name is blank or contains a double quote */
         @JvmStatic
-        fun of(schema: String, name: String): OracleRelationName =
+        public fun of(schema: String, name: String): OracleRelationName =
             OracleRelationName(dictionaryName(schema, "schema"), dictionaryName(name, "relation"))
 
         /**
@@ -33,7 +33,7 @@ class OracleRelationName private constructor(val schema: String, val name: Strin
          * @throws IllegalArgumentException if it is blank, quoted other than around the whole name, or unquoted with a space
          */
         @JvmStatic
-        fun dictionaryNameOf(written: String): String {
+        public fun dictionaryNameOf(written: String): String {
             val name = written.trim()
             require(name.isNotEmpty()) { "The name must not be blank" }
             if (name.length > 2 && name.startsWith('"') && name.endsWith('"')) {
@@ -52,7 +52,7 @@ class OracleRelationName private constructor(val schema: String, val name: Strin
          * @throws IllegalArgumentException if it is not two names separated by a dot
          */
         @JvmStatic
-        fun parse(written: String): OracleRelationName {
+        public fun parse(written: String): OracleRelationName {
             val parts = ArrayList<String>()
             val current = StringBuilder()
             var quoted = false

@@ -19,16 +19,16 @@ import java.util.*
  * candidate and leaves the status [Status.NOT_FOUND_IN_PROJECT].
  */
 @ZpaExperimentalApi
-class ProjectValueResolution private constructor(
-    val status: Status,
-    val name: ProjectQualifiedName,
+public class ProjectValueResolution private constructor(
+    public val status: Status,
+    public val name: ProjectQualifiedName,
     packageOwner: ProjectQualifiedName?,
     value: ProjectPackageValueView?,
     candidates: List<ProjectDeclarationView>,
     failures: List<ProjectPreparationFailure>,
     synonyms: List<ProjectExternalSynonym> = emptyList()
 ) {
-    enum class Status {
+    public enum class Status {
         /** Exactly one known declaration has the name and it is a package value. */
         RESOLVED,
 
@@ -46,23 +46,23 @@ class ProjectValueResolution private constructor(
     }
 
     /** The explicit package context supplied by the caller, if any (also kept when a qualified name overrides it). */
-    val packageOwner: Optional<ProjectQualifiedName> = Optional.ofNullable(packageOwner)
+    public val packageOwner: Optional<ProjectQualifiedName> = Optional.ofNullable(packageOwner)
 
     /** Present only for [Status.RESOLVED]. */
-    val value: Optional<ProjectPackageValueView> = Optional.ofNullable(value)
+    public val value: Optional<ProjectPackageValueView> = Optional.ofNullable(value)
 
     /** Runtime-unmodifiable known declarations with the effective qualified name, in index order. */
-    val candidates: List<ProjectDeclarationView> = immutableList(candidates)
+    public val candidates: List<ProjectDeclarationView> = immutableList(candidates)
 
     /** Runtime-unmodifiable preparation failures; nonempty only for [Status.INCOMPLETE_INDEX]. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     /**
      * The synonyms the qualifier of [name] was read through, in order, when the snapshot follows synonyms
      * ([ProjectSnapshot.preferring] with metadata); the lookup was made for their target. A synonym target the project
      * does not hold leaves the status [Status.NOT_FOUND_IN_PROJECT] with the synonyms listed. Runtime-unmodifiable.
      */
-    val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
+    public val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
 
     init {
         val values = candidates.count { it is ProjectPackageValueView }

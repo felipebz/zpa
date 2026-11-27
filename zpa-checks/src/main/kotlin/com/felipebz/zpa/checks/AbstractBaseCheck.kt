@@ -9,7 +9,7 @@ import com.felipebz.zpa.CustomAnnotationBasedRulesDefinition.Companion.convertCh
 import com.felipebz.zpa.api.checks.PlSqlCheck
 import java.util.*
 
-abstract class AbstractBaseCheck : PlSqlCheck() {
+public abstract class AbstractBaseCheck : PlSqlCheck() {
 
     private val bundle: ResourceBundle = ResourceBundle.getBundle("org.sonar.l10n.plsqlopen", Locale.getDefault())
 

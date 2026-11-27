@@ -7,12 +7,12 @@ package com.felipebz.zpa.rules
 
 import com.felipebz.zpa.api.annotations.RuleProperty
 
-class RulePropertyData(val key: String,
-                       val description: String,
-                       val defaultValue: String,
-                       val type: String) {
-    companion object {
-        fun from(ruleProperty: RuleProperty?) =
+public class RulePropertyData(public val key: String,
+                       public val description: String,
+                       public val defaultValue: String,
+                       public val type: String) {
+    public companion object {
+        public fun from(ruleProperty: RuleProperty?): RulePropertyData? =
             if (ruleProperty == null) null
             else
                 RulePropertyData(ruleProperty.key,

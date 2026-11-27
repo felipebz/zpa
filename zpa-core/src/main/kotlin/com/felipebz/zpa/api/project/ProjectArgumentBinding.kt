@@ -12,12 +12,12 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * declaration's own [ProjectSubprogramView.parameters] element.
  */
 @ZpaExperimentalApi
-class ProjectArgumentBinding private constructor(
+public class ProjectArgumentBinding private constructor(
     /** One-based, written order. */
-    val argumentOrdinal: Int,
-    val argument: ProjectCallArgument,
+    public val argumentOrdinal: Int,
+    public val argument: ProjectCallArgument,
     /** The formal: name, one-based ordinal, mode, type reference, NOCOPY and default presence. */
-    val parameter: ProjectParameterView
+    public val parameter: ProjectParameterView
 ) {
     override fun toString(): String = "#$argumentOrdinal $argument -> ${parameter.name}#${parameter.ordinal}"
 

@@ -21,7 +21,7 @@ import java.io.File
 import java.nio.charset.Charset
 import java.nio.file.Path
 
-class ZpaConfigurationModel : AbstractConfigurationModel() {
+public class ZpaConfigurationModel : AbstractConfigurationModel() {
 
     internal var charsetProperty = ConfigurationProperty("Charset",
         CHARSET_PROPERTY_KEY,
@@ -71,7 +71,7 @@ class ZpaConfigurationModel : AbstractConfigurationModel() {
 
     override fun doGetParser(): Parser<Grammar> = PlSqlParser.create(configuration)
 
-    companion object {
+    public companion object {
         private val LOG = Loggers.getLogger(ZpaConfigurationModel::class.java)
         private const val CHARSET_PROPERTY_KEY = "sonar.sourceEncoding"
         private const val ERROR_RECOVERY_PROPERTY_KEY = "sonar.zpa.errorRecoveryEnabled"

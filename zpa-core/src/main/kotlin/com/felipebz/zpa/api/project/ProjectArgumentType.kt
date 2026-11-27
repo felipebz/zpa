@@ -31,8 +31,8 @@ import java.util.*
  * the caller's lexical responsibility.
  */
 @ZpaExperimentalApi
-class ProjectArgumentType private constructor(
-    val kind: Kind,
+public class ProjectArgumentType private constructor(
+    public val kind: Kind,
     /** The family, when identified; kept as a value, [family] wraps it on access. */
     @get:JvmSynthetic internal val familyOrNull: ProjectDatatypeFamily?,
     /** True when the evidence was conclusive but names a type outside the supported families. */
@@ -53,7 +53,7 @@ class ProjectArgumentType private constructor(
     /** True when the value is of the schema's type `json` or of the predefined JSON type, as the database version decides. */
     @get:JvmSynthetic internal val predefinedJsonAlternative: Boolean = false
 ) {
-    enum class Kind {
+    public enum class Kind {
         /** No usable evidence. */
         UNKNOWN,
 
@@ -71,26 +71,26 @@ class ProjectArgumentType private constructor(
     }
 
     /** The datatype family, when the evidence identifies a supported one. */
-    val family: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(familyOrNull)
+    public val family: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(familyOrNull)
 
     override fun toString(): String = "$kind${familyOrNull?.let { " $it" } ?: ""}"
 
-    companion object {
+    public companion object {
         private val UNKNOWN = ProjectArgumentType(Kind.UNKNOWN, null, false, null, null)
         private val NULL = ProjectArgumentType(Kind.NULL_LITERAL, null, false, null, null)
         private val COMPOSITE = ProjectArgumentType(Kind.COMPOSITE, ProjectDatatypeFamily.COMPOSITE, false, null, null)
 
         /** No usable evidence: the actual is compared as unknown and never eliminates a candidate. */
         @JvmStatic
-        fun unknown(): ProjectArgumentType = UNKNOWN
+        public fun unknown(): ProjectArgumentType = UNKNOWN
 
         /** The `NULL` literal. */
         @JvmStatic
-        fun nullLiteral(): ProjectArgumentType = NULL
+        public fun nullLiteral(): ProjectArgumentType = NULL
 
         /** A record or collection (PL/SQL or SQL), object instance or `%ROWTYPE` row value. */
         @JvmStatic
-        fun composite(): ProjectArgumentType = COMPOSITE
+        public fun composite(): ProjectArgumentType = COMPOSITE
 
         /**
          * An actual of the Oracle built-in type [typeName], spelled as in a declaration (`NUMBER`, `VARCHAR2(30)`,
@@ -100,7 +100,7 @@ class ProjectArgumentType private constructor(
          * @throws IllegalArgumentException if [typeName] is blank
          */
         @JvmStatic
-        fun builtIn(typeName: String): ProjectArgumentType {
+        public fun builtIn(typeName: String): ProjectArgumentType {
             require(typeName.isNotBlank()) { "The type name must not be blank" }
             val family = DatatypeFamilies.ofTypeName(typeName)
             return ProjectArgumentType(Kind.BUILT_IN, family, family == null, null, null, family?.let { DatatypeFamilies.rankOfTypeName(typeName) })
@@ -143,7 +143,7 @@ class ProjectArgumentType private constructor(
          * reaches is kept as the value's declared type.
          */
         @JvmStatic
-        fun described(description: ProjectExternalTypeDescription): ProjectArgumentType = classify(description, false, null)
+        public fun described(description: ProjectExternalTypeDescription): ProjectArgumentType = classify(description, false, null)
 
         /**
          * As [described], with [packageOwner] the package owner passed to [ProjectSnapshot.describeExternalType] for
@@ -152,7 +152,7 @@ class ProjectArgumentType private constructor(
          * package member named like a predefined type shadows it inside the package.
          */
         @JvmStatic
-        fun described(description: ProjectExternalTypeDescription, packageOwner: ProjectQualifiedName?): ProjectArgumentType =
+        public fun described(description: ProjectExternalTypeDescription, packageOwner: ProjectQualifiedName?): ProjectArgumentType =
             classify(description, true, packageOwner?.name)
 
         private fun classify(description: ProjectExternalTypeDescription, ownerKnown: Boolean, owner: QualifiedName?): ProjectArgumentType {

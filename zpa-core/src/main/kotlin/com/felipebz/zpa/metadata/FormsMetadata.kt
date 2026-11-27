@@ -19,42 +19,42 @@ import java.io.IOException
  * JSON an item is its name alone (`"order_id"`) or an object (`{"name": "order_id", "dataType": "NUMBER"}`). A
  * missing or unrecognized [dataType] means the type is not known.
  */
-class FormsItem @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
-    @JsonProperty("name") val name: String,
-    @JsonProperty("dataType") val dataType: String? = null,
-    @JsonProperty("maxLength") val maxLength: Int? = null
+public class FormsItem @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
+    @JsonProperty("name") public val name: String,
+    @JsonProperty("dataType") public val dataType: String? = null,
+    @JsonProperty("maxLength") public val maxLength: Int? = null
 ) {
     @JsonCreator(mode = JsonCreator.Mode.DELEGATING)
-    constructor(name: String) : this(name, null, null)
+    public constructor(name: String) : this(name, null, null)
 
-    override fun toString() = name + (dataType?.let { " $it" } ?: "") + (maxLength?.let { "($it)" } ?: "")
+    override fun toString(): String = name + (dataType?.let { " $it" } ?: "") + (maxLength?.let { "($it)" } ?: "")
 }
 
 /**
  * A parameter of the form (`:parameter.name`): its [name], and, when the metadata states them, its Forms [dataType]
  * and [maxLength], as for [FormsItem].
  */
-class FormsParameter @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
-    @JsonProperty("name") val name: String,
-    @JsonProperty("dataType") val dataType: String? = null,
-    @JsonProperty("maxLength") val maxLength: Int? = null
+public class FormsParameter @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
+    @JsonProperty("name") public val name: String,
+    @JsonProperty("dataType") public val dataType: String? = null,
+    @JsonProperty("maxLength") public val maxLength: Int? = null
 ) {
-    override fun toString() = name + (dataType?.let { " $it" } ?: "") + (maxLength?.let { "($it)" } ?: "")
+    override fun toString(): String = name + (dataType?.let { " $it" } ?: "") + (maxLength?.let { "($it)" } ?: "")
 }
 
 /** A block of the form: its [name] and its items, in order. */
-class Block @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
-    @JsonProperty("name") val name: String,
+public class Block @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
+    @JsonProperty("name") public val name: String,
     @JsonProperty("items") itemDefinitions: List<FormsItem>?
 ) {
     @JvmOverloads
-    constructor(name: String = "", items: Array<String> = emptyArray()) : this(name, items.map(::FormsItem))
+    public constructor(name: String = "", items: Array<String> = emptyArray()) : this(name, items.map(::FormsItem))
 
     /** The items, with what the metadata states of each. */
-    val itemDefinitions: List<FormsItem> = itemDefinitions.orEmpty()
+    public val itemDefinitions: List<FormsItem> = itemDefinitions.orEmpty()
 
     /** The names of the items. */
-    val items: Array<String> get() = itemDefinitions.map { it.name }.toTypedArray()
+    public val items: Array<String> get() = itemDefinitions.map { it.name }.toTypedArray()
 }
 
 /**
@@ -62,19 +62,19 @@ class Block @JsonCreator(mode = JsonCreator.Mode.PROPERTIES) constructor(
  * blocks with their items, its lists of values and its parameters. Item and parameter data types type the host
  * variables that name them; nothing here decides whether a name belongs to the form, a library or the database.
  */
-class FormsMetadata {
+public class FormsMetadata {
 
-    var alerts = listOf<String>()
-    var blocks = listOf<Block>()
-    var lovs = listOf<String>()
+    public var alerts: List<String> = listOf<String>()
+    public var blocks: List<Block> = listOf<Block>()
+    public var lovs: List<String> = listOf<String>()
 
     /** The parameters of the form; empty when the metadata lists none. */
-    var parameters = listOf<FormsParameter>()
+    public var parameters: List<FormsParameter> = listOf<FormsParameter>()
 
-    companion object {
+    public companion object {
         private val LOG = Loggers.getLogger(FormsMetadata::class.java)
 
-        fun loadFromFile(path: String?): FormsMetadata? {
+        public fun loadFromFile(path: String?): FormsMetadata? {
             if (!path.isNullOrEmpty()) {
                 try {
                     val mapper = ObjectMapper()

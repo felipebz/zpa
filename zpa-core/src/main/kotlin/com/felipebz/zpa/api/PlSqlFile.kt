@@ -7,17 +7,17 @@ package com.felipebz.zpa.api
 
 import java.nio.file.Path
 
-interface PlSqlFile {
+public interface PlSqlFile {
 
-    fun contents(): String
+    public fun contents(): String
 
-    fun fileName(): String
+    public fun fileName(): String
 
-    fun path(): Path
+    public fun path(): Path
 
-    fun type(): Type
+    public fun type(): Type
 
-    enum class Type {
+    public enum class Type {
         MAIN, TEST
     }
 

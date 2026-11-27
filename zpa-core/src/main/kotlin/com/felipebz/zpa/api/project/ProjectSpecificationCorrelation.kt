@@ -18,15 +18,15 @@ import java.util.*
  * take precedence over candidate cardinality.
  */
 @ZpaExperimentalApi
-class ProjectSpecificationCorrelation private constructor(
-    val status: Status,
+public class ProjectSpecificationCorrelation private constructor(
+    public val status: Status,
     /** The selected body occurrence, always present. */
-    val body: ProjectPackageSubprogramView,
+    public val body: ProjectPackageSubprogramView,
     specification: ProjectPackageSubprogramView?,
     candidates: List<ProjectPackageSubprogramView>,
     failures: List<ProjectPreparationFailure>
 ) {
-    enum class Status {
+    public enum class Status {
         RESOLVED,
         NOT_FOUND,
         AMBIGUOUS,
@@ -34,13 +34,13 @@ class ProjectSpecificationCorrelation private constructor(
     }
 
     /** Present only for [Status.RESOLVED]. */
-    val specification: Optional<ProjectPackageSubprogramView> = Optional.ofNullable(specification)
+    public val specification: Optional<ProjectPackageSubprogramView> = Optional.ofNullable(specification)
 
     /** Runtime-unmodifiable matching specification occurrences in index order, never deduplicated. */
-    val candidates: List<ProjectPackageSubprogramView> = immutableList(candidates)
+    public val candidates: List<ProjectPackageSubprogramView> = immutableList(candidates)
 
     /** Runtime-unmodifiable preparation failures; nonempty only for [Status.INCOMPLETE]. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     init {
         when (status) {

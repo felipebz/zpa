@@ -37,7 +37,7 @@ internal fun schemaElementTerminator(b: PlSqlGrammarBuilder): Any =
  */
 internal val VIEW_CONSTRAINT_CONTEXT: ContextKey<Boolean> = ContextKey()
 
-enum class DdlGrammar : GrammarRuleKey {
+public enum class DdlGrammar : GrammarRuleKey {
 
     DDL_COMMENT,
     DDL_COMMAND,
@@ -478,8 +478,8 @@ enum class DdlGrammar : GrammarRuleKey {
     PRECHECK_STATE,
     EXCEPTIONS_CLAUSE;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             createDdlCommands(b)
         }
 

@@ -14,23 +14,23 @@ import com.felipebz.zpa.project.ProjectCallArgument as InternalCallArgument
  * Labels match formals by [ProjectIdentifier] equality (`a`, `A` and `"A"` are one label; `"a"` is another).
  */
 @ZpaExperimentalApi
-class ProjectCallArgument private constructor(private val labelIdentifier: ProjectIdentifier?) {
+public class ProjectCallArgument private constructor(private val labelIdentifier: ProjectIdentifier?) {
     @get:JvmSynthetic
     internal val internal: InternalCallArgument =
         if (labelIdentifier == null) InternalCallArgument.positional() else InternalCallArgument.named(labelIdentifier.identifier)
 
-    val isNamed: Boolean get() = labelIdentifier != null
+    public val isNamed: Boolean get() = labelIdentifier != null
 
     /** Present only for a named argument. */
-    val label: Optional<ProjectIdentifier> get() = Optional.ofNullable(labelIdentifier)
+    public val label: Optional<ProjectIdentifier> get() = Optional.ofNullable(labelIdentifier)
 
     override fun toString(): String = labelIdentifier?.let { "$it => ?" } ?: "?"
 
-    companion object {
+    public companion object {
         @JvmStatic
-        fun positional(): ProjectCallArgument = ProjectCallArgument(null)
+        public fun positional(): ProjectCallArgument = ProjectCallArgument(null)
 
         @JvmStatic
-        fun named(label: ProjectIdentifier): ProjectCallArgument = ProjectCallArgument(label)
+        public fun named(label: ProjectIdentifier): ProjectCallArgument = ProjectCallArgument(label)
     }
 }

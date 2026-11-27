@@ -18,7 +18,7 @@ import java.text.MessageFormat
 import java.util.*
 
 @OptIn(ZpaExperimentalApi::class)
-open class PlSqlCheck : PlSqlVisitor() {
+public open class PlSqlCheck : PlSqlVisitor() {
 
     private val issues = ArrayList<PreciseIssue>()
     private var projectAnalysisForScan: ProjectAnalysis = createNotPreparedProjectAnalysis()
@@ -27,7 +27,7 @@ open class PlSqlCheck : PlSqlVisitor() {
         issues.clear()
     }
 
-    fun semantic(node: AstNode) = node as SemanticAstNode
+    public fun semantic(node: AstNode): SemanticAstNode = node as SemanticAstNode
 
     /** Returns the read-only project capability for the current analysis run. */
     @ZpaExperimentalApi
@@ -38,91 +38,91 @@ open class PlSqlCheck : PlSqlVisitor() {
         projectAnalysisForScan = projectAnalysis
     }
 
-    fun issues(): List<PreciseIssue> = Collections.unmodifiableList(issues)
+    public fun issues(): List<PreciseIssue> = Collections.unmodifiableList(issues)
 
-    fun scanFileForIssues(context: PlSqlVisitorContext): List<PreciseIssue> {
+    public fun scanFileForIssues(context: PlSqlVisitorContext): List<PreciseIssue> {
         issues.clear()
         scanFile(context)
         return issues()
     }
 
-    fun addIssue(node: AstNode, message: String): PreciseIssue {
+    public fun addIssue(node: AstNode, message: String): PreciseIssue {
         val newIssue = PreciseIssue(IssueLocation.preciseLocation(node, message))
         issues.add(newIssue)
         return newIssue
     }
 
     @ZpaExperimentalApi
-    fun addIssue(view: SyntaxView, message: String): PreciseIssue {
+    public fun addIssue(view: SyntaxView, message: String): PreciseIssue {
         return addIssue(view.astNode, message)
     }
 
     @ZpaExperimentalApi
-    fun addIssue(view: SyntaxView, message: String, vararg messageParameters: Any): PreciseIssue {
+    public fun addIssue(view: SyntaxView, message: String, vararg messageParameters: Any): PreciseIssue {
         return addIssue(view, format(message, messageParameters))
     }
 
-    fun addIssue(node: AstNode, message: String, vararg messageParameters: Any): PreciseIssue {
+    public fun addIssue(node: AstNode, message: String, vararg messageParameters: Any): PreciseIssue {
         return addIssue(node, format(message, messageParameters))
     }
 
-    fun addIssue(primaryLocation: IssueLocation): PreciseIssue {
+    public fun addIssue(primaryLocation: IssueLocation): PreciseIssue {
         val newIssue = PreciseIssue(primaryLocation)
         issues.add(newIssue)
         return newIssue
     }
 
-    fun addLineIssue(message: String, lineNumber: Int): PreciseIssue {
+    public fun addLineIssue(message: String, lineNumber: Int): PreciseIssue {
         val newIssue = PreciseIssue(IssueLocation.atLineLevel(message, lineNumber))
         issues.add(newIssue)
         return newIssue
     }
 
-    fun addLineIssue(message: String, lineNumber: Int, vararg messageParameters: Any): PreciseIssue {
+    public fun addLineIssue(message: String, lineNumber: Int, vararg messageParameters: Any): PreciseIssue {
         return addLineIssue(format(message, messageParameters), lineNumber)
     }
 
-    fun addFileIssue(message: String): PreciseIssue {
+    public fun addFileIssue(message: String): PreciseIssue {
         val newIssue = PreciseIssue(IssueLocation.atFileLevel(message))
         issues.add(newIssue)
         return newIssue
     }
 
-    fun addFileIssue(message: String, vararg messageParameters: Any): PreciseIssue {
+    public fun addFileIssue(message: String, vararg messageParameters: Any): PreciseIssue {
         return addFileIssue(format(message, messageParameters))
     }
 
-    fun addIssue(token: Token, message: String): PreciseIssue {
+    public fun addIssue(token: Token, message: String): PreciseIssue {
         return addIssue(AstNode(token), message)
     }
 
-    fun addIssue(token: Token, message: String, vararg messageParameters: Any): PreciseIssue {
+    public fun addIssue(token: Token, message: String, vararg messageParameters: Any): PreciseIssue {
         return addIssue(token, format(message, messageParameters))
     }
 
     /** The message with its parameters, a number in the same form whatever the default locale. */
     private fun format(message: String, parameters: Array<out Any>): String = MessageFormat(message, Locale.ROOT).format(parameters)
 
-    class PreciseIssue(private val primaryLocation: IssueLocation) {
+    public class PreciseIssue(private val primaryLocation: IssueLocation) {
         private var cost: Int? = null
         private val secondaryLocations = mutableListOf<IssueLocation>()
 
-        fun cost() = cost
+        public fun cost(): Int? = cost
 
-        fun withCost(cost: Int) = apply {
+        public fun withCost(cost: Int): PlSqlCheck.PreciseIssue = apply {
             this.cost = cost
         }
 
-        fun primaryLocation() = primaryLocation
+        public fun primaryLocation(): IssueLocation = primaryLocation
 
-        fun secondary(node: AstNode, message: String) = apply {
+        public fun secondary(node: AstNode, message: String): PlSqlCheck.PreciseIssue = apply {
             secondaryLocations.add(IssueLocation.preciseLocation(node, message))
         }
 
-        fun secondary(issueLocation: IssueLocation)= apply {
+        public fun secondary(issueLocation: IssueLocation): PlSqlCheck.PreciseIssue= apply {
             secondaryLocations.add(issueLocation)
         }
 
-        fun secondaryLocations(): List<IssueLocation> = secondaryLocations
+        public fun secondaryLocations(): List<IssueLocation> = secondaryLocations
     }
 }

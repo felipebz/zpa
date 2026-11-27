@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class UnnecessaryStringLiteralConcatenationCheck : AbstractBaseCheck() {
+public class UnnecessaryStringLiteralConcatenationCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CONCATENATION_EXPRESSION)

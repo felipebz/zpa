@@ -41,7 +41,7 @@ import kotlin.collections.ArrayDeque
  * `$END` closes one level. On malformed input (no `$THEN`, no matching `$END`) it consumes nothing and the `$` falls
  * through to the following channels, so the parser reports the error where it is.
  */
-class ConditionalCompilationChannel @JvmOverloads constructor(
+public class ConditionalCompilationChannel @JvmOverloads constructor(
     private val settings: ConditionalCompilationSettings = ConditionalCompilationSettings.NONE
 ) : Channel<LexerOutput> {
 

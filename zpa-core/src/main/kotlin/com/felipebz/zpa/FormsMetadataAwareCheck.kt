@@ -6,4 +6,4 @@
 package com.felipebz.zpa
 
 // Marker interface to define checks that require Oracle Forms metadata
-interface FormsMetadataAwareCheck
+public interface FormsMetadataAwareCheck

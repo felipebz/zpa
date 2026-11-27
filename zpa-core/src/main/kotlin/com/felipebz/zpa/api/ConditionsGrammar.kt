@@ -11,7 +11,7 @@ import com.felipebz.zpa.api.PlSqlGrammar.*
 import com.felipebz.zpa.api.PlSqlKeyword.*
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class ConditionsGrammar : GrammarRuleKey {
+public enum class ConditionsGrammar : GrammarRuleKey {
 
     // internal
     RELATIONAL_OPERATOR,
@@ -45,8 +45,8 @@ enum class ConditionsGrammar : GrammarRuleKey {
     CASE_SELECTOR_CHOICE,
     CONDITION;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             b.rule(RELATIONAL_OPERATOR).define(
                 b.firstOf(
                     PlSqlGrammar.EQUALS_OPERATOR,

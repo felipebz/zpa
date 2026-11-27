@@ -20,7 +20,7 @@ import com.felipebz.zpa.api.semantics.ValueCategory
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class InsertWithoutColumnsCheck : AbstractBaseCheck() {
+public class InsertWithoutColumnsCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.SINGLE_TABLE_INSERT)

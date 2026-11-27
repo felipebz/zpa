@@ -23,15 +23,15 @@ import java.util.*
     "PlSqlVisitorContext instead: nameBinding, usageEvidence, hidingEvidence, exceptionBinding, " +
     "regionUncertainty, valueCategory and declaredType."
 )
-open class Symbol(val node: AstNode?,
-                  val kind: Kind,
-                  val scope: Scope,
+public open class Symbol(public val node: AstNode?,
+                  public val kind: Kind,
+                  public val scope: Scope,
                   datatype: PlSqlDatatype?,
                   name: String = "") {
     private val internalUsages = mutableListOf<AstNode>()
     private var internalModifiers = mutableListOf<AstNode>()
 
-    enum class Kind(val value: String) {
+    public enum class Kind(public val value: String) {
         VARIABLE("variable"),
         PARAMETER("parameter"),
         CURSOR("cursor"),
@@ -42,29 +42,29 @@ open class Symbol(val node: AstNode?,
         TRIGGER("trigger"),
     }
 
-    val declaration by lazy { node ?: throw IllegalStateException("Symbol must have a declaration") }
+    public val declaration: AstNode by lazy { node ?: throw IllegalStateException("Symbol must have a declaration") }
 
-    val name: String = node?.tokenValue ?: name
+    public val name: String = node?.tokenValue ?: name
 
-    val type: PlSqlType = datatype?.type ?: PlSqlType.UNKNOWN
+    public val type: PlSqlType = datatype?.type ?: PlSqlType.UNKNOWN
 
-    val datatype: PlSqlDatatype = datatype ?: UnknownDatatype
+    public val datatype: PlSqlDatatype = datatype ?: UnknownDatatype
 
-    val modifiers: List<AstNode>
+    public val modifiers: List<AstNode>
         get() = Collections.unmodifiableList(internalModifiers)
 
-    val usages: List<AstNode>
+    public val usages: List<AstNode>
         get() = Collections.unmodifiableList(internalUsages)
 
-    val isGlobal: Boolean = if (kind in arrayOf(Kind.VARIABLE, Kind.CURSOR, Kind.TYPE)) {
+    public val isGlobal: Boolean = if (kind in arrayOf(Kind.VARIABLE, Kind.CURSOR, Kind.TYPE)) {
         scope.isGlobal && scope.type == PlSqlGrammar.CREATE_PACKAGE
     } else {
         scope.isGlobal
     }
 
-    var innerScope: Scope? = null
+    public var innerScope: Scope? = null
 
-    fun hasModifier(modifier: String): Boolean {
+    public fun hasModifier(modifier: String): Boolean {
         for (syntaxToken in modifiers) {
             if (syntaxToken.tokenValue.equals(modifier, ignoreCase = true)) {
                 return true
@@ -73,21 +73,21 @@ open class Symbol(val node: AstNode?,
         return false
     }
 
-    fun addModifiers(modifiers: List<AstNode>) {
+    public fun addModifiers(modifiers: List<AstNode>) {
         internalModifiers.addAll(modifiers)
     }
 
-    fun addUsage(usage: AstNode) {
+    public fun addUsage(usage: AstNode) {
         internalUsages.add(usage)
     }
 
-    fun `is`(kind: Kind) = kind == this.kind
+    public fun `is`(kind: Kind): Boolean = kind == this.kind
 
-    fun called(name: String) = if (name.startsWith('"')) {
+    public fun called(name: String): Boolean = if (name.startsWith('"')) {
         name == this.name
     } else {
         name.equals(this.name, ignoreCase = true)
     }
 
-    override fun toString() = "Symbol name=$name kind=$kind datatype=$datatype"
+    override fun toString(): String = "Symbol name=$name kind=$kind datatype=$datatype"
 }

@@ -9,10 +9,10 @@ package com.felipebz.zpa.project
  * Resolves only named references against the frozen project declaration index. This result
  * intentionally remains in the project model and is not adapted to PlSqlDatatype yet.
  */
-class ProjectTypeResolver(
+public class ProjectTypeResolver(
     private val projectAnalysisContext: ProjectAnalysisContext
 ) {
-    fun resolve(
+    public fun resolve(
         reference: NamedTypeRef,
         lookupContext: ProjectTypeLookupContext = ProjectTypeLookupContext()
     ): ProjectTypeResolution = when (val state = projectAnalysisContext.state) {
@@ -80,23 +80,23 @@ internal object ProjectTypeNameLookup {
 }
 
 /** Context that can be derived from the current AST without guessing database namespaces. */
-data class ProjectTypeLookupContext(
+public data class ProjectTypeLookupContext(
     val packageOwner: QualifiedName? = null
 )
 
-sealed interface ProjectTypeResolution {
-    val reference: NamedTypeRef
+public sealed interface ProjectTypeResolution {
+    public val reference: NamedTypeRef
 
-    data class Resolved(
+    public data class Resolved(
         override val reference: NamedTypeRef,
         val declaration: ProjectTypeDeclaration
     ) : ProjectTypeResolution
 
-    class Ambiguous(
+    public class Ambiguous(
         override val reference: NamedTypeRef,
         candidates: Collection<ProjectTypeDeclaration>
     ) : ProjectTypeResolution {
-        val candidates: List<ProjectTypeDeclaration> = immutableList(candidates)
+        public val candidates: List<ProjectTypeDeclaration> = immutableList(candidates)
 
         init {
             require(candidates.size > 1) { "Ambiguous resolution requires multiple candidates" }
@@ -110,17 +110,17 @@ sealed interface ProjectTypeResolution {
         override fun toString(): String = "Ambiguous($reference, $candidates)"
     }
 
-    data class NotFoundInProject(
+    public data class NotFoundInProject(
         override val reference: NamedTypeRef
     ) : ProjectTypeResolution
 
-    class IncompleteIndex(
+    public class IncompleteIndex(
         override val reference: NamedTypeRef,
         knownCandidates: Collection<ProjectTypeDeclaration>,
         failures: Collection<ProjectIndexPreparationFailure>
     ) : ProjectTypeResolution {
-        val knownCandidates: List<ProjectTypeDeclaration> = immutableList(knownCandidates)
-        val failures: List<ProjectIndexPreparationFailure> = immutableList(failures)
+        public val knownCandidates: List<ProjectTypeDeclaration> = immutableList(knownCandidates)
+        public val failures: List<ProjectIndexPreparationFailure> = immutableList(failures)
 
         init {
             require(failures.isNotEmpty()) { "An incomplete result requires preparation failures" }
@@ -134,7 +134,7 @@ sealed interface ProjectTypeResolution {
         override fun toString(): String = "IncompleteIndex($reference, $knownCandidates, $failures)"
     }
 
-    data class NotPrepared(
+    public data class NotPrepared(
         override val reference: NamedTypeRef
     ) : ProjectTypeResolution
 }

@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Broad category of a built-in type recognized by name. It carries no length, precision, scale or nullability. */
 @ZpaExperimentalApi
-enum class ProjectBuiltInTypeCategory {
+public enum class ProjectBuiltInTypeCategory {
     NUMERIC,
     CHARACTER,
     LOB,

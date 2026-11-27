@@ -5,26 +5,26 @@
 
 package com.felipebz.zpa.utils.log
 
-interface Logger {
+public interface Logger {
 
-    fun trace(msg: String)
+    public fun trace(msg: String)
 
-    fun trace(msg: String, vararg args: Any?)
+    public fun trace(msg: String, vararg args: Any?)
 
-    fun debug(msg: String)
+    public fun debug(msg: String)
 
-    fun debug(msg: String, vararg args: Any?)
+    public fun debug(msg: String, vararg args: Any?)
 
-    fun info(msg: String)
+    public fun info(msg: String)
 
-    fun info(msg: String, vararg args: Any?)
+    public fun info(msg: String, vararg args: Any?)
 
-    fun warn(msg: String)
+    public fun warn(msg: String)
 
-    fun warn(msg: String, vararg args: Any?)
+    public fun warn(msg: String, vararg args: Any?)
 
-    fun error(msg: String)
+    public fun error(msg: String)
 
-    fun error(msg: String, vararg args: Any?)
+    public fun error(msg: String, vararg args: Any?)
 
 }

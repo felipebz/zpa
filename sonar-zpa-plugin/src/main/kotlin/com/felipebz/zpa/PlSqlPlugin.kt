@@ -13,7 +13,7 @@ import org.sonar.api.Plugin
 import org.sonar.api.PropertyType
 import org.sonar.api.config.PropertyDefinition
 
-class PlSqlPlugin : Plugin {
+public class PlSqlPlugin : Plugin {
 
     override fun define(context: Plugin.Context) {
         Loggers.factory = SonarQubeLoggers()
@@ -115,7 +115,7 @@ class PlSqlPlugin : Plugin {
         )
     }
 
-    companion object {
+    internal companion object {
         private const val DEFAULT_CATEGORY = "ZPA"
         private const val GENERAL = "General"
         private const val TEST_AND_COVERAGE = "Tests and Coverage"

@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.rules
 
-class ActiveRule(
+public class ActiveRule(
     private val repository: ZpaRepository,
     private val rule: ZpaRule,
     private val configuration: ActiveRuleConfiguration?

@@ -14,7 +14,7 @@ import java.util.*
 @Rule(priority = Priority.MAJOR, tags = [Tags.UTPLSQL], category = RuleCategory.TESTING)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class DisabledTestCheck : AbstractBaseCheck() {
+public class DisabledTestCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         val packageModels = IdentityHashMap<AstNode, UtPlSqlPackageContextModel>()

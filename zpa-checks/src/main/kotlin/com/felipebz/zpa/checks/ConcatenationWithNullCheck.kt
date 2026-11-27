@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("1min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class ConcatenationWithNullCheck : AbstractBaseCheck() {
+public class ConcatenationWithNullCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CONCATENATION_EXPRESSION)

@@ -15,7 +15,7 @@ import org.sonar.api.server.rule.RulesDefinition
 
 @ExtensionPoint
 @ScannerSide
-abstract class CustomPlSqlRulesDefinition : RulesDefinition, ZpaRulesDefinition {
+public abstract class CustomPlSqlRulesDefinition : RulesDefinition, ZpaRulesDefinition {
 
     override fun define(context: RulesDefinition.Context) {
         val repo = context.createRepository(repositoryKey(), PlSql.KEY)

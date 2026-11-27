@@ -13,23 +13,23 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * are opaque strings, validated as nonblank and unique by preparation before any read.
  */
 @ZpaExperimentalApi
-class ProjectSourceInput private constructor(
+public class ProjectSourceInput private constructor(
     /** The opaque caller-supplied identity, not a schema or filesystem location. */
-    val fileId: String,
+    public val fileId: String,
     private val reader: ProjectSourceReader
 ) {
     @JvmSynthetic
     internal fun read(): String = reader.read()
 
-    companion object {
+    public companion object {
         /** Creates an input from caller-supplied, already decoded text. */
         @JvmStatic
-        fun ofText(fileId: String, contents: String): ProjectSourceInput =
+        public fun ofText(fileId: String, contents: String): ProjectSourceInput =
             ProjectSourceInput(fileId) { contents }
 
         /** Creates an input whose reader runs during each preparation, without memoization. */
         @JvmStatic
-        fun ofReader(fileId: String, reader: ProjectSourceReader): ProjectSourceInput =
+        public fun ofReader(fileId: String, reader: ProjectSourceReader): ProjectSourceInput =
             ProjectSourceInput(fileId, reader)
     }
 }

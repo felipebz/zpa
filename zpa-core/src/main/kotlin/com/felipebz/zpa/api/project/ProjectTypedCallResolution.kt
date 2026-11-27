@@ -26,25 +26,25 @@ import java.util.*
  *   ambiguous target, invalid notation, …); evaluations are still reported for applicable candidates as evidence.
  */
 @ZpaExperimentalApi
-class ProjectTypedCallResolution private constructor(
-    val status: Status,
+public class ProjectTypedCallResolution private constructor(
+    public val status: Status,
     /** The structural resolution passed to [ProjectSnapshot.narrowCall], the very same object. */
-    val structural: ProjectCallResolution,
+    public val structural: ProjectCallResolution,
     evaluations: List<ProjectCandidateCompatibility>,
     private val selectedCandidate: ProjectCallCandidate?,
     /**
      * True when [Status.RESOLVED] was chosen among several retained candidates: the others are proven able to receive the
      * call too, and Oracle prefers [selected] to each of them (see [ProjectSnapshot.narrowCall]).
      */
-    val ranked: Boolean = false
+    public val ranked: Boolean = false
 ) {
-    enum class Status { RESOLVED, AMBIGUOUS, NO_COMPATIBLE_CANDIDATE, NOT_NARROWED }
+    public enum class Status { RESOLVED, AMBIGUOUS, NO_COMPATIBLE_CANDIDATE, NOT_NARROWED }
 
     /** One per structurally applicable candidate, in structural order. Runtime-unmodifiable. */
-    val evaluations: List<ProjectCandidateCompatibility> = immutableList(evaluations)
+    public val evaluations: List<ProjectCandidateCompatibility> = immutableList(evaluations)
 
     /** Present only for [Status.RESOLVED]: a retained candidate, the same object as in the structural result. */
-    val selected: Optional<ProjectCallCandidate> get() = Optional.ofNullable(selectedCandidate)
+    public val selected: Optional<ProjectCallCandidate> get() = Optional.ofNullable(selectedCandidate)
 
     init {
         val applicable = structural.candidates.filter { it.applicability == ProjectCallCandidate.Applicability.APPLICABLE }

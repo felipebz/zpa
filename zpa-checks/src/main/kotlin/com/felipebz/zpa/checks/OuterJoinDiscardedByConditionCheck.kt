@@ -18,7 +18,7 @@ import com.felipebz.zpa.api.semantics.ColumnSource
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
+public class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.QUERY_BLOCK)

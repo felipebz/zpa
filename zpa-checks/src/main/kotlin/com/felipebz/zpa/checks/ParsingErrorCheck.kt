@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.RuleInfo
 
 @Rule(priority = Priority.INFO, category = RuleCategory.CONVENTION)
 @RuleInfo(scope = RuleInfo.Scope.ALL)
-class ParsingErrorCheck : AbstractBaseCheck() {
+public class ParsingErrorCheck : AbstractBaseCheck() {
 
     override fun init() {
         val parsingException = context.parsingException()

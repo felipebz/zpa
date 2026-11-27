@@ -15,10 +15,10 @@ import java.util.regex.Pattern
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class VariableNameCheck : AbstractBaseCheck() {
+public class VariableNameCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "regexp", defaultValue = DEFAULT_REGEXP)
-    var regexp = DEFAULT_REGEXP
+    public var regexp: String = DEFAULT_REGEXP
 
     private val pattern: Pattern by lazy {
         Pattern.compile(regexp)
@@ -36,7 +36,7 @@ class VariableNameCheck : AbstractBaseCheck() {
         }
     }
 
-    companion object {
+    public companion object {
         private const val DEFAULT_REGEXP = "[a-zA-Z]([a-zA-Z0-9_]*[a-zA-Z0-9])?"
     }
 

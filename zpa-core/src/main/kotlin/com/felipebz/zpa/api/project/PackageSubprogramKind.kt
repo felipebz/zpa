@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Kind of package subprogram represented by a public project-analysis view. */
 @ZpaExperimentalApi
-enum class PackageSubprogramKind {
+public enum class PackageSubprogramKind {
     PROCEDURE,
     FUNCTION
 }

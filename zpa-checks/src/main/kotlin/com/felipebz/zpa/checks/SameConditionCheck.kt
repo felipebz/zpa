@@ -15,7 +15,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class SameConditionCheck : AbstractBaseCheck() {
+public class SameConditionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.AND_EXPRESSION)

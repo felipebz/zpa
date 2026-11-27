@@ -5,6 +5,6 @@
 
 package com.felipebz.zpa.rules
 
-fun interface ZpaActiveRules {
-    fun findByRepository(repository: String): Collection<ZpaActiveRule>
+public fun interface ZpaActiveRules {
+    public fun findByRepository(repository: String): Collection<ZpaActiveRule>
 }

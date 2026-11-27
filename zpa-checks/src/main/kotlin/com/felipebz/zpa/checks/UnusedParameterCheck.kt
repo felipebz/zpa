@@ -18,10 +18,10 @@ import java.util.regex.Pattern
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class UnusedParameterCheck : AbstractBaseCheck() {
+public class UnusedParameterCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "ignoreMethods", defaultValue = "")
-    var ignoreMethods = ""
+    public var ignoreMethods: String = ""
 
     private val ignoreRegex: Pattern? by lazy {
         if ("" != ignoreMethods) {
@@ -77,7 +77,7 @@ class UnusedParameterCheck : AbstractBaseCheck() {
         return false
     }
 
-    companion object {
+    public companion object {
         private val OWNERS = arrayOf<AstNodeType>(
             PlSqlGrammar.CREATE_PROCEDURE, PlSqlGrammar.PROCEDURE_DECLARATION, PlSqlGrammar.CREATE_FUNCTION,
             PlSqlGrammar.FUNCTION_DECLARATION, PlSqlGrammar.TYPE_CONSTRUCTOR, PlSqlGrammar.CURSOR_DECLARATION
@@ -92,11 +92,11 @@ class UnusedParameterCheck : AbstractBaseCheck() {
             DmlGrammar.SELECT_EXPRESSION
         )
 
-        val DECLARATION_OR_CONSTRUCTOR =
+        public val DECLARATION_OR_CONSTRUCTOR: Array<PlSqlGrammar> =
             arrayOf(PlSqlGrammar.PROCEDURE_DECLARATION,
                 PlSqlGrammar.FUNCTION_DECLARATION,
                 PlSqlGrammar.TYPE_CONSTRUCTOR)
-        val PROCEDURE_OR_FUNCTION =
+        public val PROCEDURE_OR_FUNCTION: Array<PlSqlGrammar> =
             arrayOf(PlSqlGrammar.PROCEDURE_DECLARATION,
                 PlSqlGrammar.FUNCTION_DECLARATION,
                 PlSqlGrammar.CREATE_PROCEDURE,

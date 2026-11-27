@@ -10,9 +10,9 @@ import com.felipebz.zpa.utils.getFields
 import com.felipebz.zpa.utils.log.Loggers
 import java.lang.reflect.Field
 
-class RulesDefinitionAnnotationLoader(private val ruleMetadataLoader: RuleMetadataLoader) {
+public class RulesDefinitionAnnotationLoader(private val ruleMetadataLoader: RuleMetadataLoader) {
 
-    fun load(repo: ZpaRepository, vararg annotatedClasses: Class<*>) {
+    public fun load(repo: ZpaRepository, vararg annotatedClasses: Class<*>) {
         for (annotatedClass in annotatedClasses) {
             loadRule(repo, annotatedClass)
         }
@@ -58,7 +58,7 @@ class RulesDefinitionAnnotationLoader(private val ruleMetadataLoader: RuleMetada
         }
     }
 
-    companion object {
+    public companion object {
         private val LOG = Loggers.getLogger(RulesDefinitionAnnotationLoader::class.java)
     }
 }

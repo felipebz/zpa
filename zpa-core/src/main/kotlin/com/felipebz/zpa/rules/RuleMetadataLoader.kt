@@ -10,12 +10,12 @@ import com.felipebz.zpa.api.annotations.RuleProperty
 import com.felipebz.zpa.utils.getAnnotation
 import java.lang.reflect.Field
 
-open class RuleMetadataLoader {
+public open class RuleMetadataLoader {
 
-    open fun getRuleAnnotation(annotatedClassOrObject: Any) : RuleData? =
+    public open fun getRuleAnnotation(annotatedClassOrObject: Any) : RuleData? =
         RuleData.from(getAnnotation(annotatedClassOrObject, Rule::class.java))
 
-    open fun getRulePropertyAnnotation(field: Field) : RulePropertyData? =
+    public open fun getRulePropertyAnnotation(field: Field) : RulePropertyData? =
         RulePropertyData.from(field.getAnnotation(RuleProperty::class.java))
 
 }

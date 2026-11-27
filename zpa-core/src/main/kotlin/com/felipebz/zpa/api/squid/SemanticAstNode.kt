@@ -13,8 +13,8 @@ import com.felipebz.zpa.api.symbols.Symbol
 import com.felipebz.zpa.api.symbols.datatype.PlSqlDatatype
 import com.felipebz.zpa.api.symbols.datatype.UnknownDatatype
 
-open class SemanticAstNode(type: AstNodeType, name: String, token: Token?) : AstNode(type, name, token) {
-    constructor(token: Token) : this(token.type, token.type.name, token)
+public open class SemanticAstNode(type: AstNodeType, name: String, token: Token?) : AstNode(type, name, token) {
+    public constructor(token: Token) : this(token.type, token.type.name, token)
 
     /**
      * Deprecated: part of the legacy symbol model, removed in the next major version. Use
@@ -25,7 +25,7 @@ open class SemanticAstNode(type: AstNodeType, name: String, token: Token?) : Ast
         "PlSqlVisitorContext.nameBinding instead."
     )
     @Suppress("DEPRECATION")
-    var symbol: Symbol? = null
+    public var symbol: Symbol? = null
         set(symbol) {
             field = symbol
 
@@ -44,7 +44,7 @@ open class SemanticAstNode(type: AstNodeType, name: String, token: Token?) : Ast
         "node. Length, precision and scale are read from the DATATYPE node of the declaration."
     )
     @Suppress("DEPRECATION")
-    var plSqlDatatype: PlSqlDatatype = UnknownDatatype
+    public var plSqlDatatype: PlSqlDatatype = UnknownDatatype
         get() = this.symbol?.datatype ?: field
 
     /**
@@ -58,10 +58,10 @@ open class SemanticAstNode(type: AstNodeType, name: String, token: Token?) : Ast
         "node. Length, precision and scale are read from the DATATYPE node of the declaration."
     )
     @Suppress("DEPRECATION")
-    val plSqlType: PlSqlType
+    public val plSqlType: PlSqlType
         get() = plSqlDatatype.type
 
-    val allTokensToString: String
+    public val allTokensToString: String
         get() = tokens.joinToString(" ") { it.originalValue }
 
     @Suppress("DEPRECATION")

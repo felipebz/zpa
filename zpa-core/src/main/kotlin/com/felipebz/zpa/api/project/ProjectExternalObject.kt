@@ -15,11 +15,11 @@ import java.util.*
  * [ProjectExternalSynonym].
  */
 @ZpaExperimentalApi
-class ProjectExternalObject private constructor(val schema: ProjectIdentifier, val name: ProjectIdentifier, val kind: Kind) {
-    enum class Kind { TABLE, VIEW, SYNONYM, PACKAGE, TYPE, SEQUENCE, PROCEDURE, FUNCTION }
+public class ProjectExternalObject private constructor(public val schema: ProjectIdentifier, public val name: ProjectIdentifier, public val kind: Kind) {
+    public enum class Kind { TABLE, VIEW, SYNONYM, PACKAGE, TYPE, SEQUENCE, PROCEDURE, FUNCTION }
 
     /** `[schema, name]`, each one segment. */
-    val qualifiedName: ProjectQualifiedName = ProjectQualifiedName.ofIdentifiers(listOf(schema, name))
+    public val qualifiedName: ProjectQualifiedName = ProjectQualifiedName.ofIdentifiers(listOf(schema, name))
 
     override fun equals(other: Any?): Boolean =
         other is ProjectExternalObject && schema == other.schema && name == other.name && kind == other.kind
@@ -28,14 +28,14 @@ class ProjectExternalObject private constructor(val schema: ProjectIdentifier, v
 
     override fun toString(): String = "$kind $qualifiedName"
 
-    companion object {
+    public companion object {
         /**
          * @param dictionarySchema `OWNER` exactly as in the data dictionary (`PUBLIC` for a public synonym)
          * @param dictionaryName `OBJECT_NAME` exactly as in the data dictionary
          * @throws IllegalArgumentException for an invalid name
          */
         @JvmStatic
-        fun of(dictionarySchema: String, dictionaryName: String, kind: Kind): ProjectExternalObject =
+        public fun of(dictionarySchema: String, dictionaryName: String, kind: Kind): ProjectExternalObject =
             ProjectExternalObject(dictionaryIdentifier(dictionarySchema, "schema"), dictionaryIdentifier(dictionaryName, "object"), kind)
 
         @JvmSynthetic

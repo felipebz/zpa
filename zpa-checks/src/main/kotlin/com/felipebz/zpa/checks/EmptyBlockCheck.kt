@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class EmptyBlockCheck : AbstractBaseCheck() {
+public class EmptyBlockCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.STATEMENTS_SECTION)

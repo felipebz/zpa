@@ -16,51 +16,51 @@ import com.felipebz.zpa.api.project.ProjectExternalTypeDescription
  * a pseudocolumn, or a PL/SQL name. [Unknown] is never a proof.
  */
 @ZpaExperimentalApi
-sealed interface ColumnBinding {
+public sealed interface ColumnBinding {
     /**
      * The column [name] (its lookup form) of the relation [source] names: a table, a view, a synonym of one, or `DUAL`.
      * [exists] is true or false when the external metadata covers the relation's columns, and null otherwise; Oracle
      * rejects a column that does not exist (ORA-00904). [column] is the metadata's column when it exists.
      */
-    class Column(val source: ColumnSource, val name: String, val exists: Boolean?, val column: ProjectExternalColumn?) : ColumnBinding {
-        override fun equals(other: Any?) = other is Column && source == other.source && name == other.name && exists == other.exists
+    public class Column(public val source: ColumnSource, public val name: String, public val exists: Boolean?, public val column: ProjectExternalColumn?) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is Column && source == other.source && name == other.name && exists == other.exists
 
-        override fun hashCode() = (source.hashCode() * 31 + name.hashCode()) * 31 + exists.hashCode()
+        override fun hashCode(): Int = (source.hashCode() * 31 + name.hashCode()) * 31 + exists.hashCode()
 
-        override fun toString() = "Column(${source.label}.$name${exists?.let { if (it) "" else ", missing" } ?: ", unverified"})"
+        override fun toString(): String = "Column(${source.label}.$name${exists?.let { if (it) "" else ", missing" } ?: ", unverified"})"
     }
 
     /**
      * The column [name] of an inline view or a `WITH` query [source]: [item] is the `SELECT_COLUMN` of its query that
      * gives it (a `*` item when a star covers it), null when its place in the select list is not known.
      */
-    class QueryColumn(val source: ColumnSource, val name: String, val item: AstNode?) : ColumnBinding {
-        override fun equals(other: Any?) = other is QueryColumn && source == other.source && name == other.name && item === other.item
+    public class QueryColumn(public val source: ColumnSource, public val name: String, public val item: AstNode?) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is QueryColumn && source == other.source && name == other.name && item === other.item
 
-        override fun hashCode() = source.hashCode() * 31 + name.hashCode()
+        override fun hashCode(): Int = source.hashCode() * 31 + name.hashCode()
 
-        override fun toString() = "QueryColumn(${source.label}.$name)"
+        override fun toString(): String = "QueryColumn(${source.label}.$name)"
     }
 
     /**
      * A name of `ORDER BY` that names a select item of the query it orders (its alias, or the name of a plain column
      * item without one): Oracle orders by that item, even where a source has a column of the same name.
      */
-    class SelectItem(val item: AstNode) : ColumnBinding {
-        override fun equals(other: Any?) = other is SelectItem && item === other.item
+    public class SelectItem(public val item: AstNode) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is SelectItem && item === other.item
 
-        override fun hashCode() = System.identityHashCode(item)
+        override fun hashCode(): Int = System.identityHashCode(item)
 
-        override fun toString() = "SelectItem(${item.token.line}:${item.token.column})"
+        override fun toString(): String = "SelectItem(${item.token.line}:${item.token.column})"
     }
 
     /** The alias of [source]: the qualifier of `t.*`, or the argument of `REF(t)` or `VALUE(t)`. */
-    class Source(val source: ColumnSource) : ColumnBinding {
-        override fun equals(other: Any?) = other is Source && source == other.source
+    public class Source(public val source: ColumnSource) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is Source && source == other.source
 
-        override fun hashCode() = source.hashCode()
+        override fun hashCode(): Int = source.hashCode()
 
-        override fun toString() = "Source(${source.label})"
+        override fun toString(): String = "Source(${source.label})"
     }
 
     /**
@@ -68,28 +68,28 @@ sealed interface ColumnBinding {
      * A column of that name a source has comes first, except for an unqualified `CONNECT_BY_ISLEAF` or
      * `CONNECT_BY_ISCYCLE`; `ROWNUM`, `ROWID` and `LEVEL` are reserved words no column has.
      */
-    data object Pseudocolumn : ColumnBinding
+    public data object Pseudocolumn : ColumnBinding
 
     /** A column of a `USING` or `NATURAL` join, which every joined source has: Oracle reads the joined value. */
-    class Joined(columns: List<ColumnBinding>) : ColumnBinding {
-        val columns: List<ColumnBinding> = columns.toList()
+    public class Joined(columns: List<ColumnBinding>) : ColumnBinding {
+        public val columns: List<ColumnBinding> = columns.toList()
 
-        override fun equals(other: Any?) = other is Joined && columns == other.columns
+        override fun equals(other: Any?): Boolean = other is Joined && columns == other.columns
 
-        override fun hashCode() = columns.hashCode()
+        override fun hashCode(): Int = columns.hashCode()
 
-        override fun toString() = "Joined$columns"
+        override fun toString(): String = "Joined$columns"
     }
 
     /** Several sources (ORA-00918) or several select items (ORA-00960) take the name: Oracle rejects it. */
-    class Ambiguous(candidates: List<ColumnBinding>) : ColumnBinding {
-        val candidates: List<ColumnBinding> = candidates.toList()
+    public class Ambiguous(candidates: List<ColumnBinding>) : ColumnBinding {
+        public val candidates: List<ColumnBinding> = candidates.toList()
 
-        override fun equals(other: Any?) = other is Ambiguous && candidates == other.candidates
+        override fun equals(other: Any?): Boolean = other is Ambiguous && candidates == other.candidates
 
-        override fun hashCode() = candidates.hashCode()
+        override fun hashCode(): Int = candidates.hashCode()
 
-        override fun toString() = "Ambiguous$candidates"
+        override fun toString(): String = "Ambiguous$candidates"
     }
 
     /**
@@ -97,12 +97,12 @@ sealed interface ColumnBinding {
      * text that is a SQL statement no PL/SQL declaration exists: there it is a function called without parentheses, or
      * Oracle rejects the statement (ORA-00904). In a text that is a PL/SQL block, the block's declarations take names.
      */
-    class PlSqlName(val reason: PlSqlNameReason) : ColumnBinding {
-        override fun equals(other: Any?) = other is PlSqlName && reason == other.reason
+    public class PlSqlName(public val reason: PlSqlNameReason) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is PlSqlName && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "PlSqlName($reason)"
+        override fun toString(): String = "PlSqlName($reason)"
     }
 
     /**
@@ -121,24 +121,24 @@ sealed interface ColumnBinding {
      * - otherwise (text the analysis cannot see, a hole of a dynamic text, a text not analyzed) none: the scopes are not
      *   walked.
      */
-    class Unknown(reasons: Set<ColumnUncertainty>, candidates: List<ColumnBinding> = emptyList()) : ColumnBinding {
-        val reasons: Set<ColumnUncertainty> = reasons.toSet()
-        val candidates: List<ColumnBinding> = candidates.toList()
+    public class Unknown(reasons: Set<ColumnUncertainty>, candidates: List<ColumnBinding> = emptyList()) : ColumnBinding {
+        public val reasons: Set<ColumnUncertainty> = reasons.toSet()
+        public val candidates: List<ColumnBinding> = candidates.toList()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons && candidates == other.candidates
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons && candidates == other.candidates
 
-        override fun hashCode() = 31 * reasons.hashCode() + candidates.hashCode()
+        override fun hashCode(): Int = 31 * reasons.hashCode() + candidates.hashCode()
 
-        override fun toString() = "Unknown$reasons" + if (candidates.isEmpty()) "" else candidates.toString()
+        override fun toString(): String = "Unknown$reasons" + if (candidates.isEmpty()) "" else candidates.toString()
     }
 
     /** No evidence: the file was not analyzed, or the node is not a name of static SQL this query covers. */
-    class Unavailable(val reason: Unavailability) : ColumnBinding {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : ColumnBinding {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
@@ -150,24 +150,24 @@ sealed interface ColumnBinding {
  * external metadata (as a `%ROWTYPE` of that name); null for any other source.
  */
 @ZpaExperimentalApi
-class ColumnSource internal constructor(
-    val node: AstNode,
-    val kind: ColumnSourceKind,
-    val alias: String?,
-    val relation: ProjectExternalTypeDescription?,
+public class ColumnSource internal constructor(
+    public val node: AstNode,
+    public val kind: ColumnSourceKind,
+    public val alias: String?,
+    public val relation: ProjectExternalTypeDescription?,
     internal val withDefinition: AstNode? = null
 ) {
     internal val label: String get() = alias ?: if (node.type === DmlGrammar.TABLE_REFERENCE) node.tokens.joinToString("") { it.originalValue } else kind.name
 
-    override fun equals(other: Any?) = other is ColumnSource && node === other.node
+    override fun equals(other: Any?): Boolean = other is ColumnSource && node === other.node
 
-    override fun hashCode() = System.identityHashCode(node)
+    override fun hashCode(): Int = System.identityHashCode(node)
 
-    override fun toString() = "$kind $label"
+    override fun toString(): String = "$kind $label"
 }
 
 @ZpaExperimentalApi
-enum class ColumnSourceKind {
+public enum class ColumnSourceKind {
     /** A table, a view or a synonym of one, as written. */
     RELATION,
 
@@ -186,7 +186,7 @@ enum class ColumnSourceKind {
 
 /** Why a name of static SQL is a PL/SQL name. */
 @ZpaExperimentalApi
-enum class PlSqlNameReason {
+public enum class PlSqlNameReason {
     /** No source of the statement's scopes has the column: each is known to lack it, or there is none. */
     NO_SOURCE_HAS_IT,
 
@@ -205,7 +205,7 @@ enum class PlSqlNameReason {
 
 /** What keeps a name of static SQL undecided. */
 @ZpaExperimentalApi
-enum class ColumnUncertainty {
+public enum class ColumnUncertainty {
     /** A source the name may read has columns the analysis does not know: no metadata covers the relation. */
     SOURCE_COLUMNS_UNKNOWN,
 

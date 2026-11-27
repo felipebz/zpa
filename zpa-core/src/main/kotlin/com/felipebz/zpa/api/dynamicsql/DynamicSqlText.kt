@@ -7,21 +7,21 @@ package com.felipebz.zpa.api.dynamicsql
 
 import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.Token
-import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
-import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlTokenType
+import com.felipebz.zpa.api.PlSqlVisitorContext
+import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import java.util.*
 
 /** A part of a dynamic statement whose text is not known statically, written into the built text as [placeholder]. */
 @ZpaExperimentalApi
-class DynamicSqlHole internal constructor(
+public class DynamicSqlHole internal constructor(
     /** The identifier that stands for the hole in [DynamicSqlText.text], such as `ZPA$1`. */
-    val placeholder: String,
+    public val placeholder: String,
     /** The expression of the scanned file that gives the hole its value. */
-    val expression: AstNode
+    public val expression: AstNode
 ) {
-    override fun toString() = "$placeholder <- ${expression.type}"
+    override fun toString(): String = "$placeholder <- ${expression.type}"
 }
 
 /**
@@ -38,29 +38,29 @@ class DynamicSqlHole internal constructor(
  *   never become project declarations.
  */
 @ZpaExperimentalApi
-class DynamicSqlText internal constructor(
+public class DynamicSqlText internal constructor(
     /** The `FILE_INPUT` root of the parsed text; it holds exactly one statement. */
-    val root: AstNode,
+    public val root: AstNode,
     /** The expression the text was built from, when it was given as one expression. */
-    val expression: AstNode?,
+    public val expression: AstNode?,
     /** The parts the text was built from, in order: the operands of the expression, or the parts given. */
     parts: List<AstNode>,
     /** The text that was parsed: literal values in order, holes as placeholders (or left out, see [holesDropped]). */
-    val text: String,
+    public val text: String,
     /** The holes, in order. When [holesDropped], their placeholders do not occur in [text]. */
     holes: List<DynamicSqlHole>,
     /**
      * True when the text did not parse with placeholders and was parsed with every hole left out. The dropped holes
      * may have held more of the statement (a condition, a list of columns…), so the tree may be partial.
      */
-    val holesDropped: Boolean,
+    public val holesDropped: Boolean,
     private val holesByToken: Map<Token, List<DynamicSqlHole>>,
     private val exactByToken: Map<Token, DynamicSqlHole>,
     /** The visitor context the text was analyzed with: its local semantic facts. */
     @get:JvmSynthetic internal val context: PlSqlVisitorContext? = null
 ) {
-    val parts: List<AstNode> = Collections.unmodifiableList(ArrayList(parts))
-    val holes: List<DynamicSqlHole> = Collections.unmodifiableList(ArrayList(holes))
+    public val parts: List<AstNode> = Collections.unmodifiableList(ArrayList(parts))
+    public val holes: List<DynamicSqlHole> = Collections.unmodifiableList(ArrayList(holes))
 
     /**
      * Whether [hole] writes only a value into the text: its placeholder lies inside string literals of the text, or
@@ -80,23 +80,23 @@ class DynamicSqlText internal constructor(
      * The hole [node] stands for when the node is a placeholder: its tokens are exactly one token whose text is a whole
      * placeholder (an `IDENTIFIER` token, or a name node wrapping it). Null otherwise.
      */
-    fun holeOf(node: AstNode): DynamicSqlHole? {
+    public fun holeOf(node: AstNode): DynamicSqlHole? {
         val token = node.tokenOrNull ?: return null
         if (node.hasChildren() && node.lastTokenOrNull !== token) return null
         return exactByToken[token]
     }
 
-    fun isPlaceholder(node: AstNode): Boolean = holeOf(node) != null
+    public fun isPlaceholder(node: AstNode): Boolean = holeOf(node) != null
 
     /**
      * Every hole whose placeholder is written in a token of [node], in order, including placeholders glued to other
      * characters (`tab_ZPA$1`, where the name is only partly known).
      */
-    fun holesIn(node: AstNode): List<DynamicSqlHole> {
+    public fun holesIn(node: AstNode): List<DynamicSqlHole> {
         val found = Collections.newSetFromMap(IdentityHashMap<DynamicSqlHole, Boolean>())
         node.tokens.forEach { token -> holesByToken[token]?.let(found::addAll) }
         return holes.filter { it in found }
     }
 
-    override fun toString() = "DynamicSqlText(${if (holesDropped) "holes dropped, " else ""}$text)"
+    override fun toString(): String = "DynamicSqlText(${if (holesDropped) "holes dropped, " else ""}$text)"
 }

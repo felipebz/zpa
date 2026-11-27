@@ -5,20 +5,20 @@
 
 package com.felipebz.zpa.project
 
-enum class ProjectTypeShape {
+public enum class ProjectTypeShape {
     RECORD,
     OBJECT,
     COLLECTION,
     REF_CURSOR
 }
 
-enum class ProjectCollectionKind {
+public enum class ProjectCollectionKind {
     ASSOCIATIVE_ARRAY,
     NESTED_TABLE,
     VARRAY
 }
 
-data class ProjectRecordField(
+public data class ProjectRecordField(
     val name: OracleIdentifier,
     val ordinal: Int,
     val typeRef: TypeRef,
@@ -30,11 +30,11 @@ data class ProjectRecordField(
 }
 
 /** The declaration kinds returned by the first project type resolver. */
-sealed interface ProjectTypeDeclaration : ProjectDeclaration {
-    val qualifiedName: QualifiedName
+public sealed interface ProjectTypeDeclaration : ProjectDeclaration {
+    public val qualifiedName: QualifiedName
 }
 
-data class StandaloneTypeDeclaration(
+public data class StandaloneTypeDeclaration(
     val name: QualifiedName,
     val shape: ProjectTypeShape?,
     override val fileId: FileId,
@@ -55,8 +55,8 @@ data class StandaloneTypeDeclaration(
     val conditional: Boolean = false,
     val collectionKind: ProjectCollectionKind? = null
 ) : ProjectTypeDeclaration {
-    override val kind = ProjectDeclarationKind.STANDALONE_TYPE
-    override val role = DeclarationRole.STANDALONE
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.STANDALONE_TYPE
+    override val role: DeclarationRole = DeclarationRole.STANDALONE
     override val qualifiedName: QualifiedName = name
 
     init {
@@ -69,21 +69,21 @@ data class StandaloneTypeDeclaration(
     }
 }
 
-class PackageTypeDeclaration(
-    val owner: QualifiedName,
-    val name: OracleIdentifier,
-    val shape: ProjectTypeShape?,
+public class PackageTypeDeclaration(
+    public val owner: QualifiedName,
+    public val name: OracleIdentifier,
+    public val shape: ProjectTypeShape?,
     recordFields: List<ProjectRecordField>,
     override val fileId: FileId,
     override val sourceRange: SourceRange,
     /** Direct element type syntax of a COLLECTION, when the extractor admitted it. Unresolved. */
-    val elementType: TypeRef? = null,
-    val collectionKind: ProjectCollectionKind? = null
+    public val elementType: TypeRef? = null,
+    public val collectionKind: ProjectCollectionKind? = null
 ) : ProjectTypeDeclaration {
 
-    val recordFields: List<ProjectRecordField> = immutableList(recordFields)
-    override val kind = ProjectDeclarationKind.PACKAGE_TYPE
-    override val role = DeclarationRole.SPECIFICATION
+    public val recordFields: List<ProjectRecordField> = immutableList(recordFields)
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.PACKAGE_TYPE
+    override val role: DeclarationRole = DeclarationRole.SPECIFICATION
     override val qualifiedName: QualifiedName = owner.append(name)
 
     init {
@@ -106,14 +106,14 @@ class PackageTypeDeclaration(
         "PackageTypeDeclaration($qualifiedName, $shape, $recordFields, $elementType, $collectionKind, $fileId, $sourceRange)"
 }
 
-data class PackageSubtypeDeclaration(
+public data class PackageSubtypeDeclaration(
     val owner: QualifiedName,
     val name: OracleIdentifier,
     val baseType: TypeRef,
     override val fileId: FileId,
     override val sourceRange: SourceRange
 ) : ProjectTypeDeclaration {
-    override val kind = ProjectDeclarationKind.PACKAGE_SUBTYPE
-    override val role = DeclarationRole.SPECIFICATION
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.PACKAGE_SUBTYPE
+    override val role: DeclarationRole = DeclarationRole.SPECIFICATION
     override val qualifiedName: QualifiedName = owner.append(name)
 }

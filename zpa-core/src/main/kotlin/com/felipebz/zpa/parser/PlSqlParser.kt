@@ -13,8 +13,8 @@ import com.felipebz.zpa.api.squid.SemanticFileNode
 import com.felipebz.zpa.lexer.PlSqlLexer
 import com.felipebz.zpa.squid.PlSqlConfiguration
 
-object PlSqlParser {
-    fun create(conf: PlSqlConfiguration): Parser<Grammar> =
+public object PlSqlParser {
+    public fun create(conf: PlSqlConfiguration): Parser<Grammar> =
         Parser.builder(PlSqlGrammar.create(conf).build())
             .withLexer(PlSqlLexer.create(conf))
             .withNonTerminalNodeBuilder(SemanticFileNode::create)

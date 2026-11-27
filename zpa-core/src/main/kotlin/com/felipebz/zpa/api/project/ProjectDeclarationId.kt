@@ -16,11 +16,11 @@ import java.util.*
  * Holding an ID does not retain the snapshot or its index.
  */
 @ZpaExperimentalApi
-class ProjectDeclarationId private constructor(
+public class ProjectDeclarationId private constructor(
     private val scope: ProjectSnapshotScope,
-    val fileId: String,
+    public val fileId: String,
     /** Zero-based position within that file's frozen declaration sequence. */
-    val ordinal: Int
+    public val ordinal: Int
 ) {
     override fun equals(other: Any?): Boolean =
         other is ProjectDeclarationId && scope === other.scope && ordinal == other.ordinal && fileId == other.fileId

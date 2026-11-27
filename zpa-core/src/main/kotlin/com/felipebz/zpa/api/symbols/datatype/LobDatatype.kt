@@ -19,8 +19,8 @@ import com.felipebz.zpa.api.symbols.PlSqlType
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class LobDatatype : PlSqlDatatype {
-    override val type = PlSqlType.LOB
+public class LobDatatype : PlSqlDatatype {
+    override val type: PlSqlType = PlSqlType.LOB
 
     override val name: String = "LOB"
 

@@ -7,19 +7,19 @@ package com.felipebz.zpa.api
 
 import com.felipebz.flr.api.GenericTokenType.EOF
 import com.felipebz.flr.grammar.GrammarRuleKey
-import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 import com.felipebz.zpa.api.PlSqlGrammar.IDENTIFIER_NAME
 import com.felipebz.zpa.api.PlSqlKeyword.*
 import com.felipebz.zpa.api.PlSqlPunctuator.*
+import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class SessionControlGrammar : GrammarRuleKey {
+public enum class SessionControlGrammar : GrammarRuleKey {
 
     ALTER_SESSION,
     SET_ROLE,
     SESSION_CONTROL_COMMAND;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
 
             b.rule(ALTER_SESSION).define(ALTER, SESSION, b.oneOrMore(b.anyTokenButNot(b.firstOf(SEMICOLON, DIVISION, EOF))))
 

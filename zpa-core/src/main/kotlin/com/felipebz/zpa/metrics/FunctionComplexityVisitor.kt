@@ -9,8 +9,8 @@ import com.felipebz.flr.api.AstNode
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.checks.PlSqlCheck
 
-class FunctionComplexityVisitor : PlSqlCheck() {
-    var numberOfFunctions: Int = 0
+public class FunctionComplexityVisitor : PlSqlCheck() {
+    public var numberOfFunctions: Int = 0
         private set
 
     override fun init() {

@@ -7,7 +7,7 @@ package com.felipebz.zpa.rules
 
 import org.sonar.api.batch.rule.ActiveRule
 
-class SonarQubeActiveRuleAdapter(private val activeRule: ActiveRule) : ZpaActiveRule {
+internal class SonarQubeActiveRuleAdapter(private val activeRule: ActiveRule) : ZpaActiveRule {
 
     override val ruleKey: ZpaRuleKey
         get() = SonarQubeRuleKeyAdapter(activeRule.ruleKey())

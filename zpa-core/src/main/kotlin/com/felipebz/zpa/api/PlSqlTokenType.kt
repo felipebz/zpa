@@ -8,7 +8,7 @@ package com.felipebz.zpa.api
 import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.TokenType
 
-enum class PlSqlTokenType : TokenType {
+public enum class PlSqlTokenType : TokenType {
     STRING_LITERAL,
     INTEGER_LITERAL,
     NUMBER_LITERAL,
@@ -46,7 +46,7 @@ enum class PlSqlTokenType : TokenType {
      */
     CONDITIONAL_DECIDED_DIRECTIVE;
 
-    override val value = name
+    override val value: String = name
 
-    override fun hasToBeSkippedFromAst(node: AstNode?) = false
+    override fun hasToBeSkippedFromAst(node: AstNode?): Boolean = false
 }

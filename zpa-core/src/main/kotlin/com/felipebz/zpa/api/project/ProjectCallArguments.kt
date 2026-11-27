@@ -16,16 +16,16 @@ import com.felipebz.zpa.project.ProjectCallArguments as InternalCallArguments
  * (`ProjectCallArguments` in the internal engine); this class only exposes it.
  */
 @ZpaExperimentalApi
-class ProjectCallArguments private constructor(arguments: List<ProjectCallArgument>) {
-    enum class Notation { VALID, POSITIONAL_AFTER_NAMED, DUPLICATE_LABEL }
+public class ProjectCallArguments private constructor(arguments: List<ProjectCallArgument>) {
+    public enum class Notation { VALID, POSITIONAL_AFTER_NAMED, DUPLICATE_LABEL }
 
     /** Runtime-unmodifiable copy, in written order. */
-    val arguments: List<ProjectCallArgument> = immutableList(arguments)
+    public val arguments: List<ProjectCallArgument> = immutableList(arguments)
 
     @get:JvmSynthetic
     internal val internal: InternalCallArguments = InternalCallArguments.of(this.arguments.map { it.internal })
 
-    val notation: Notation
+    public val notation: Notation
         get() = when (internal.notation) {
             InternalCallArguments.Notation.VALID -> Notation.VALID
             InternalCallArguments.Notation.POSITIONAL_AFTER_NAMED -> Notation.POSITIONAL_AFTER_NAMED
@@ -33,18 +33,18 @@ class ProjectCallArguments private constructor(arguments: List<ProjectCallArgume
         }
 
     /** One-based ordinal of the first offending actual; present iff [notation] is not VALID. */
-    val invalidArgumentOrdinal: OptionalInt
+    public val invalidArgumentOrdinal: OptionalInt
         get() = internal.invalidArgumentOrdinal?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     override fun toString(): String = arguments.joinToString(prefix = "(", postfix = ")")
 
-    companion object {
+    public companion object {
         /** No actuals: `p.f` or `p.f()`. */
         @JvmStatic
-        fun none(): ProjectCallArguments = ProjectCallArguments(emptyList())
+        public fun none(): ProjectCallArguments = ProjectCallArguments(emptyList())
 
         /** Defensively copies [arguments]; never throws for notation errors. */
         @JvmStatic
-        fun of(arguments: List<ProjectCallArgument>): ProjectCallArguments = ProjectCallArguments(arguments)
+        public fun of(arguments: List<ProjectCallArgument>): ProjectCallArguments = ProjectCallArguments(arguments)
     }
 }

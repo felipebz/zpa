@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Preparation lifecycle state, not a claim of complete PL/SQL coverage or validity. */
 @ZpaExperimentalApi
-enum class ProjectPreparationState {
+public enum class ProjectPreparationState {
     /** No preparation has occurred; reserved for capabilities supplied by internal lifecycles. */
     NOT_PREPARED,
 

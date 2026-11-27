@@ -22,8 +22,8 @@ import com.felipebz.zpa.api.symbols.Scope
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class AssociativeArrayDatatype(node: AstNode? = null, currentScope: Scope?, val nestedType: PlSqlDatatype) : PlSqlDatatype {
-    override val type = PlSqlType.ASSOCIATIVE_ARRAY
+public class AssociativeArrayDatatype(node: AstNode? = null, currentScope: Scope?, public val nestedType: PlSqlDatatype) : PlSqlDatatype {
+    override val type: PlSqlType = PlSqlType.ASSOCIATIVE_ARRAY
 
     override val name: String = currentScope?.let {
         if (it.identifier != null && it.type == PlSqlGrammar.CREATE_PACKAGE)

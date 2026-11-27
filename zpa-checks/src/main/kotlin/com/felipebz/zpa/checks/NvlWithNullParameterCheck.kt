@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class NvlWithNullParameterCheck : AbstractBaseCheck() {
+public class NvlWithNullParameterCheck : AbstractBaseCheck() {
 
     private val nvl = MethodMatcher.create().name("nvl").addParameters(2)
 

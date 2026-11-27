@@ -5,14 +5,14 @@
 
 package com.felipebz.zpa.utils.log
 
-abstract class Loggers {
+public abstract class Loggers {
 
     protected abstract fun getLogger(name: String): Logger
 
-    companion object {
-        var factory: Loggers = ZpaLoggers()
+    public companion object {
+        public var factory: Loggers = ZpaLoggers()
 
-        fun getLogger(name: Class<*>): Logger {
+        public fun getLogger(name: Class<*>): Logger {
             return factory.getLogger(name.name)
         }
     }

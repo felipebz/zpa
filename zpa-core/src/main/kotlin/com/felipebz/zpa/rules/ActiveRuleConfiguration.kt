@@ -5,13 +5,13 @@
 
 package com.felipebz.zpa.rules
 
-class ActiveRuleConfiguration(
-    val repositoryKey: String,
-    val key: String,
-    var severity: String? = null,
-    var parameters: MutableMap<String, String> = mutableMapOf()
+public class ActiveRuleConfiguration(
+    public val repositoryKey: String,
+    public val key: String,
+    public var severity: String? = null,
+    public var parameters: MutableMap<String, String> = mutableMapOf()
 ) {
-    fun keyIs(repositoryKey: String, key: String): Boolean {
+    public fun keyIs(repositoryKey: String, key: String): Boolean {
         return this.repositoryKey == repositoryKey && this.key == key
     }
 }

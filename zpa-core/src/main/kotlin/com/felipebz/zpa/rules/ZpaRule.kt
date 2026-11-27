@@ -8,19 +8,19 @@ package com.felipebz.zpa.rules
 import com.felipebz.zpa.api.annotations.RuleCategory
 import com.felipebz.zpa.api.annotations.RuleInfo
 
-interface ZpaRule {
-    val key: String
-    val params: List<ZpaRuleParam>
-    var name: String
-    var remediationConstant: String
-    var scope: RuleInfo.Scope
-    var template: Boolean
-    var tags: Array<String>
-    var status: RuleStatus
-    var severity: String
-    var htmlDescription: String
-    var isActivatedByDefault: Boolean
+public interface ZpaRule {
+    public val key: String
+    public val params: List<ZpaRuleParam>
+    public var name: String
+    public var remediationConstant: String
+    public var scope: RuleInfo.Scope
+    public var template: Boolean
+    public var tags: Array<String>
+    public var status: RuleStatus
+    public var severity: String
+    public var htmlDescription: String
+    public var isActivatedByDefault: Boolean
     /** The kind of problem the rule finds; [RuleCategory.UNSPECIFIED] when not declared. */
-    var category: RuleCategory
-    fun createParam(fieldKey: String): ZpaRuleParam
+    public var category: RuleCategory
+    public fun createParam(fieldKey: String): ZpaRuleParam
 }

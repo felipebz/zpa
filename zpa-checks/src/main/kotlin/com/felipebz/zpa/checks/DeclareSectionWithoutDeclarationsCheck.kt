@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("1min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class DeclareSectionWithoutDeclarationsCheck : AbstractBaseCheck() {
+public class DeclareSectionWithoutDeclarationsCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.BLOCK_STATEMENT)

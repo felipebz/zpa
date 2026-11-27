@@ -14,12 +14,12 @@ import org.sonar.api.batch.sensor.SensorContext
 import org.sonar.api.notifications.AnalysisWarnings
 import java.io.File
 
-class CoverageResultImporter(private val objectLocator: ObjectLocator,
+internal class CoverageResultImporter(private val objectLocator: ObjectLocator,
                              analysisWarnings: AnalysisWarnings) : AbstractReportImporter(analysisWarnings) {
 
     private val logger = Loggers.getLogger(CoverageResultImporter::class.java)
-    override val reportType = "coverage"
-    override val reportKey = UtPlSqlSensor.COVERAGE_REPORT_PATH_KEY
+    override val reportType: String = "coverage"
+    override val reportKey: String = UtPlSqlSensor.COVERAGE_REPORT_PATH_KEY
 
     override fun processReport(context: SensorContext, report: File) {
         val serializer = XmlMapper()

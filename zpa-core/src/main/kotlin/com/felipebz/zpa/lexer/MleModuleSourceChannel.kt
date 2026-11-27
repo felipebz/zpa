@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 
-class MleModuleSourceChannel : Channel<LexerOutput> {
+public class MleModuleSourceChannel : Channel<LexerOutput> {
 
     private class Piece(
         val type: TokenType,

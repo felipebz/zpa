@@ -16,10 +16,10 @@ import java.util.*
  * Oracle's `REF` datatype syntax, not `REF CURSOR`.
  */
 @ZpaExperimentalApi
-class ProjectTypeReference private constructor(
-    val kind: Kind,
-    val name: ProjectQualifiedName,
-    val sourceRange: ProjectSourceRange,
+public class ProjectTypeReference private constructor(
+    public val kind: Kind,
+    public val name: ProjectQualifiedName,
+    public val sourceRange: ProjectSourceRange,
     anchor: Anchor?,
     link: ProjectQualifiedName?,
     /** The normalized tokens of a named type written as more than a plain name (`TIMESTAMP(6) WITH TIME ZONE`). */
@@ -32,25 +32,25 @@ class ProjectTypeReference private constructor(
      * or an expression is [WrittenTypeConstraint.Unknown]. Empty for an anchor, a `REF`, and a name that is not a
      * predefined type (a subtype or a type the source declares, whose constraints the declaration decides).
      */
-    val constraints: Optional<WrittenTypeConstraints>
+    public val constraints: Optional<WrittenTypeConstraints>
         get() = Optional.ofNullable(writtenSyntax?.constraints { WrittenTypeConstraint.Unknown })
 
     /** Present only for [Kind.ANCHORED] references. */
-    val anchor: Optional<Anchor> = Optional.ofNullable(anchor)
+    public val anchor: Optional<Anchor> = Optional.ofNullable(anchor)
 
     /**
      * The database link of a remote anchor (`t.c@link%TYPE`); present only for a [Kind.ANCHORED] reference written with
      * a link. [name] is then the anchored object on the remote database.
      */
-    val link: Optional<ProjectQualifiedName> = Optional.ofNullable(link)
+    public val link: Optional<ProjectQualifiedName> = Optional.ofNullable(link)
 
-    enum class Kind {
+    public enum class Kind {
         NAMED,
         ANCHORED,
         REF
     }
 
-    enum class Anchor {
+    public enum class Anchor {
         TYPE,
         ROWTYPE
     }

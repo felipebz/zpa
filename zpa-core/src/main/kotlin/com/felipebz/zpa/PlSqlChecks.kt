@@ -12,19 +12,19 @@ import com.felipebz.zpa.rules.ZpaActiveRules
 import com.felipebz.zpa.rules.ZpaChecks
 import com.felipebz.zpa.rules.ZpaRuleKey
 
-class PlSqlChecks private constructor(private val activeRules: ZpaActiveRules, private val ruleMetadataLoader: RuleMetadataLoader) {
+public class PlSqlChecks private constructor(private val activeRules: ZpaActiveRules, private val ruleMetadataLoader: RuleMetadataLoader) {
     private val checksByRepository = hashSetOf<ZpaChecks>()
 
-    val checks: Set<ZpaChecks> = checksByRepository
+    public val checks: Set<ZpaChecks> = checksByRepository
 
-    fun addChecks(repositoryKey: String, checkClass: Iterable<Class<*>>): PlSqlChecks {
+    public fun addChecks(repositoryKey: String, checkClass: Iterable<Class<*>>): PlSqlChecks {
         checksByRepository.add(ZpaChecks(activeRules, repositoryKey, ruleMetadataLoader)
                 .addAnnotatedChecks(checkClass))
 
         return this
     }
 
-    fun addCustomChecks(customRulesDefinitions: Array<ZpaRulesDefinition>?): PlSqlChecks {
+    public fun addCustomChecks(customRulesDefinitions: Array<ZpaRulesDefinition>?): PlSqlChecks {
         if (customRulesDefinitions != null) {
 
             for (rulesDefinition in customRulesDefinitions) {
@@ -35,7 +35,7 @@ class PlSqlChecks private constructor(private val activeRules: ZpaActiveRules, p
         return this
     }
 
-    fun all(): List<PlSqlVisitor> {
+    public fun all(): List<PlSqlVisitor> {
         val allVisitors = ArrayList<PlSqlVisitor>()
 
         for (checks in checksByRepository) {
@@ -45,7 +45,7 @@ class PlSqlChecks private constructor(private val activeRules: ZpaActiveRules, p
         return allVisitors
     }
 
-    fun ruleKey(check: PlSqlVisitor): ZpaRuleKey? {
+    public fun ruleKey(check: PlSqlVisitor): ZpaRuleKey? {
         var ruleKey: ZpaRuleKey?
 
         for (checks in checksByRepository) {
@@ -58,8 +58,8 @@ class PlSqlChecks private constructor(private val activeRules: ZpaActiveRules, p
         return null
     }
 
-    companion object {
-        fun createPlSqlCheck(activeRules: ZpaActiveRules, ruleMetadataLoader: RuleMetadataLoader): PlSqlChecks {
+    public companion object {
+        public fun createPlSqlCheck(activeRules: ZpaActiveRules, ruleMetadataLoader: RuleMetadataLoader): PlSqlChecks {
             return PlSqlChecks(activeRules, ruleMetadataLoader)
         }
     }

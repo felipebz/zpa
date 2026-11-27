@@ -9,55 +9,55 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** The exception a name in a `RAISE` statement or a `WHEN` handler names, as the local name resolution decides it. */
 @ZpaExperimentalApi
-sealed interface ExceptionBinding {
+public sealed interface ExceptionBinding {
     /** A user-defined exception: two names name the same exception when their [exception]s are equal. */
-    class Declared(val exception: ExceptionDeclaration) : ExceptionBinding {
-        override fun toString() = "Declared($exception)"
+    public class Declared(public val exception: ExceptionDeclaration) : ExceptionBinding {
+        override fun toString(): String = "Declared($exception)"
     }
 
     /** A predefined exception of package STANDARD (`NO_DATA_FOUND`…) that no declaration of the file redeclares. */
-    class Predefined(val name: String) : ExceptionBinding {
-        override fun equals(other: Any?) = other is Predefined && name == other.name
+    public class Predefined(public val name: String) : ExceptionBinding {
+        override fun equals(other: Any?): Boolean = other is Predefined && name == other.name
 
-        override fun hashCode() = name.hashCode()
+        override fun hashCode(): Int = name.hashCode()
 
-        override fun toString() = "Predefined($name)"
+        override fun toString(): String = "Predefined($name)"
     }
 
     /** No declaration of the file and not predefined: a schema object's exception (`pkg.e`), or an undeclared name. */
-    object NotLocal : ExceptionBinding {
-        override fun toString() = "NotLocal"
+    public object NotLocal : ExceptionBinding {
+        override fun toString(): String = "NotLocal"
     }
 
     /** The name binds something Oracle rejects here: another kind of declaration, a duplicate, a later declaration. */
-    object Invalid : ExceptionBinding {
-        override fun toString() = "Invalid"
+    public object Invalid : ExceptionBinding {
+        override fun toString(): String = "Invalid"
     }
 
     /** Not decided; [reasons] says what the analysis could not see. */
-    class Unknown(reasons: Set<Uncertainty>) : ExceptionBinding {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>) : ExceptionBinding {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 
     /** No evidence: the file was not analyzed, or the node is not such a name. */
-    class Unavailable(val reason: Unavailability) : ExceptionBinding {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : ExceptionBinding {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
 /** Where a user-defined exception is declared. */
 @ZpaExperimentalApi
-enum class ExceptionScope {
+public enum class ExceptionScope {
     /** A block's declarations (an anonymous block, or a block inside a subprogram). */
     BLOCK,
 
@@ -76,18 +76,18 @@ enum class ExceptionScope {
  * both are null for a declaration in a package specification in another file.
  */
 @ZpaExperimentalApi
-class ExceptionDeclaration internal constructor(
+public class ExceptionDeclaration internal constructor(
     private val key: String,
-    val scope: ExceptionScope,
-    val line: Int?,
-    val column: Int?,
-    val errorCode: ExceptionErrorCode
+    public val scope: ExceptionScope,
+    public val line: Int?,
+    public val column: Int?,
+    public val errorCode: ExceptionErrorCode
 ) {
-    override fun equals(other: Any?) = other is ExceptionDeclaration && key == other.key
+    override fun equals(other: Any?): Boolean = other is ExceptionDeclaration && key == other.key
 
-    override fun hashCode() = key.hashCode()
+    override fun hashCode(): Int = key.hashCode()
 
-    override fun toString() = "$scope" + (line?.let { "@$it:$column" } ?: "") + (if (errorCode == ExceptionErrorCode.None) "" else " $errorCode")
+    override fun toString(): String = "$scope" + (line?.let { "@$it:$column" } ?: "") + (if (errorCode == ExceptionErrorCode.None) "" else " $errorCode")
 }
 
 /**
@@ -96,29 +96,29 @@ class ExceptionDeclaration internal constructor(
  * exception for it, catches it.
  */
 @ZpaExperimentalApi
-sealed interface ExceptionErrorCode {
+public sealed interface ExceptionErrorCode {
     /** No pragma: raised as "User-Defined Exception" (`SQLCODE` 1), caught only by a handler naming this declaration. */
-    object None : ExceptionErrorCode {
-        override fun toString() = "None"
+    public object None : ExceptionErrorCode {
+        override fun toString(): String = "None"
     }
 
     /** Tied to [code]; null when the code is not written as an integer literal. */
-    class Associated(val code: Int?) : ExceptionErrorCode {
-        override fun equals(other: Any?) = other is Associated && code == other.code
+    public class Associated(public val code: Int?) : ExceptionErrorCode {
+        override fun equals(other: Any?): Boolean = other is Associated && code == other.code
 
-        override fun hashCode() = code.hashCode()
+        override fun hashCode(): Int = code.hashCode()
 
-        override fun toString() = "Associated($code)"
+        override fun toString(): String = "Associated($code)"
     }
 
     /** A pragma may exist that the analysis cannot see; [reasons] says why. Never a proof of [None]. */
-    class Unknown(reasons: Set<Uncertainty>) : ExceptionErrorCode {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>) : ExceptionErrorCode {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 }

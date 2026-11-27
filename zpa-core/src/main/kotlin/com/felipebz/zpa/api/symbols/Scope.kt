@@ -25,31 +25,31 @@ import java.util.*
     "regionUncertainty, valueCategory and declaredType. For properties of a unit (autonomous transaction, " +
     "overriding member and the others) read the unit's AST."
 )
-interface Scope {
-    val isAutonomousTransaction: Boolean
-    val isOverridingMember: Boolean
-    val symbols: List<Symbol>
-    val tree: AstNode?
-    val outer: Scope?
-    val identifier: String?
-    val hasExceptionHandler: Boolean
-    val path: List<String>
-    val innerScopes: List<Scope>
-    val type: AstNodeType?
-    val isGlobal: Boolean
-    val plSqlFile: PlSqlFile?
-    val firstToken: Token?
-    val lastToken: Token?
+public interface Scope {
+    public val isAutonomousTransaction: Boolean
+    public val isOverridingMember: Boolean
+    public val symbols: List<Symbol>
+    public val tree: AstNode?
+    public val outer: Scope?
+    public val identifier: String?
+    public val hasExceptionHandler: Boolean
+    public val path: List<String>
+    public val innerScopes: List<Scope>
+    public val type: AstNodeType?
+    public val isGlobal: Boolean
+    public val plSqlFile: PlSqlFile?
+    public val firstToken: Token?
+    public val lastToken: Token?
 
     /**
      * @param kind of the symbols to look for
      * @return the symbols corresponding to the given kind
      */
-    fun getSymbols(kind: Symbol.Kind): List<Symbol>
+    public fun getSymbols(kind: Symbol.Kind): List<Symbol>
 
-    fun getSymbolsAcessibleInScope(name: String, vararg kinds: Symbol.Kind): Deque<Symbol>
-    fun addSymbol(symbol: Symbol)
-    fun getSymbol(name: String, vararg kinds: Symbol.Kind): Symbol?
-    fun getSymbol(name: String, path: List<String>, vararg kinds: Symbol.Kind): Symbol?
-    fun addInnerScope(scope: Scope)
+    public fun getSymbolsAcessibleInScope(name: String, vararg kinds: Symbol.Kind): Deque<Symbol>
+    public fun addSymbol(symbol: Symbol)
+    public fun getSymbol(name: String, vararg kinds: Symbol.Kind): Symbol?
+    public fun getSymbol(name: String, path: List<String>, vararg kinds: Symbol.Kind): Symbol?
+    public fun addInnerScope(scope: Scope)
 }

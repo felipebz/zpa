@@ -21,9 +21,9 @@ import com.felipebz.zpa.api.symbols.PlSqlType
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class NumericDatatype : PlSqlDatatype {
+public class NumericDatatype : PlSqlDatatype {
 
-    override val type = PlSqlType.NUMERIC
+    override val type: PlSqlType = PlSqlType.NUMERIC
 
     override val name: String
         get() = if (this.length == null)
@@ -33,20 +33,20 @@ class NumericDatatype : PlSqlDatatype {
         else
             "NUMBER(${this.length}, ${this.scale})"
 
-    val length: Int?
-    val scale: Int?
+    public val length: Int?
+    public val scale: Int?
 
-    constructor() {
+    public constructor() {
         length = null
         scale = null
     }
 
-    constructor(length: Int?, scale: Int?) {
+    public constructor(length: Int?, scale: Int?) {
         this.length = if (length != null && length > 0) length else null
         this.scale = scale
     }
 
-    constructor(node: AstNode? = null) {
+    public constructor(node: AstNode? = null) {
         val constraint = node?.firstChildOrNull?.getFirstChildOrNull(PlSqlGrammar.NUMERIC_DATATYPE_CONSTRAINT)
         if (constraint != null) {
             val precisionNode = constraint.getFirstChildOrNull(PlSqlGrammar.NUMERIC_PRECISION)

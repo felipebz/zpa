@@ -7,7 +7,7 @@ package com.felipebz.zpa.api.annotations
 
 @Retention
 @Target(AnnotationTarget.FIELD)
-annotation class RuleProperty(val key: String = "",
+public annotation class RuleProperty(val key: String = "",
                               val description: String = "",
                               val defaultValue: String = "",
                               val type: String = "")

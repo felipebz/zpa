@@ -5,8 +5,8 @@
 
 package com.felipebz.zpa.rules
 
-interface ZpaRepository {
-    val key: String
-    fun createRule(ruleKey: String): ZpaRule
-    fun rule(ruleKey: String): ZpaRule?
+public interface ZpaRepository {
+    public val key: String
+    public fun createRule(ruleKey: String): ZpaRule
+    public fun rule(ruleKey: String): ZpaRule?
 }

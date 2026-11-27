@@ -14,8 +14,8 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * decoding and resource closure. Neither this callback nor its captures enter the snapshot.
  */
 @ZpaExperimentalApi
-fun interface ProjectSourceReader {
+public fun interface ProjectSourceReader {
     /** Returns non-null source text; an Exception becomes a per-file failure summary. */
     @Throws(Exception::class)
-    fun read(): String
+    public fun read(): String
 }

@@ -9,12 +9,12 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Immutable package parameter metadata exposed to project-aware custom rules. */
 @ZpaExperimentalApi
-class PackageParameter private constructor(
+public class PackageParameter private constructor(
     /** One-based position of the parameter. */
-    val ordinal: Int,
-    val isNocopy: Boolean,
+    public val ordinal: Int,
+    public val isNocopy: Boolean,
     /** Whether this declaration includes a parameter default expression. */
-    val isDefaultPresent: Boolean
+    public val isDefaultPresent: Boolean
 ) {
     internal companion object {
         @JvmSynthetic

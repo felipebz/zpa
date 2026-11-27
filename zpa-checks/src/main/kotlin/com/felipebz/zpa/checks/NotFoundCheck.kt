@@ -15,7 +15,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class NotFoundCheck : AbstractBaseCheck() {
+public class NotFoundCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.MEMBER_EXPRESSION)

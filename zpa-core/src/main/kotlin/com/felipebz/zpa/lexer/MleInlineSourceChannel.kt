@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 
-class MleInlineSourceChannel : Channel<LexerOutput> {
+public class MleInlineSourceChannel : Channel<LexerOutput> {
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {
         val first = code.peek()

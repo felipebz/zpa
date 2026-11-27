@@ -7,7 +7,7 @@ package com.felipebz.zpa.rules
 
 import org.sonar.api.batch.rule.ActiveRules
 
-class SonarQubeActiveRulesAdapter(private val activeRules: ActiveRules) : ZpaActiveRules {
+internal class SonarQubeActiveRulesAdapter(private val activeRules: ActiveRules) : ZpaActiveRules {
 
     override fun findByRepository(repository: String): Collection<ZpaActiveRule> =
         activeRules.findByRepository(repository).map { SonarQubeActiveRuleAdapter(it) }

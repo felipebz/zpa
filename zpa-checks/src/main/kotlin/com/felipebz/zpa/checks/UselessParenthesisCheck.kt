@@ -14,7 +14,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class UselessParenthesisCheck : AbstractBaseCheck() {
+public class UselessParenthesisCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.BRACKED_EXPRESSION)

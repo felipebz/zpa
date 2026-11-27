@@ -12,7 +12,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * cursor-return details.
  */
 @ZpaExperimentalApi
-enum class ProjectTypeShape {
+public enum class ProjectTypeShape {
     RECORD,
     OBJECT,
     COLLECTION,

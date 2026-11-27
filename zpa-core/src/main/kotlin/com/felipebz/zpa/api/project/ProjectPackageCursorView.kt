@@ -19,18 +19,18 @@ import java.util.*
  * The query itself is not retained; the names of its select list are, in [selectList].
  */
 @ZpaExperimentalApi
-interface ProjectPackageCursorView : ProjectDeclarationView {
-    val owner: ProjectQualifiedName
-    val localName: ProjectIdentifier
-    val parameters: List<ProjectParameterView>
-    val returnType: Optional<ProjectTypeReference>
+public interface ProjectPackageCursorView : ProjectDeclarationView {
+    public val owner: ProjectQualifiedName
+    public val localName: ProjectIdentifier
+    public val parameters: List<ProjectParameterView>
+    public val returnType: Optional<ProjectTypeReference>
 
     /**
      * The items of the select list of the cursor's query, in order; empty when the declaration writes no query (a
      * `RETURN` clause alone). A query zpa cannot read gives one item without a name covering the query.
      * Runtime-unmodifiable.
      */
-    val selectList: Optional<List<ProjectSelectItemView>>
+    public val selectList: Optional<List<ProjectSelectItemView>>
 }
 
 /**
@@ -39,16 +39,16 @@ interface ProjectPackageCursorView : ProjectDeclarationView {
  * query the names come from the first query block.
  */
 @ZpaExperimentalApi
-interface ProjectSelectItemView {
+public interface ProjectSelectItemView {
     /** Zero-based position of the item in the select list. */
-    val ordinal: Int
+    public val ordinal: Int
 
     /**
      * The column name or alias as Oracle names the field; empty for `*`, `t.*` and an expression without an alias
      * (Oracle names such an expression by its text, which zpa does not reproduce).
      */
-    val name: Optional<ProjectIdentifier>
+    public val name: Optional<ProjectIdentifier>
 
     /** The range of the name, or of the whole item when it has none. */
-    val sourceRange: ProjectSourceRange
+    public val sourceRange: ProjectSourceRange
 }

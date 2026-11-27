@@ -6,12 +6,7 @@
 package com.felipebz.zpa.checks
 
 import com.felipebz.flr.api.AstNode
-import com.felipebz.zpa.api.ConditionsGrammar
-import com.felipebz.zpa.api.DmlGrammar
-import com.felipebz.zpa.api.PlSqlGrammar
-import com.felipebz.zpa.api.PlSqlKeyword
-import com.felipebz.zpa.api.PlSqlPunctuator
-import com.felipebz.zpa.api.PlSqlTokenType
+import com.felipebz.zpa.api.*
 import com.felipebz.zpa.api.annotations.*
 import com.felipebz.zpa.api.semantics.ColumnBinding
 import com.felipebz.zpa.api.semantics.ScalarFamily
@@ -22,7 +17,7 @@ import com.felipebz.zpa.api.semantics.ValueCategory
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ImplicitColumnConversionCheck : AbstractBaseCheck() {
+public class ImplicitColumnConversionCheck : AbstractBaseCheck() {
 
     private enum class Target { NUMBER, DATE }
 

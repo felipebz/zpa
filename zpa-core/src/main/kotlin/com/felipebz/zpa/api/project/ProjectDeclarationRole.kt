@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Specification/body/standalone role retained by the declaration fact. */
 @ZpaExperimentalApi
-enum class ProjectDeclarationRole {
+public enum class ProjectDeclarationRole {
     SPECIFICATION,
     BODY,
     STANDALONE

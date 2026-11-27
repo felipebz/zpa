@@ -5,6 +5,6 @@
 
 package com.felipebz.zpa.rules
 
-fun interface ActiveRuleConfigurer {
-    fun apply(repo: Repository, rule: ZpaRule, configuration: ActiveRuleConfiguration): Boolean
+public fun interface ActiveRuleConfigurer {
+    public fun apply(repo: Repository, rule: ZpaRule, configuration: ActiveRuleConfiguration): Boolean
 }

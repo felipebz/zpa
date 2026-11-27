@@ -5,9 +5,9 @@
 
 package com.felipebz.zpa.api.squid
 
-object PlSqlCommentAnalyzer {
+public object PlSqlCommentAnalyzer {
 
-    fun getContents(comment: String) =
+    public fun getContents(comment: String): String =
         when (comment[0]) {
             '-' -> {
                 comment.substring(2)

@@ -8,17 +8,17 @@ package com.felipebz.zpa.checks
 import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.Token
 
-abstract class IssueLocation private constructor(private val message: String) {
+public abstract class IssueLocation private constructor(private val message: String) {
 
-    fun message() = message
+    public fun message(): String = message
 
-    abstract fun startLine(): Int
+    public abstract fun startLine(): Int
 
-    abstract fun startLineOffset(): Int
+    public abstract fun startLineOffset(): Int
 
-    abstract fun endLine(): Int
+    public abstract fun endLine(): Int
 
-    abstract fun endLineOffset(): Int
+    public abstract fun endLineOffset(): Int
 
     private class PreciseIssueLocation : IssueLocation {
 
@@ -69,22 +69,22 @@ abstract class IssueLocation private constructor(private val message: String) {
 
     }
 
-    companion object {
+    public companion object {
 
-        const val UNDEFINED_OFFSET = -1
+        public const val UNDEFINED_OFFSET: Int = -1
 
-        const val UNDEFINED_LINE = 0
+        public const val UNDEFINED_LINE: Int = 0
 
-        fun atFileLevel(message: String): IssueLocation =
+        public fun atFileLevel(message: String): IssueLocation =
             FileLevelIssueLocation(message)
 
-        fun atLineLevel(message: String, lineNumber: Int): IssueLocation =
+        public fun atLineLevel(message: String, lineNumber: Int): IssueLocation =
             LineLevelIssueLocation(message, lineNumber)
 
-        fun preciseLocation(startNode: AstNode, endNode: AstNode, message: String): IssueLocation =
+        public fun preciseLocation(startNode: AstNode, endNode: AstNode, message: String): IssueLocation =
             PreciseIssueLocation(startNode, endNode, message)
 
-        fun preciseLocation(startNode: AstNode, message: String): IssueLocation =
+        public fun preciseLocation(startNode: AstNode, message: String): IssueLocation =
             PreciseIssueLocation(startNode, message)
     }
 }

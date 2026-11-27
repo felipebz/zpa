@@ -21,12 +21,12 @@ import com.felipebz.zpa.api.symbols.datatype.PlSqlDatatype
     "Part of the legacy symbol model. It will be removed in the next major version. There is no replacement: it " +
     "was never meant as API."
 )
-class SymbolTableImpl : SymbolTable {
+public class SymbolTableImpl : SymbolTable {
 
-    override val symbols = ArrayList<Symbol>()
-    override val scopes = LinkedHashSet<Scope>()
+    override val symbols: ArrayList<Symbol> = ArrayList<Symbol>()
+    override val scopes: LinkedHashSet<Scope> = LinkedHashSet<Scope>()
 
-    fun addScope(scope: Scope) {
+    public fun addScope(scope: Scope) {
         scopes.add(scope)
     }
 
@@ -39,7 +39,7 @@ class SymbolTableImpl : SymbolTable {
         return null
     }
 
-    fun declareSymbol(name: AstNode, kind: Symbol.Kind, scope: Scope, plSqlDatatype: PlSqlDatatype): Symbol {
+    public fun declareSymbol(name: AstNode, kind: Symbol.Kind, scope: Scope, plSqlDatatype: PlSqlDatatype): Symbol {
         val symbol = Symbol(name, kind, scope, plSqlDatatype)
         symbols.add(symbol)
         scope.addSymbol(symbol)

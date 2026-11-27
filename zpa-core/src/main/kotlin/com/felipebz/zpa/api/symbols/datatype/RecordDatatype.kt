@@ -23,8 +23,8 @@ import com.felipebz.zpa.api.symbols.Symbol
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class RecordDatatype(node: AstNode? = null, currentScope: Scope?, val fields: List<Symbol>) : PlSqlDatatype {
-    override val type = PlSqlType.RECORD
+public class RecordDatatype(node: AstNode? = null, currentScope: Scope?, public val fields: List<Symbol>) : PlSqlDatatype {
+    override val type: PlSqlType = PlSqlType.RECORD
 
     override val name: String = currentScope?.let {
         if (it.identifier != null && it.type == PlSqlGrammar.CREATE_PACKAGE)

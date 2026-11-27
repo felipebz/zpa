@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * error number is a separate declaration and is not reflected here.
  */
 @ZpaExperimentalApi
-interface ProjectPackageExceptionView : ProjectDeclarationView {
-    val owner: ProjectQualifiedName
-    val localName: ProjectIdentifier
+public interface ProjectPackageExceptionView : ProjectDeclarationView {
+    public val owner: ProjectQualifiedName
+    public val localName: ProjectIdentifier
 }

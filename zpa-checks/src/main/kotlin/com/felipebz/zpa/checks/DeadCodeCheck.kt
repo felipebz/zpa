@@ -14,7 +14,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class DeadCodeCheck : AbstractBaseCheck() {
+public class DeadCodeCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(*CheckUtils.terminationStatements)
@@ -54,9 +54,9 @@ class DeadCodeCheck : AbstractBaseCheck() {
         }
     }
 
-    companion object {
-        val STATEMENT_OR_CALL = arrayOf(PlSqlGrammar.STATEMENT, PlSqlGrammar.BLOCK_STATEMENT, PlSqlGrammar.CALL_STATEMENT)
-        val STATEMENT_SECTION = arrayOf(PlSqlGrammar.STATEMENTS_SECTION, PlSqlGrammar.STATEMENTS)
+    public companion object {
+        public val STATEMENT_OR_CALL: Array<PlSqlGrammar> = arrayOf(PlSqlGrammar.STATEMENT, PlSqlGrammar.BLOCK_STATEMENT, PlSqlGrammar.CALL_STATEMENT)
+        public val STATEMENT_SECTION: Array<PlSqlGrammar> = arrayOf(PlSqlGrammar.STATEMENTS_SECTION, PlSqlGrammar.STATEMENTS)
     }
 
 }

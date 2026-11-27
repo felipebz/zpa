@@ -8,7 +8,7 @@ package com.felipebz.zpa.api
 import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.TokenType
 
-enum class PlSqlKeyword(override val value: String, val isReserved: Boolean = false) : TokenType {
+public enum class PlSqlKeyword(override val value: String, public val isReserved: Boolean = false) : TokenType {
     ALL("all", true),
     ALTER("alter", true),
     AND("and", true),
@@ -1218,13 +1218,13 @@ enum class PlSqlKeyword(override val value: String, val isReserved: Boolean = fa
     ZONE("zone"),
     ZONEMAP("zonemap");
 
-    override fun hasToBeSkippedFromAst(node: AstNode?) = false
+    override fun hasToBeSkippedFromAst(node: AstNode?): Boolean = false
 
-    companion object {
-        val keywordValues: List<String> =
+    public companion object {
+        public val keywordValues: List<String> =
             entries.map { it.value }
 
-        val nonReservedKeywords: List<PlSqlKeyword> =
+        public val nonReservedKeywords: List<PlSqlKeyword> =
             entries.filter { !it.isReserved }
     }
 }

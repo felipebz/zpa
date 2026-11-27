@@ -13,7 +13,7 @@ import java.util.*
 import java.util.concurrent.ConcurrentHashMap
 
 /** Collects immutable per-file facts and freezes them into a deterministic index. */
-class ProjectSymbolIndexBuilder {
+public class ProjectSymbolIndexBuilder {
     private val declarationsByFile = ConcurrentHashMap<FileId, List<ProjectDeclaration>>()
     private val omittedStandaloneCallablesByFile = ConcurrentHashMap<FileId, Set<QualifiedName>>()
     private val alteredTypesByFile = ConcurrentHashMap<FileId, AlteredTypes>()
@@ -34,7 +34,7 @@ class ProjectSymbolIndexBuilder {
         configuredSchemas += schemas
     }
 
-    fun add(fileId: FileId, declarations: Collection<ProjectDeclaration>) = add(fileId, declarations, emptySet())
+    public fun add(fileId: FileId, declarations: Collection<ProjectDeclaration>): Unit = add(fileId, declarations, emptySet())
 
     /**
      * [omittedStandaloneCallables]: names of standalone callable headings of this file that produced no fact;
@@ -68,7 +68,7 @@ class ProjectSymbolIndexBuilder {
         if (tables.altered.isNotEmpty()) alteredTablesByFile[fileId] = immutableList(tables.altered)
     }
 
-    fun build(): ProjectSymbolIndex {
+    public fun build(): ProjectSymbolIndex {
         val sortedFiles = declarationsByFile.entries.sortedBy { it.key.value }
         // Ordinals are positions in each file's frozen sequence; duplicate facts, including the
         // same reference inserted twice, remain distinct occurrences.
@@ -92,11 +92,11 @@ class ProjectSymbolIndexBuilder {
  * ordinal in its file's frozen declaration sequence. Identity is by reference; it deliberately
  * has no value equality, so equal facts remain separate occurrences.
  */
-class IndexedDeclaration internal constructor(
-    val declaration: ProjectDeclaration,
-    val ordinal: Int
+public class IndexedDeclaration internal constructor(
+    public val declaration: ProjectDeclaration,
+    public val ordinal: Int
 ) {
-    val fileId: FileId get() = declaration.fileId
+    public val fileId: FileId get() = declaration.fileId
 }
 
 /**
@@ -107,7 +107,7 @@ class IndexedDeclaration internal constructor(
  * schema configured for its file), through which a name qualified by a schema reaches it, written with that owner or
  * not ([throughSchema]).
  */
-class ProjectSymbolIndex private constructor(
+public class ProjectSymbolIndex private constructor(
     /** Every derived map, built once by the root index and shared by its schema views. */
     private val tables: Tables,
     /** The schema of the unit looking names up, whose declarations an unqualified name prefers; null for none. */
@@ -267,7 +267,7 @@ class ProjectSymbolIndex private constructor(
         }
     }
 
-    val fileIds: List<FileId> get() = tables.fileIds
+    public val fileIds: List<FileId> get() = tables.fileIds
     internal val omittedStandaloneCallables: Set<QualifiedName> get() = tables.omittedStandaloneCallables
     internal val alteredTypes: AlteredTypes get() = tables.alteredTypes
 
@@ -289,14 +289,14 @@ class ProjectSymbolIndex private constructor(
             (inner.endLine < outer.endLine || (inner.endLine == outer.endLine && inner.endColumn <= outer.endColumn))
 
     /** All canonical occurrences in deterministic file, then per-file order. */
-    val occurrences: List<IndexedDeclaration> get() = tables.occurrences
-    val declarations: List<ProjectDeclaration> get() = tables.declarations
+    public val occurrences: List<IndexedDeclaration> get() = tables.occurrences
+    public val declarations: List<ProjectDeclaration> get() = tables.declarations
 
     /** Returns the frozen declarations belonging to exactly one source file. */
     internal fun declarationsFor(fileId: FileId): List<ProjectDeclaration> = tables.declarationsFor(fileId)
 
     /** Returns the frozen occurrences belonging to exactly one source file. */
-    fun occurrencesFor(fileId: FileId): List<IndexedDeclaration> = tables.occurrencesFor(fileId)
+    public fun occurrencesFor(fileId: FileId): List<IndexedDeclaration> = tables.occurrencesFor(fileId)
 
     private val occurrencesByQualifiedName get() = tables.occurrencesByQualifiedName
     private val packagesByName get() = tables.packagesByName
@@ -433,12 +433,12 @@ class ProjectSymbolIndex private constructor(
         return if (sorted) through.sortedWith(compareBy(declarationComparator) { it.declaration }) else through
     }
 
-    fun findPackages(name: QualifiedName): List<PackageDeclaration> =
+    public fun findPackages(name: QualifiedName): List<PackageDeclaration> =
         inPreferredSchema(name) { it is PackageDeclaration }?.map { it.declaration as PackageDeclaration }
             ?: bySchemaOrExact(name, null, true) { it is PackageDeclaration }.map { it.declaration as PackageDeclaration }
                 .ifEmpty { packagesByName[name].orEmpty() }
 
-    fun findTypes(owner: QualifiedName?, name: OracleIdentifier): List<ProjectTypeDeclaration> =
+    public fun findTypes(owner: QualifiedName?, name: OracleIdentifier): List<ProjectTypeDeclaration> =
         findTypeOccurrences(owner, name).map { it.declaration as ProjectTypeDeclaration }
 
     /** Canonical occurrences behind [findTypes], in the same order. */
@@ -448,7 +448,7 @@ class ProjectSymbolIndex private constructor(
                 it is ProjectTypeDeclaration
             }
 
-    fun findSubprograms(owner: QualifiedName, name: OracleIdentifier): List<PackageSubprogramDeclaration> =
+    public fun findSubprograms(owner: QualifiedName, name: OracleIdentifier): List<PackageSubprogramDeclaration> =
         findSubprogramOccurrences(owner, name).map { it.declaration as PackageSubprogramDeclaration }
 
     /** Canonical occurrences behind [findSubprograms], in the same order. */
@@ -456,16 +456,16 @@ class ProjectSymbolIndex private constructor(
         inPreferredSchema(owner.append(name)) { it is PackageSubprogramDeclaration }
             ?: bySchemaOrExact(owner.append(name), subprogramOccurrencesByOwnerAndName[owner to name], true) { it is PackageSubprogramDeclaration }
 
-    fun findSequences(name: QualifiedName): List<SequenceDeclaration> =
+    public fun findSequences(name: QualifiedName): List<SequenceDeclaration> =
         inPreferredSchema(name) { it is SequenceDeclaration }?.map { it.declaration as SequenceDeclaration }
             ?: bySchemaOrExact(name, null, true) { it is SequenceDeclaration }.map { it.declaration as SequenceDeclaration }
                 .ifEmpty { sequencesByName[name].orEmpty() }
 
-    fun findDeclarations(name: QualifiedName): List<ProjectDeclaration> =
+    public fun findDeclarations(name: QualifiedName): List<ProjectDeclaration> =
         findOccurrences(name).map { it.declaration }
 
     /** Exact-name matches as canonical occurrences, in index order, without resolution. */
-    fun findOccurrences(name: QualifiedName): List<IndexedDeclaration> =
+    public fun findOccurrences(name: QualifiedName): List<IndexedDeclaration> =
         inPreferredSchema(name) { true } ?: bySchemaOrExact(name, occurrencesByQualifiedName[name], false) { true }
 
     /** Positive evidence for the package interpretation, including non-package objects of that name. */
@@ -478,7 +478,7 @@ class ProjectSymbolIndex private constructor(
     /** A standalone procedure/function heading of exactly this name was identified but not retained as a fact. */
     internal fun hasOmittedStandaloneCallable(name: QualifiedName): Boolean = name in omittedStandaloneCallables
 
-    companion object {
+    public companion object {
         internal val declarationComparator = compareBy<ProjectDeclaration>(
             { it.fileId.value },
             { it.sourceRange.startLine },

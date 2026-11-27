@@ -13,9 +13,9 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * is invented. Equality follows [ProjectQualifiedName] (Oracle identifier identity) and the anchor kind.
  */
 @ZpaExperimentalApi
-class ProjectWrittenAnchor private constructor(
-    val name: ProjectQualifiedName,
-    val anchor: ProjectTypeReference.Anchor
+public class ProjectWrittenAnchor private constructor(
+    public val name: ProjectQualifiedName,
+    public val anchor: ProjectTypeReference.Anchor
 ) {
     override fun equals(other: Any?): Boolean = other is ProjectWrittenAnchor && name == other.name && anchor == other.anchor
 
@@ -23,10 +23,10 @@ class ProjectWrittenAnchor private constructor(
 
     override fun toString(): String = "$name%$anchor"
 
-    companion object {
+    public companion object {
         /** @throws NullPointerException if an argument is null */
         @JvmStatic
-        fun of(name: ProjectQualifiedName, anchor: ProjectTypeReference.Anchor): ProjectWrittenAnchor =
+        public fun of(name: ProjectQualifiedName, anchor: ProjectTypeReference.Anchor): ProjectWrittenAnchor =
             ProjectWrittenAnchor(name, anchor)
     }
 }

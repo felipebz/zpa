@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.project.PackageSpecificationResolution
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class PackageBodyParameterNocopyCheck : AbstractBaseCheck() {
+public class PackageBodyParameterNocopyCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.PROCEDURE_DECLARATION, PlSqlGrammar.FUNCTION_DECLARATION)

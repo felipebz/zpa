@@ -7,7 +7,7 @@ package com.felipebz.zpa.api.annotations
 
 @Retention
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
-annotation class ConstantRemediation(
+public annotation class ConstantRemediation(
         /**
          * Value of the remediation
          * @return e.g. "10min" or "2h"

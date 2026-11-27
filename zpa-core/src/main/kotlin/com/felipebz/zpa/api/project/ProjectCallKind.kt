@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Syntactic context of a call: a statement calls a procedure, an expression calls a function. */
 @ZpaExperimentalApi
-enum class ProjectCallKind {
+public enum class ProjectCallKind {
     PROCEDURE,
     FUNCTION
 }

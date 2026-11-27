@@ -7,7 +7,7 @@ package com.felipebz.zpa.log
 
 import org.slf4j.Logger
 
-class SonarQubeLogger internal constructor(private val logger: Logger) : com.felipebz.zpa.utils.log.Logger {
+internal class SonarQubeLogger internal constructor(private val logger: Logger) : com.felipebz.zpa.utils.log.Logger {
 
     override fun trace(msg: String) {
         logger.trace(msg)

@@ -10,7 +10,7 @@ import java.lang.reflect.Modifier
 import java.util.*
 
 
-fun <A : Annotation> getAnnotation(objectOrClass: Any, annotationClass: Class<A>): A? {
+public fun <A : Annotation> getAnnotation(objectOrClass: Any, annotationClass: Class<A>): A? {
     val initialClass = objectOrClass as? Class<*> ?: objectOrClass.javaClass
 
     var aClass: Class<*>? = initialClass
@@ -32,7 +32,7 @@ fun <A : Annotation> getAnnotation(objectOrClass: Any, annotationClass: Class<A>
     return null
 }
 
-fun getAllInterfaces(cls: Class<*>): Set<Class<*>> {
+public fun getAllInterfaces(cls: Class<*>): Set<Class<*>> {
 
     val interfacesFound = LinkedHashSet<Class<*>>()
     getAllInterfaces(cls, interfacesFound)
@@ -56,7 +56,7 @@ private fun getAllInterfaces(cls: Class<*>, interfacesFound: HashSet<Class<*>>) 
 }
 
 
-fun getFields(clazz: Class<*>, forceAccess: Boolean): List<Field> {
+public fun getFields(clazz: Class<*>, forceAccess: Boolean): List<Field> {
     val result = ArrayList<Field>()
     var c: Class<*>? = clazz
     while (c != null) {

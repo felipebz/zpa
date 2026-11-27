@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class ExplicitInParameterCheck : AbstractBaseCheck() {
+public class ExplicitInParameterCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.PARAMETER_DECLARATION)

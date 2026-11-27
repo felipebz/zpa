@@ -5,16 +5,16 @@
 
 package com.felipebz.zpa.rules
 
-class ActiveRules : ZpaActiveRules {
+public class ActiveRules : ZpaActiveRules {
 
     private val repositories = mutableListOf<Repository>()
     private val activeRuleConfigurers = mutableListOf<ActiveRuleConfigurer>()
 
-    fun addRepository(repository: Repository): ActiveRules = apply {
+    public fun addRepository(repository: Repository): ActiveRules = apply {
         repositories.add(repository)
     }
 
-    fun addRuleConfigurer(filter: ActiveRuleConfigurer): ActiveRules = apply {
+    public fun addRuleConfigurer(filter: ActiveRuleConfigurer): ActiveRules = apply {
         activeRuleConfigurers.add(filter)
     }
 

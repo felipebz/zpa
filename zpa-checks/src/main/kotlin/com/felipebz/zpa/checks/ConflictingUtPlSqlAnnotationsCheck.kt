@@ -13,7 +13,7 @@ import com.felipebz.zpa.checks.utplsql.*
 @Rule(priority = Priority.MAJOR, tags = [Tags.UTPLSQL, Tags.BUG], category = RuleCategory.LOGIC_ERROR)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class ConflictingUtPlSqlAnnotationsCheck : AbstractBaseCheck() {
+public class ConflictingUtPlSqlAnnotationsCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         val annotationModel = UtPlSqlAnnotationCollector.collect(node)
@@ -93,7 +93,7 @@ class ConflictingUtPlSqlAnnotationsCheck : AbstractBaseCheck() {
             }
     }
 
-    companion object {
+    public companion object {
         private val PACKAGE_ONLY = setOf(
             UtPlSqlAnnotationKind.SUITE,
             UtPlSqlAnnotationKind.SUITEPATH,

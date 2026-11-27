@@ -5,29 +5,29 @@
 
 package com.felipebz.zpa.api.matchers
 
-fun interface NameCriteria {
+public fun interface NameCriteria {
 
-    fun matches(name: String?): Boolean
+    public fun matches(name: String?): Boolean
 
-    companion object {
+    public companion object {
 
         @JvmStatic
-        fun any(): NameCriteria =
+        public fun any(): NameCriteria =
             NameCriteria { true }
 
         @JvmStatic
-        fun `is`(exactName: String): NameCriteria =
+        public fun `is`(exactName: String): NameCriteria =
             NameCriteria { name -> exactName.equals(name, ignoreCase = true) }
 
         @JvmStatic
-        fun startsWith(prefix: String): NameCriteria =
+        public fun startsWith(prefix: String): NameCriteria =
             NameCriteria { name ->
                 name != null &&
                     name.uppercase().startsWith(prefix.uppercase())
             }
 
         @JvmStatic
-        fun `in`(vararg prefix: String): NameCriteria =
+        public fun `in`(vararg prefix: String): NameCriteria =
             NameCriteria { name -> prefix.any { name.equals(it, ignoreCase = true) } }
 
     }

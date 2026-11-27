@@ -17,11 +17,11 @@ import com.felipebz.zpa.project.OracleIdentifier
  * set, and this is not Oracle-complete validation. The numeric hash algorithm is not a public contract.
  */
 @ZpaExperimentalApi
-class ProjectIdentifier private constructor(@get:JvmSynthetic internal val identifier: OracleIdentifier) {
+public class ProjectIdentifier private constructor(@get:JvmSynthetic internal val identifier: OracleIdentifier) {
     /** Source spelling, including quotes and original case. */
-    val originalSpelling: String get() = identifier.originalSpelling
+    public val originalSpelling: String get() = identifier.originalSpelling
 
-    val isQuoted: Boolean get() = identifier.quoted
+    public val isQuoted: Boolean get() = identifier.quoted
 
     override fun equals(other: Any?): Boolean = other is ProjectIdentifier && identifier == other.identifier
 
@@ -29,13 +29,13 @@ class ProjectIdentifier private constructor(@get:JvmSynthetic internal val ident
 
     override fun toString(): String = identifier.originalSpelling
 
-    companion object {
+    public companion object {
         /**
          * @param spelling one identifier segment as written in source; never split on dots
          * @throws IllegalArgumentException if empty
          */
         @JvmStatic
-        fun fromSource(spelling: String): ProjectIdentifier = ProjectIdentifier(OracleIdentifier.fromSource(spelling))
+        public fun fromSource(spelling: String): ProjectIdentifier = ProjectIdentifier(OracleIdentifier.fromSource(spelling))
 
         @JvmSynthetic
         internal fun wrap(identifier: OracleIdentifier): ProjectIdentifier = ProjectIdentifier(identifier)

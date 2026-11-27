@@ -12,7 +12,7 @@ import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.matchers.MethodMatcher
 import com.felipebz.zpa.typeIs
 
-object CheckUtils {
+public object CheckUtils {
 
     private val TERMINATION_STATEMENTS = arrayOf<AstNodeType>(PlSqlGrammar.RETURN_STATEMENT, PlSqlGrammar.EXIT_STATEMENT, PlSqlGrammar.CONTINUE_STATEMENT, PlSqlGrammar.RAISE_STATEMENT)
 
@@ -24,14 +24,14 @@ object CheckUtils {
 
     private val RAISE_APPLICATION_ERROR_MATCHER = MethodMatcher.create().name("raise_application_error").withNoParameterConstraint()
 
-    val terminationStatements: Array<AstNodeType>
+    public val terminationStatements: Array<AstNodeType>
         get() = TERMINATION_STATEMENTS.clone()
 
-    fun isNullLiteralOrEmptyString(node: AstNode): Boolean {
+    public fun isNullLiteralOrEmptyString(node: AstNode): Boolean {
         return node.type === PlSqlGrammar.LITERAL && (node.hasDirectChildren(PlSqlGrammar.NULL_LITERAL) || isEmptyString(node))
     }
 
-    fun isEmptyString(node: AstNode): Boolean {
+    public fun isEmptyString(node: AstNode): Boolean {
         val value = node.getFirstChildOrNull(PlSqlGrammar.CHARACTER_LITERAL)?.tokenValue ?: return false
         val openingQuote = value.indexOf('\'')
         val closingQuote = value.lastIndexOf('\'')
@@ -44,7 +44,7 @@ object CheckUtils {
     }
 
     @JvmStatic
-    fun equalNodes(node1: AstNode, node2: AstNode): Boolean {
+    public fun equalNodes(node1: AstNode, node2: AstNode): Boolean {
         val first = skipExpressionsWithoutEffect(node1)
         val second = skipExpressionsWithoutEffect(node2)
 
@@ -66,7 +66,7 @@ object CheckUtils {
         return true
     }
 
-    fun containsNode(node1: AstNode, node2: AstNode): Boolean {
+    public fun containsNode(node1: AstNode, node2: AstNode): Boolean {
         val currentNode = skipParenthesis(node1)
         val nodeToCheck = skipParenthesis(node2)
 
@@ -88,19 +88,19 @@ object CheckUtils {
         return probableNode != null && equalNodes(probableNode, currentNode)
     }
 
-    fun skipExpressionsWithoutEffect(node: AstNode): AstNode {
+    public fun skipExpressionsWithoutEffect(node: AstNode): AstNode {
         var newNode = skipParenthesis(node)
         newNode = skipNvlWithNull(newNode)
         return newNode
     }
 
-    fun skipParenthesis(node: AstNode): AstNode {
+    public fun skipParenthesis(node: AstNode): AstNode {
         return if (node.type === PlSqlGrammar.BRACKED_EXPRESSION) {
             node.children[1]
         } else node
     }
 
-    fun skipNvlWithNull(node: AstNode): AstNode {
+    public fun skipNvlWithNull(node: AstNode): AstNode {
         if (NVL_MATCHER.matches(node)) {
             val arguments = NVL_MATCHER.getArgumentsValues(node)
             if (isNullLiteralOrEmptyString(arguments[1])) {
@@ -110,11 +110,11 @@ object CheckUtils {
         return node
     }
 
-    fun isTerminationStatement(node: AstNode): Boolean {
+    public fun isTerminationStatement(node: AstNode): Boolean {
         return (node.typeIs(TERMINATION_STATEMENTS) || RAISE_APPLICATION_ERROR_MATCHER.matches(node)) && !node.hasDirectChildren(*WHEN)
     }
 
-    fun isProgramUnit(node: AstNode?): Boolean {
+    public fun isProgramUnit(node: AstNode?): Boolean {
         return node != null && node.typeIs(PROGRAM_UNITS)
     }
 }

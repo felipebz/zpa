@@ -18,7 +18,7 @@ import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 import com.felipebz.zpa.squid.PlSqlConfiguration
 
-object PlSqlLexer {
+public object PlSqlLexer {
     private val NUMBER_LITERAL = "(?is)(?:" + or(
         """(?:(?:\d++(?![.][.])[.]\d*+)|(?![.][.])[.]\d++)(?:e[+-]?\d++)?[fd]?""", // decimal value in floating-point literal
         """\d++(?:e[+-]?\d++)?[fd]""", // integer value in floating-point literal
@@ -37,7 +37,7 @@ object PlSqlLexer {
 
     private const val QUOTED_IDENTIFIER = """".+?""""
 
-    fun create(conf: PlSqlConfiguration): Lexer =
+    public fun create(conf: PlSqlConfiguration): Lexer =
         Lexer.builder()
             .withCharset(conf.charset)
             .withFailIfNoChannelToConsumeOneCharacter(true)

@@ -5,19 +5,19 @@
 
 package com.felipebz.zpa.checks
 
-object Tags {
-    const val BRAIN_OVERLOAD = "brain-overload"
-    const val BUG = "bug"
-    const val CLUMSY = "clumsy"
-    const val CONVENTION = "convention"
-    const val OBSOLETE = "obsolete"
-    const val SECURITY = "security"
-    const val UNUSED = "unused"
-    const val CERT = "cert"
-    const val PITFALL = "pitfall"
-    const val MISRA = "misra"
-    const val CONFUSING = "confusing"
-    const val CWE = "cwe"
-    const val PERFORMANCE = "performance"
-    const val UTPLSQL = "utplsql"
+public object Tags {
+    public const val BRAIN_OVERLOAD: String = "brain-overload"
+    public const val BUG: String = "bug"
+    public const val CLUMSY: String = "clumsy"
+    public const val CONVENTION: String = "convention"
+    public const val OBSOLETE: String = "obsolete"
+    public const val SECURITY: String = "security"
+    public const val UNUSED: String = "unused"
+    public const val CERT: String = "cert"
+    public const val PITFALL: String = "pitfall"
+    public const val MISRA: String = "misra"
+    public const val CONFUSING: String = "confusing"
+    public const val CWE: String = "cwe"
+    public const val PERFORMANCE: String = "performance"
+    public const val UTPLSQL: String = "utplsql"
 }

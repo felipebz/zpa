@@ -21,10 +21,10 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class QueryWithoutExceptionHandlingCheck : AbstractBaseCheck() {
+public class QueryWithoutExceptionHandlingCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "strict", defaultValue = "true")
-    var strictMode = true
+    public var strictMode: Boolean = true
 
     override fun init() {
         subscribeTo(SyntaxViews.SELECT_STATEMENT, ::visitSelectStatement)

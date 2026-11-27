@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * `PACKAGE_EXCEPTION` and `PACKAGE_CURSOR` are exceptions and explicit cursors declared in a package specification.
  */
 @ZpaExperimentalApi
-enum class ProjectDeclarationKind {
+public enum class ProjectDeclarationKind {
     PACKAGE,
     PACKAGE_BODY,
     STANDALONE_TYPE,

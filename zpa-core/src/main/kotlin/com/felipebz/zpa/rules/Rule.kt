@@ -8,7 +8,7 @@ package com.felipebz.zpa.rules
 import com.felipebz.zpa.api.annotations.RuleCategory
 import com.felipebz.zpa.api.annotations.RuleInfo
 
-class Rule(override val key: String) : ZpaRule {
+public class Rule(override val key: String) : ZpaRule {
 
     private val parameters =  mutableListOf<ZpaRuleParam>()
 
@@ -34,7 +34,7 @@ class Rule(override val key: String) : ZpaRule {
 
     override var template: Boolean = false
 
-    override var isActivatedByDefault = false
+    override var isActivatedByDefault: Boolean = false
 
     override var category: RuleCategory = RuleCategory.UNSPECIFIED
 
@@ -44,7 +44,7 @@ class Rule(override val key: String) : ZpaRule {
         return param
     }
 
-    companion object {
+    public companion object {
         private const val DAY = "d"
         private const val HOUR = "h"
         private const val MINUTE = "min"

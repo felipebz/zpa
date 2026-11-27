@@ -16,32 +16,32 @@ import com.felipebz.zpa.project.ProjectParameter as InternalParameter
  * Every parameter object is an element of [declaration]'s own [ProjectSubprogramView.parameters].
  */
 @ZpaExperimentalApi
-class ProjectCallCandidate private constructor(
+public class ProjectCallCandidate private constructor(
     /** A package SPECIFICATION or STANDALONE procedure/function; ID and source range through it. */
-    val declaration: ProjectSubprogramView,
-    val applicability: Applicability,
+    public val declaration: ProjectSubprogramView,
+    public val applicability: Applicability,
     bindings: List<ProjectArgumentBinding>,
     omittedParameters: List<ProjectParameterView>,
     missingParameters: List<ProjectParameterView>,
     private val rejectedOrdinal: Int?,
     argumentCount: Int
 ) {
-    enum class Applicability {
+    public enum class Applicability {
         APPLICABLE, WRONG_KIND, TOO_MANY_ARGUMENTS, UNKNOWN_LABEL,
         DUPLICATE_BINDING, MISSING_REQUIRED, INVALID_SIGNATURE
     }
 
     /** APPLICABLE only: one binding per actual, in written order. */
-    val bindings: List<ProjectArgumentBinding> = immutableList(bindings)
+    public val bindings: List<ProjectArgumentBinding> = immutableList(bindings)
 
     /** APPLICABLE only: default-present formals bound to no actual, in formal order. */
-    val omittedParameters: List<ProjectParameterView> = immutableList(omittedParameters)
+    public val omittedParameters: List<ProjectParameterView> = immutableList(omittedParameters)
 
     /** MISSING_REQUIRED only: formals without default and without actual, in formal order. */
-    val missingParameters: List<ProjectParameterView> = immutableList(missingParameters)
+    public val missingParameters: List<ProjectParameterView> = immutableList(missingParameters)
 
     /** TOO_MANY_ARGUMENTS, UNKNOWN_LABEL or DUPLICATE_BINDING only: the first offending actual, one-based. */
-    val rejectedArgumentOrdinal: OptionalInt
+    public val rejectedArgumentOrdinal: OptionalInt
         get() = rejectedOrdinal?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     init {

@@ -10,7 +10,7 @@ import org.sonar.api.scanner.ScannerSide
 import java.util.*
 
 @ScannerSide
-class ObjectLocator {
+internal class ObjectLocator {
     private var mappedObjects: List<MappedObject> = emptyList()
 
     internal fun setObjects(objects: Collection<MappedObject>) {

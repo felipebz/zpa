@@ -21,8 +21,8 @@ import javax.swing.SwingUtilities
  *
  * @since 1.17
  */
-class Toolkit(private val title: String, private val configurationModel: ZpaConfigurationModel) {
-    fun run() {
+public class Toolkit(private val title: String, private val configurationModel: ZpaConfigurationModel) {
+    public fun run() {
         SwingUtilities.invokeLater {
             FlatIntelliJLaf.setup()
             val model = SourceCodeModel(configurationModel)

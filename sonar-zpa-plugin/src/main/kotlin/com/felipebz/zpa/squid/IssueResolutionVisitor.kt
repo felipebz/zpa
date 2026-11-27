@@ -18,7 +18,7 @@ import org.sonar.api.rule.RuleKey
  * accept the issues of those rules on the comment's first line, or to mark them as false positives (`[fp]`). Only the
  * first line of a comment is read, as for `NOSONAR`.
  */
-class IssueResolutionVisitor(private val sensorContext: SensorContext, private val inputFile: InputFile) : PlSqlCheck() {
+internal class IssueResolutionVisitor(private val sensorContext: SensorContext, private val inputFile: InputFile) : PlSqlCheck() {
 
     private class Resolution(val line: Int, val status: IssueResolution.Status, val rules: List<RuleKey>, val justification: String)
 

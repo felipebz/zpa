@@ -11,7 +11,7 @@ import com.felipebz.flr.internal.vm.Machine
 import com.felipebz.flr.internal.vm.NativeExpression
 import com.felipebz.zpa.api.PlSqlPunctuator
 
-object ExecuteBufferExpression : NativeExpression(), Matcher {
+public object ExecuteBufferExpression : NativeExpression(), Matcher {
     override fun execute(machine: Machine) {
         if (isExecuteBufferDelimiter(machine, 0)) {
             machine.createLeafNode(this, 1)

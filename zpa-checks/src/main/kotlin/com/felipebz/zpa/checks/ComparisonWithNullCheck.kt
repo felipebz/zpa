@@ -15,7 +15,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class ComparisonWithNullCheck : AbstractBaseCheck() {
+public class ComparisonWithNullCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.COMPARISON_EXPRESSION)

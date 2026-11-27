@@ -8,13 +8,13 @@ package com.felipebz.zpa.project
 import java.util.*
 
 /** An Oracle identifier with source spelling and lookup semantics kept separately. */
-class OracleIdentifier private constructor(
-    val originalSpelling: String,
-    val lookupName: String,
-    val quoted: Boolean
+public class OracleIdentifier private constructor(
+    public val originalSpelling: String,
+    public val lookupName: String,
+    public val quoted: Boolean
 ) {
-    companion object {
-        fun fromSource(spelling: String): OracleIdentifier {
+    public companion object {
+        public fun fromSource(spelling: String): OracleIdentifier {
             require(spelling.isNotEmpty()) { "An identifier cannot be empty" }
             return if (spelling.length >= 2 && spelling.first() == '"' && spelling.last() == '"') {
                 OracleIdentifier(spelling, spelling.substring(1, spelling.length - 1), true)
@@ -28,7 +28,7 @@ class OracleIdentifier private constructor(
          * exactly that text (the lexer's string is then shared instead of computing a new one); otherwise the lookup
          * name is computed as in [fromSource].
          */
-        fun fromToken(originalSpelling: String, lexerValue: String): OracleIdentifier {
+        public fun fromToken(originalSpelling: String, lexerValue: String): OracleIdentifier {
             require(originalSpelling.isNotEmpty()) { "An identifier cannot be empty" }
             val length = originalSpelling.length
             val quoted = length >= 2 && originalSpelling.first() == '"' && originalSpelling.last() == '"'
@@ -67,30 +67,30 @@ class OracleIdentifier private constructor(
 
     override fun hashCode(): Int = lookupName.hashCode()
 
-    override fun toString() = originalSpelling
+    override fun toString(): String = originalSpelling
 }
 
-class QualifiedName(segments: List<OracleIdentifier>) {
-    val segments: List<OracleIdentifier> = immutableList(segments)
+public class QualifiedName(segments: List<OracleIdentifier>) {
+    public val segments: List<OracleIdentifier> = immutableList(segments)
 
     init {
         require(segments.isNotEmpty()) { "A qualified name needs at least one segment" }
     }
 
-    constructor(segment: OracleIdentifier) : this(listOf(segment))
+    public constructor(segment: OracleIdentifier) : this(listOf(segment))
 
-    val last: OracleIdentifier
+    public val last: OracleIdentifier
         get() = segments.last()
 
-    fun append(segment: OracleIdentifier) = QualifiedName(segments + segment)
+    public fun append(segment: OracleIdentifier): QualifiedName = QualifiedName(segments + segment)
 
     /**
      * Semantic key consistent with [equals]: each segment is its length-delimited normalized name, so the encoding is
      * injective even when a quoted segment contains dots or digits, and quoting style does not matter.
      */
-    fun lookupKey() = segments.joinToString(".") { "${it.lookupName.length}:${it.lookupName}" }
+    public fun lookupKey(): String = segments.joinToString(".") { "${it.lookupName.length}:${it.lookupName}" }
 
-    override fun toString() = segments.joinToString(".") { it.originalSpelling }
+    override fun toString(): String = segments.joinToString(".") { it.originalSpelling }
 
     override fun equals(other: Any?): Boolean = other is QualifiedName && segments == other.segments
 

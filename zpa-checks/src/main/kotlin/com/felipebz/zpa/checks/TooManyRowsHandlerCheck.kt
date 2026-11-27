@@ -14,7 +14,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class TooManyRowsHandlerCheck : AbstractBaseCheck() {
+public class TooManyRowsHandlerCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.EXCEPTION_HANDLER)

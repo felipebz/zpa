@@ -8,7 +8,7 @@ package com.felipebz.zpa.project
 import java.util.*
 
 /** Kind of a package specification member whose name was identified without producing a declaration fact. */
-enum class PackageMemberKind {
+public enum class PackageMemberKind {
     CURSOR,
     VALUE,
     EXCEPTION,
@@ -19,7 +19,7 @@ enum class PackageMemberKind {
 }
 
 /** Why the member names of a package specification cannot be bounded: a missing name is then not proof of absence. */
-enum class MemberNameGap {
+public enum class MemberNameGap {
     /** Conditional-compilation text the lexer discarded inside the declaration region. */
     CONDITIONAL_COMPILATION,
 
@@ -43,7 +43,7 @@ enum class MemberNameGap {
 }
 
 /** One member name of a specification that produced no fact, with the range of its whole declaration. */
-class PackageMemberName(val name: OracleIdentifier, val kind: PackageMemberKind, val sourceRange: SourceRange) {
+public class PackageMemberName(public val name: OracleIdentifier, public val kind: PackageMemberKind, public val sourceRange: SourceRange) {
     override fun equals(other: Any?): Boolean =
         other is PackageMemberName && name == other.name && kind == other.kind && sourceRange == other.sourceRange
 
@@ -57,14 +57,14 @@ class PackageMemberName(val name: OracleIdentifier, val kind: PackageMemberKind,
  * indexed occurrences inside the specification. [unretained] holds the identified names of every other declaration
  * (cursors, exceptions, dropped values, types or callables), in source order; [gaps] says why other names may exist.
  */
-class PackageMemberNameCoverage(
+public class PackageMemberNameCoverage(
     unretained: List<PackageMemberName>,
     gaps: Collection<MemberNameGap>,
     /**
      * Range of the tokens between the first and the last conditional-compilation directive the lexer discarded. The
      * lexer keeps the tokens of `$THEN` branches, so a member overlapping this range may be absent for Oracle.
      */
-    val conditionalRange: SourceRange? = null,
+    public val conditionalRange: SourceRange? = null,
     conditionalMentions: Set<String>? = null
 ) {
     /**
@@ -72,26 +72,26 @@ class PackageMemberNameCoverage(
      * included), as local semantics reads mentions; null when that text may change the block structure, or when there
      * is none to read.
      */
-    val conditionalMentions: Set<String>? = conditionalMentions?.let { Collections.unmodifiableSet(HashSet(it)) }
+    public val conditionalMentions: Set<String>? = conditionalMentions?.let { Collections.unmodifiableSet(HashSet(it)) }
 
-    val unretained: List<PackageMemberName> = immutableList(unretained)
+    public val unretained: List<PackageMemberName> = immutableList(unretained)
 
-    val gaps: Set<MemberNameGap> =
+    public val gaps: Set<MemberNameGap> =
         Collections.unmodifiableSet(if (gaps.isEmpty()) EnumSet.noneOf(MemberNameGap::class.java) else EnumSet.copyOf(gaps))
 
     /** True when every declaration of the region has a fact or an identified name. */
-    val complete: Boolean get() = gaps.isEmpty()
+    public val complete: Boolean get() = gaps.isEmpty()
 
     /**
      * True when the region's names are known for [name]: the coverage is complete, or its only gap is undecided
      * conditional text that does not write [name] and cannot change the block structure. A compilation that takes
      * another branch declares only names that text writes.
      */
-    fun completeFor(name: OracleIdentifier): Boolean = complete ||
+    public fun completeFor(name: OracleIdentifier): Boolean = complete ||
         gaps == CONDITIONAL_ONLY && conditionalMentions?.contains(name.lookupName) == false
 
     /** True when the declaration [range] is present in every compilation of the specification. */
-    fun isUnconditional(range: SourceRange): Boolean {
+    public fun isUnconditional(range: SourceRange): Boolean {
         if (MemberNameGap.UNVERIFIED_SOURCE_POSITIONS in gaps) return false
         val conditional = conditionalRange ?: return true
         return !after(range.endLine, range.endColumn, conditional.startLine, conditional.startColumn) ||
@@ -120,7 +120,7 @@ class PackageMemberNameCoverage(
  * only [DECLARED_BEFORE] is a capture; both exclude a schema-level reading of the name. Members inside a
  * conditional-compilation span count only when the outcome is the same with or without them.
  */
-enum class MemberNameStatus {
+public enum class MemberNameStatus {
     /** Some unconditional member, and every member with the name, is completely declared before the reference. */
     DECLARED_BEFORE,
 
@@ -138,9 +138,9 @@ enum class MemberNameStatus {
 }
 
 /** The members matched for a name, and the resulting status. */
-class MemberNameEvidence(val status: MemberNameStatus, members: List<SourceRange>) {
+public class MemberNameEvidence(public val status: MemberNameStatus, members: List<SourceRange>) {
     /** Declaration ranges of the matching members (facts and unretained names), in source order. */
-    val members: List<SourceRange> = immutableList(members)
+    public val members: List<SourceRange> = immutableList(members)
 }
 
 /**
@@ -149,18 +149,18 @@ class MemberNameEvidence(val status: MemberNameStatus, members: List<SourceRange
  * declaration. Unlike a specification's coverage, [names] lists every such declaration, facts included, in source
  * order; its gaps say why other names may exist. [sourceRange] is the body unit's range.
  */
-class PackageBodyMemberNames(val owner: QualifiedName, val sourceRange: SourceRange, val names: PackageMemberNameCoverage) {
+public class PackageBodyMemberNames(public val owner: QualifiedName, public val sourceRange: SourceRange, public val names: PackageMemberNameCoverage) {
     override fun toString(): String = "PackageBodyMemberNames($owner @ $sourceRange, $names)"
 }
 
 /** Member-name evidence of one package specification occurrence or body; positions are compared only within that unit. */
-object PackageMemberNames {
+public object PackageMemberNames {
     /**
      * Evidence for [name] in the specification [unit] (an indexed package specification occurrence). [reference] is
      * the range of a reference written inside that same specification, or null for a reference outside it (a package
      * body or a caller), where every specification member precedes the reference.
      */
-    fun at(index: ProjectSymbolIndex, unit: IndexedDeclaration, name: OracleIdentifier, reference: SourceRange?): MemberNameEvidence {
+    public fun at(index: ProjectSymbolIndex, unit: IndexedDeclaration, name: OracleIdentifier, reference: SourceRange?): MemberNameEvidence {
         val spec = unit.declaration as PackageDeclaration
         require(spec.role == DeclarationRole.SPECIFICATION) { "A package specification occurrence is required" }
         require(reference == null || (reference.fileId == spec.fileId && contains(spec.sourceRange, reference))) {
@@ -176,7 +176,7 @@ object PackageMemberNames {
      * its subprograms). A body-level declaration of the name captures the first segment of a reference after it;
      * Oracle rejects a reference to one declared later, or whose own declaration contains it, as in a specification.
      */
-    fun inBody(body: PackageBodyMemberNames, name: OracleIdentifier, reference: SourceRange): MemberNameEvidence {
+    public fun inBody(body: PackageBodyMemberNames, name: OracleIdentifier, reference: SourceRange): MemberNameEvidence {
         require(reference.fileId == body.sourceRange.fileId && contains(body.sourceRange, reference)) { "The reference must lie inside the body" }
         return evidence(body.names.unretained.filter { it.name == name }.map { it.sourceRange }, body.names, name, reference)
     }
@@ -195,7 +195,7 @@ object PackageMemberNames {
     }
 
     /** The retained declarations of [name] in the specification [unit], in index order (unretained names excluded). */
-    fun members(index: ProjectSymbolIndex, unit: IndexedDeclaration, name: OracleIdentifier): List<ProjectDeclaration> {
+    public fun members(index: ProjectSymbolIndex, unit: IndexedDeclaration, name: OracleIdentifier): List<ProjectDeclaration> {
         val spec = unit.declaration as PackageDeclaration
         // Every match, wherever the lookup was made from: the members are those inside this specification.
         return index.preferring(null).findOccurrences(spec.name.append(name))

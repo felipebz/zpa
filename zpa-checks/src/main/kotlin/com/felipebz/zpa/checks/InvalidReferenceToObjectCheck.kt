@@ -16,7 +16,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
 @ActivatedByDefault
-class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataAwareCheck {
+public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataAwareCheck {
 
     private val verifiers = listOf(
             Verifier(MethodMatcher.create().name("find_alert").addParameter(), ObjectType.ALERT),

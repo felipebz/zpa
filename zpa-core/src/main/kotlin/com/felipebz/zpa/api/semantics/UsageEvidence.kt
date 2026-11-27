@@ -14,38 +14,38 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * check must not report it as unused.
  */
 @ZpaExperimentalApi
-sealed interface UsageEvidence {
+public sealed interface UsageEvidence {
     /** A reference of the file certainly names the declaration. */
-    object Used : UsageEvidence {
-        override fun toString() = "Used"
+    public object Used : UsageEvidence {
+        override fun toString(): String = "Used"
     }
 
     /**
      * Proven: no reference names the declaration, and every region the name is visible in is complete (nothing the
      * analysis cannot see may hold a use).
      */
-    object Unused : UsageEvidence {
-        override fun toString() = "Unused"
+    public object Unused : UsageEvidence {
+        override fun toString(): String = "Unused"
     }
 
     /** Neither a certain use nor a proven absence; [reasons] says what could hold a use. Never a proven absence. */
-    class Unknown(reasons: Set<Uncertainty>) : UsageEvidence {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>) : UsageEvidence {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 
     /** No evidence at all: see [reason]. A check reports nothing for such a declaration. */
-    class Unavailable(val reason: Unavailability) : UsageEvidence {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : UsageEvidence {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
@@ -54,7 +54,7 @@ sealed interface UsageEvidence {
  * `Unknown` (name, call, cursor, field, exception and usage evidence, value categories, declared types).
  */
 @ZpaExperimentalApi
-enum class Uncertainty {
+public enum class Uncertainty {
     /** A name in SQL that names the declaration unless the statement's relations have a column of that name. */
     SQL_NAME_MAY_BE_COLUMN,
 
@@ -88,7 +88,7 @@ enum class Uncertainty {
 
 /** Why a semantic query of the visitor context gives no evidence: the reason of every query's `Unavailable`. */
 @ZpaExperimentalApi
-enum class Unavailability {
+public enum class Unavailability {
     /** The local analysis of the file did not complete (a failure was logged): nothing is known about it. */
     FILE_NOT_ANALYZED,
 

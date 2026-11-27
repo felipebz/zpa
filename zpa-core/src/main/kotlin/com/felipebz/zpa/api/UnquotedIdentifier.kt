@@ -13,15 +13,15 @@ package com.felipebz.zpa.api
  *
  * Its lookup name is the text upper-cased with `Locale.ROOT`, as [com.felipebz.zpa.project.OracleIdentifier] does.
  */
-object UnquotedIdentifier {
+public object UnquotedIdentifier {
     /** Whether [codePoint] starts an unquoted identifier. */
     @JvmStatic
-    fun isStart(codePoint: Int): Boolean =
+    public fun isStart(codePoint: Int): Boolean =
         if (codePoint < 0x80) isAsciiLetter(codePoint) else codePoint <= Character.MAX_VALUE.code && Character.isLetter(codePoint)
 
     /** Whether [codePoint] goes on an unquoted identifier. */
     @JvmStatic
-    fun isPart(codePoint: Int): Boolean =
+    public fun isPart(codePoint: Int): Boolean =
         if (codePoint < 0x80) {
             isAsciiLetter(codePoint) || codePoint in '0'.code..'9'.code || codePoint == '_'.code || codePoint == '$'.code || codePoint == '#'.code
         } else {

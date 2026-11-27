@@ -22,7 +22,7 @@ import kotlin.collections.ArrayDeque
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
+public class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
 
     private val reported = Collections.newSetFromMap(IdentityHashMap<AstNode, Boolean>())
 

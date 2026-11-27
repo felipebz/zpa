@@ -18,7 +18,7 @@ import com.felipebz.zpa.api.semantics.ColumnBinding
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class NullTestOnNotNullColumnCheck : AbstractBaseCheck() {
+public class NullTestOnNotNullColumnCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(ConditionsGrammar.BOOLEAN_TEST_CONDITION)

@@ -5,8 +5,8 @@
 
 package com.felipebz.zpa.api
 
-interface ZpaRulesDefinition {
-    fun repositoryName(): String
-    fun repositoryKey(): String
-    fun checkClasses(): Array<Class<*>>
+public interface ZpaRulesDefinition {
+    public fun repositoryName(): String
+    public fun repositoryKey(): String
+    public fun checkClasses(): Array<Class<*>>
 }

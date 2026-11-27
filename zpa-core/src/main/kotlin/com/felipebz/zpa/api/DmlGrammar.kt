@@ -25,7 +25,7 @@ internal enum class RowSource { QUERY, MERGE }
  */
 internal val ROW_SOURCE_CONTEXT: ContextKey<RowSource> = ContextKey()
 
-enum class DmlGrammar : GrammarRuleKey {
+public enum class DmlGrammar : GrammarRuleKey {
 
     TABLE_REFERENCE,
     FLASHBACK_QUERY_CLAUSE,
@@ -131,8 +131,8 @@ enum class DmlGrammar : GrammarRuleKey {
     PIVOT_IN_CLAUSE,
     UNPIVOT_IN_CLAUSE;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             createSelectExpression(b)
             createDeleteExpression(b)
             createUpdateExpression(b)

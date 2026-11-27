@@ -20,7 +20,7 @@ import com.felipebz.zpa.api.semantics.ExceptionScope
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @OptIn(ZpaExperimentalApi::class)
-class UnhandledUserDefinedExceptionCheck : AbstractBaseCheck() {
+public class UnhandledUserDefinedExceptionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.RAISE_STATEMENT)
@@ -112,7 +112,7 @@ class UnhandledUserDefinedExceptionCheck : AbstractBaseCheck() {
         return false
     }
 
-    companion object {
+    public companion object {
         /** The nodes with handlers: blocks, and the subprograms and triggers that bound propagation. */
         private val BLOCKS = arrayOf<AstNodeType>(
             PlSqlGrammar.BLOCK_STATEMENT, PlSqlGrammar.CREATE_PROCEDURE, PlSqlGrammar.PROCEDURE_DECLARATION,

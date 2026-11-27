@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class ToDateWithoutFormatCheck : AbstractBaseCheck() {
+public class ToDateWithoutFormatCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(SingleRowSqlFunctionsGrammar.TO_DATE_EXPRESSION)

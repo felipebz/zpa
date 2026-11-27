@@ -10,7 +10,7 @@ import com.felipebz.flr.channel.CodeReader
 import com.felipebz.flr.impl.LexerOutput
 import com.felipebz.flr.impl.channel.RegexpChannel
 
-class DateChannel(
+public class DateChannel(
     private val regexpChannel: RegexpChannel,
     private val expectedInitial: Char
 )

@@ -5,13 +5,13 @@
 
 package com.felipebz.zpa.project
 
-enum class DeclarationRole {
+public enum class DeclarationRole {
     SPECIFICATION,
     BODY,
     STANDALONE
 }
 
-enum class ProjectDeclarationKind {
+public enum class ProjectDeclarationKind {
     PACKAGE,
     PACKAGE_BODY,
     STANDALONE_TYPE,
@@ -28,15 +28,15 @@ enum class ProjectDeclarationKind {
     PACKAGE_CURSOR
 }
 
-sealed interface ProjectDeclaration {
-    val kind: ProjectDeclarationKind
-    val role: DeclarationRole
-    val fileId: FileId
-    val sourceRange: SourceRange
+public sealed interface ProjectDeclaration {
+    public val kind: ProjectDeclarationKind
+    public val role: DeclarationRole
+    public val fileId: FileId
+    public val sourceRange: SourceRange
 }
 
 /** The full qualified name under which this fact is indexed for exact-name lookup. */
-fun ProjectDeclaration.qualifiedName(): QualifiedName = when (this) {
+public fun ProjectDeclaration.qualifiedName(): QualifiedName = when (this) {
     is PackageDeclaration -> name
     is StandaloneTypeDeclaration -> name
     is PackageTypeDeclaration -> owner.append(name)
@@ -50,7 +50,7 @@ fun ProjectDeclaration.qualifiedName(): QualifiedName = when (this) {
     is PackageCursorDeclaration -> owner.append(name)
 }
 
-data class PackageDeclaration(
+public data class PackageDeclaration(
     val name: QualifiedName,
     override val role: DeclarationRole,
     override val fileId: FileId,
@@ -67,18 +67,18 @@ data class PackageDeclaration(
         require(role == DeclarationRole.SPECIFICATION || role == DeclarationRole.BODY)
     }
 
-    override val kind = if (role == DeclarationRole.SPECIFICATION) {
+    override val kind: ProjectDeclarationKind = if (role == DeclarationRole.SPECIFICATION) {
         ProjectDeclarationKind.PACKAGE
     } else {
         ProjectDeclarationKind.PACKAGE_BODY
     }
 }
 
-data class SequenceDeclaration(
+public data class SequenceDeclaration(
     val name: QualifiedName,
     override val fileId: FileId,
     override val sourceRange: SourceRange
 ) : ProjectDeclaration {
-    override val kind = ProjectDeclarationKind.SEQUENCE
-    override val role = DeclarationRole.STANDALONE
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.SEQUENCE
+    override val role: DeclarationRole = DeclarationRole.STANDALONE
 }

@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.rules
 
-class RuleParam(override val key: String) : ZpaRuleParam {
+public class RuleParam(override val key: String) : ZpaRuleParam {
 
     override var defaultValue: String = ""
 

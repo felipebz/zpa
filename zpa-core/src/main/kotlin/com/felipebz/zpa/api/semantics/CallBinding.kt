@@ -14,19 +14,19 @@ import com.felipebz.zpa.api.project.ProjectTypedCallResolution
  * subprograms. [KeptLocal] and [Unavailable] answers are never a proof.
  */
 @ZpaExperimentalApi
-sealed interface CallBinding {
+public sealed interface CallBinding {
     /**
      * The first segment of the name is proven not declared in the file: the call went to the project, which resolved
      * the written name and narrowed its candidates by the types of the actuals. [resolution] is that result as computed,
      * with its status, selected candidate, structural candidates and evaluations; a status other than
      * [ProjectTypedCallResolution.Status.RESOLVED] proves nothing about Oracle.
      */
-    class Project(val resolution: ProjectTypedCallResolution) : CallBinding {
-        override fun equals(other: Any?) = other is Project && resolution == other.resolution
+    public class Project(public val resolution: ProjectTypedCallResolution) : CallBinding {
+        override fun equals(other: Any?): Boolean = other is Project && resolution == other.resolution
 
-        override fun hashCode() = resolution.hashCode()
+        override fun hashCode(): Int = resolution.hashCode()
 
-        override fun toString() = "Project(${resolution.status})"
+        override fun toString(): String = "Project(${resolution.status})"
     }
 
     /**
@@ -35,38 +35,38 @@ sealed interface CallBinding {
      * holds one declaration per subprogram of the set, empty for [LocalCallStatus.INCOMPLETE] and
      * [LocalCallStatus.INVALID_NOTATION].
      */
-    class Local(val status: LocalCallStatus, val selected: NameDeclaration?, candidates: List<NameDeclaration>) : CallBinding {
-        val candidates: List<NameDeclaration> = candidates.toList()
+    public class Local(public val status: LocalCallStatus, public val selected: NameDeclaration?, candidates: List<NameDeclaration>) : CallBinding {
+        public val candidates: List<NameDeclaration> = candidates.toList()
 
-        override fun equals(other: Any?) = other is Local && status == other.status && selected == other.selected && candidates == other.candidates
+        override fun equals(other: Any?): Boolean = other is Local && status == other.status && selected == other.selected && candidates == other.candidates
 
-        override fun hashCode() = (status.hashCode() * 31 + selected.hashCode()) * 31 + candidates.hashCode()
+        override fun hashCode(): Int = (status.hashCode() * 31 + selected.hashCode()) * 31 + candidates.hashCode()
 
-        override fun toString() = "Local($status${selected?.let { " $it" } ?: ""})"
+        override fun toString(): String = "Local($status${selected?.let { " $it" } ?: ""})"
     }
 
     /** The call was neither sent to the project nor resolved as a call of the file's subprograms; [reason] says why. */
-    class KeptLocal(val reason: CallKeptLocalReason) : CallBinding {
-        override fun equals(other: Any?) = other is KeptLocal && reason == other.reason
+    public class KeptLocal(public val reason: CallKeptLocalReason) : CallBinding {
+        override fun equals(other: Any?): Boolean = other is KeptLocal && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "KeptLocal($reason)"
+        override fun toString(): String = "KeptLocal($reason)"
     }
 
     /** No evidence: the file was not analyzed, or the node is not the name of a call the analysis covers. */
-    class Unavailable(val reason: Unavailability) : CallBinding {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : CallBinding {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
 /** The local resolution of a call of the file's subprograms. */
 @ZpaExperimentalApi
-enum class LocalCallStatus {
+public enum class LocalCallStatus {
     /**
      * One candidate receives the call (it may still have bindings whose types are not known), or several do, each
      * proven to, and Oracle prefers the selected one.
@@ -100,7 +100,7 @@ enum class LocalCallStatus {
 
 /** Why a call was neither sent to the project nor resolved as a call of the file's subprograms. */
 @ZpaExperimentalApi
-enum class CallKeptLocalReason {
+public enum class CallKeptLocalReason {
     /**
      * A declaration of the file takes the first segment, and the whole name is not a subprogram set of the file: an
      * element of a local collection (`v(1)`), a method of a local value (`o.m(x)`), or a name the local resolution

@@ -7,32 +7,32 @@ package com.felipebz.zpa.project
 
 import com.felipebz.zpa.api.project.OverloadRank
 
-enum class TypeAnchor {
+public enum class TypeAnchor {
     TYPE,
     ROWTYPE
 }
 
 /** Unresolved, AST-free type syntax retained for a later semantic resolution phase. */
-sealed interface TypeRef {
-    val sourceRange: SourceRange
-    val name: QualifiedName
+public sealed interface TypeRef {
+    public val sourceRange: SourceRange
+    public val name: QualifiedName
 
-    fun structuralKey(): String
+    public fun structuralKey(): String
 }
 
-class NamedTypeRef private constructor(
+public class NamedTypeRef private constructor(
     override val name: QualifiedName,
     override val sourceRange: SourceRange,
     internal val headerTypeIdentity: String?,
     private val syntax: WrittenTypeSyntax?,
     @Suppress("UNUSED_PARAMETER") marker: Unit
 ) : TypeRef {
-    constructor(name: QualifiedName, sourceRange: SourceRange) : this(name, sourceRange, null, null, Unit)
+    public constructor(name: QualifiedName, sourceRange: SourceRange) : this(name, sourceRange, null, null, Unit)
 
     /** Derived from the name when the type is written as a plain name. */
     internal val writtenSyntax: WrittenTypeSyntax get() = syntax ?: WrittenTypeSyntax.of(name)
 
-    companion object {
+    public companion object {
         internal fun withHeaderTypeIdentity(
             name: QualifiedName,
             sourceRange: SourceRange,
@@ -41,7 +41,7 @@ class NamedTypeRef private constructor(
         ): NamedTypeRef = NamedTypeRef(name, sourceRange, headerTypeIdentity, syntax, Unit)
     }
 
-    override fun structuralKey() = "named:" + name.lookupKey()
+    override fun structuralKey(): String = "named:" + name.lookupKey()
 
     // Heading-only syntax is not part of the TypeRef value projection. Keeping it out of
     // equality also preserves the existing AST/project declaration value semantics.
@@ -52,11 +52,11 @@ class NamedTypeRef private constructor(
 
     override fun toString(): String = "NamedTypeRef(name=$name, sourceRange=$sourceRange)"
 
-    operator fun component1(): QualifiedName = name
+    public operator fun component1(): QualifiedName = name
 
-    operator fun component2(): SourceRange = sourceRange
+    public operator fun component2(): SourceRange = sourceRange
 
-    fun copy(
+    public fun copy(
         name: QualifiedName = this.name,
         sourceRange: SourceRange = this.sourceRange
     ): NamedTypeRef = NamedTypeRef(
@@ -72,21 +72,21 @@ class NamedTypeRef private constructor(
  * A `%TYPE` / `%ROWTYPE` anchor. [name] is the anchored object (the segments before any `@`); [link] is the database
  * link of a remote anchor (`t.c@link%TYPE`), null for a local one. The source range covers the whole datatype.
  */
-data class AnchoredTypeRef(
+public data class AnchoredTypeRef(
     override val name: QualifiedName,
     val anchor: TypeAnchor,
     override val sourceRange: SourceRange,
     val link: QualifiedName? = null
 ) : TypeRef {
-    override fun structuralKey() = "anchored:${name.lookupKey()}${link?.let { "@" + it.lookupKey() } ?: ""}:$anchor"
+    override fun structuralKey(): String = "anchored:${name.lookupKey()}${link?.let { "@" + it.lookupKey() } ?: ""}:$anchor"
 }
 
 /** An Oracle REF datatype whose target object type remains unresolved. */
-data class RefTypeRef(
+public data class RefTypeRef(
     override val name: QualifiedName,
     override val sourceRange: SourceRange
 ) : TypeRef {
-    override fun structuralKey() = "ref:${name.lookupKey()}"
+    override fun structuralKey(): String = "ref:${name.lookupKey()}"
 }
 
 /**

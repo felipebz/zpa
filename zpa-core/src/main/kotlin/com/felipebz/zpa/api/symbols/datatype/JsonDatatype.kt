@@ -19,8 +19,8 @@ import com.felipebz.zpa.api.symbols.PlSqlType
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class JsonDatatype : PlSqlDatatype {
-    override val type = PlSqlType.JSON
+public class JsonDatatype : PlSqlDatatype {
+    override val type: PlSqlType = PlSqlType.JSON
 
     override val name: String = "JSON"
 

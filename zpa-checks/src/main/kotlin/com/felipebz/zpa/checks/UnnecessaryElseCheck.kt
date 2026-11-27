@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class UnnecessaryElseCheck : AbstractBaseCheck() {
+public class UnnecessaryElseCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.ELSE_CLAUSE)

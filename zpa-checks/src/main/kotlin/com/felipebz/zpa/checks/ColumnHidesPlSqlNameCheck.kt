@@ -18,7 +18,7 @@ import com.felipebz.zpa.api.semantics.NameDeclarationKind
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ColumnHidesPlSqlNameCheck : AbstractBaseCheck() {
+public class ColumnHidesPlSqlNameCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.VARIABLE_NAME)

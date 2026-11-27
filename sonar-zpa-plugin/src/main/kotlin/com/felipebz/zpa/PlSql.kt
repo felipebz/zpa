@@ -8,7 +8,7 @@ package com.felipebz.zpa
 import org.sonar.api.config.Configuration
 import org.sonar.api.resources.AbstractLanguage
 
-class PlSql internal constructor(private val settings: Configuration) : AbstractLanguage(KEY, "PL/SQL (ZPA)") {
+internal class PlSql internal constructor(private val settings: Configuration) : AbstractLanguage(KEY, "PL/SQL (ZPA)") {
 
     private val defaultFileSuffixes = arrayOf("sql", "pkg", "pks", "pkb")
 
@@ -25,7 +25,7 @@ class PlSql internal constructor(private val settings: Configuration) : Abstract
     }
 
     companion object {
-        const val KEY = "plsqlopen"
+        const val KEY: String = "plsqlopen"
     }
 
 }

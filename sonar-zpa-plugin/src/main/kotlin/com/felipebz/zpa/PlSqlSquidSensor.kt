@@ -33,7 +33,7 @@ import org.sonar.api.utils.MessageException
 import java.util.concurrent.TimeUnit
 
 @OptIn(ZpaExperimentalApi::class)
-class PlSqlSquidSensor @JvmOverloads constructor(activeRules: ActiveRules, settings: Configuration, private val noSonarFilter: NoSonarFilter,
+internal class PlSqlSquidSensor @JvmOverloads constructor(activeRules: ActiveRules, settings: Configuration, private val noSonarFilter: NoSonarFilter,
                                                  private val fileLinesContextFactory: FileLinesContextFactory,
                                                  customRulesDefinition: Array<ZpaRulesDefinition>? = null,
                                                  private val objectLocator: ObjectLocator) : Sensor {

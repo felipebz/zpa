@@ -13,7 +13,7 @@ import com.felipebz.flr.impl.LexerOutput
 import java.util.regex.Pattern
 
 
-class QuotedIdentifierChannel(quotedIdentifierRegexp: String, simpleIdentifierRegexp: String) : Channel<LexerOutput> {
+public class QuotedIdentifierChannel(quotedIdentifierRegexp: String, simpleIdentifierRegexp: String) : Channel<LexerOutput> {
 
     private val quotedPattern = Pattern.compile(quotedIdentifierRegexp)
     private val quotedSimplePattern = Pattern.compile(""""$simpleIdentifierRegexp"""")

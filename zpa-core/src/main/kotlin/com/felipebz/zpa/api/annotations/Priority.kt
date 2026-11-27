@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.api.annotations
 
-enum class Priority {
+public enum class Priority {
     INFO,
     MINOR,
     MAJOR,

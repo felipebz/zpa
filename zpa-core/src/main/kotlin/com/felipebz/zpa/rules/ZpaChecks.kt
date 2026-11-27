@@ -11,21 +11,21 @@ import com.felipebz.zpa.utils.getFields
 import java.lang.reflect.Field
 import java.util.*
 
-open class ZpaChecks constructor(private val activeRules: ZpaActiveRules,
+public open class ZpaChecks constructor(private val activeRules: ZpaActiveRules,
                                  private val repository: String,
                                  private val ruleMetadataLoader: RuleMetadataLoader) {
     private val checkByRule = HashMap<ZpaRuleKey, PlSqlVisitor>()
     private val ruleByCheck = IdentityHashMap<PlSqlVisitor, ZpaRuleKey>()
 
-    fun of(ruleKey: ZpaRuleKey): PlSqlVisitor? {
+    public fun of(ruleKey: ZpaRuleKey): PlSqlVisitor? {
         return checkByRule[ruleKey]
     }
 
-    fun all(): Collection<PlSqlVisitor> {
+    public fun all(): Collection<PlSqlVisitor> {
         return checkByRule.values
     }
 
-    fun ruleKey(check: PlSqlVisitor): ZpaRuleKey? {
+    public fun ruleKey(check: PlSqlVisitor): ZpaRuleKey? {
         return ruleByCheck[check]
     }
 
@@ -34,7 +34,7 @@ open class ZpaChecks constructor(private val activeRules: ZpaActiveRules,
         ruleByCheck[obj] = ruleKey
     }
 
-    fun addAnnotatedChecks(checkClassesOrObjects: Iterable<Class<*>>): ZpaChecks {
+    public fun addAnnotatedChecks(checkClassesOrObjects: Iterable<Class<*>>): ZpaChecks {
         val checksByEngineKey = HashMap<String, Class<*>>()
         for (checkClassesOrObject in checkClassesOrObjects) {
             val engineKey = getRuleKey(ruleMetadataLoader, checkClassesOrObject)

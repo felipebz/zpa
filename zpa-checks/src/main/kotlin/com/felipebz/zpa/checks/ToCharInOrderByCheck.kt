@@ -18,7 +18,7 @@ import java.math.RoundingMode
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class ToCharInOrderByCheck : AbstractBaseCheck() {
+public class ToCharInOrderByCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.ORDER_BY_ITEM)
@@ -60,7 +60,7 @@ class ToCharInOrderByCheck : AbstractBaseCheck() {
         return if (integerDigits in 1..MAX_POSITION_DIGITS) value.setScale(0, RoundingMode.DOWN) else null
     }
 
-    companion object {
+    public companion object {
         private val toChar = MethodMatcher.create().name("to_char").withNoParameterConstraint()
 
         /** More than the columns a select list can have (1000): any longer integer is out of range. */

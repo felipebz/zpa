@@ -18,14 +18,14 @@ import java.io.IOException
 import java.net.URL
 import java.util.*
 
-class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository,
+public class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository,
                                            private val languageKey: String,
                                            private val ruleMetadataLoader: RuleMetadataLoader) {
     private val locale: Locale = Locale.getDefault()
     private val externalDescriptionBasePath: String = String.format("%s/rules/plsql",
         getLocalizedFolderName(String.format("/org/sonar/l10n/%s", languageKey), locale))
 
-    fun addRuleClasses(ruleClasses: Iterable<Class<*>>) {
+    public fun addRuleClasses(ruleClasses: Iterable<Class<*>>) {
         val loader = RulesDefinitionAnnotationLoader(ruleMetadataLoader)
         for (annotatedClass in ruleClasses) {
             loader.load(repository, annotatedClass)
@@ -105,7 +105,7 @@ class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository
         }
     }
 
-    companion object {
+    public companion object {
         /**
          * Adds annotated rule classes to an instance of NewRepository. Fails if one of
          * the classes has no SQALE annotation.
@@ -113,11 +113,11 @@ class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository
          * @param languageKey language identifier
          * @param ruleClasses classes to add
          */
-        fun load(repository: ZpaRepository, languageKey: String, ruleClasses: Iterable<Class<*>>, ruleMetadataLoader: RuleMetadataLoader) {
+        public fun load(repository: ZpaRepository, languageKey: String, ruleClasses: Iterable<Class<*>>, ruleMetadataLoader: RuleMetadataLoader) {
             CustomAnnotationBasedRulesDefinition(repository, languageKey, ruleMetadataLoader).addRuleClasses(ruleClasses)
         }
 
-        fun getLocalizedFolderName(baseName: String, locale: Locale): String {
+        public fun getLocalizedFolderName(baseName: String, locale: Locale): String {
             val control = ResourceBundle.Control.getControl(ResourceBundle.Control.FORMAT_DEFAULT)
 
             var path = control.toBundleName(baseName, locale)
@@ -137,7 +137,7 @@ class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository
             return path
         }
 
-        fun convertCheckClassName(ruleClass: Class<*>): String {
+        public fun convertCheckClassName(ruleClass: Class<*>): String {
             var name = ruleClass.simpleName
             if (name.endsWith("Check")) {
                 name = name.substring(0, name.length - 5)
@@ -145,7 +145,7 @@ class CustomAnnotationBasedRulesDefinition(private val repository: ZpaRepository
             return name
         }
 
-        fun getRuleKey(ruleMetadataLoader: RuleMetadataLoader, ruleClass: Class<*>): String {
+        public fun getRuleKey(ruleMetadataLoader: RuleMetadataLoader, ruleClass: Class<*>): String {
             val ruleAnnotation = ruleMetadataLoader.getRuleAnnotation(ruleClass)
                 ?: throw IllegalArgumentException("No Rule annotation was found on $ruleClass")
             return ruleAnnotation.key.ifEmpty { convertCheckClassName(ruleClass) }

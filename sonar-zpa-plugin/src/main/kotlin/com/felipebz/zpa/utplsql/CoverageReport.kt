@@ -10,7 +10,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement
 
 @JacksonXmlRootElement(localName = "coverage")
-data class Coverage @JvmOverloads constructor(
+internal data class Coverage @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "version")
     var version: Int = 0,
 
@@ -20,7 +20,7 @@ data class Coverage @JvmOverloads constructor(
 )
 
 @JacksonXmlRootElement(localName = "file")
-data class CoveredFile @JvmOverloads constructor(
+internal data class CoveredFile @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "path")
     var path: String = "",
 
@@ -30,7 +30,7 @@ data class CoveredFile @JvmOverloads constructor(
 )
 
 @JacksonXmlRootElement(localName = "lineToCover")
-data class LineToCover @JvmOverloads constructor(
+internal data class LineToCover @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "lineNumber")
     var lineNumber: Int = 0,
 

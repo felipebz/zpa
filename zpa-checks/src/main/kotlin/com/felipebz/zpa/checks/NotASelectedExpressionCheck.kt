@@ -17,7 +17,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class NotASelectedExpressionCheck : AbstractBaseCheck() {
+public class NotASelectedExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.SELECT_EXPRESSION)

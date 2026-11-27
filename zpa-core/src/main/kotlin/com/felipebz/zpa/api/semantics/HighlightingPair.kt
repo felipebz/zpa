@@ -9,8 +9,8 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** A range of the file: lines from 1, columns from 0, the end exclusive. */
 @ZpaExperimentalApi
-data class HighlightingRange(val startLine: Int, val startColumn: Int, val endLine: Int, val endColumn: Int) {
-    override fun toString() = "$startLine:$startColumn-$endLine:$endColumn"
+public data class HighlightingRange(val startLine: Int, val startColumn: Int, val endLine: Int, val endColumn: Int) {
+    override fun toString(): String = "$startLine:$startColumn-$endLine:$endColumn"
 }
 
 /**
@@ -20,12 +20,12 @@ data class HighlightingRange(val startLine: Int, val startColumn: Int, val endLi
  * the file share a start.
  */
 @ZpaExperimentalApi
-class HighlightingPair(val declaration: HighlightingRange, references: List<HighlightingRange>) {
-    val references: List<HighlightingRange> = references.toList()
+public class HighlightingPair(public val declaration: HighlightingRange, references: List<HighlightingRange>) {
+    public val references: List<HighlightingRange> = references.toList()
 
-    override fun equals(other: Any?) = other is HighlightingPair && declaration == other.declaration && references == other.references
+    override fun equals(other: Any?): Boolean = other is HighlightingPair && declaration == other.declaration && references == other.references
 
-    override fun hashCode() = 31 * declaration.hashCode() + references.hashCode()
+    override fun hashCode(): Int = 31 * declaration.hashCode() + references.hashCode()
 
-    override fun toString() = "$declaration <- $references"
+    override fun toString(): String = "$declaration <- $references"
 }

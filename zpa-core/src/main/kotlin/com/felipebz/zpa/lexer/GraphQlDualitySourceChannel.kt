@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 
-class GraphQlDualitySourceChannel : Channel<LexerOutput> {
+public class GraphQlDualitySourceChannel : Channel<LexerOutput> {
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {
         val first = code.peek()

@@ -18,9 +18,9 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * No initializer value, initializer presence, nullability or Oracle compile-time validity is promised.
  */
 @ZpaExperimentalApi
-interface ProjectPackageValueView : ProjectDeclarationView {
-    val owner: ProjectQualifiedName
-    val localName: ProjectIdentifier
-    val isConstant: Boolean
-    val typeRef: ProjectTypeReference
+public interface ProjectPackageValueView : ProjectDeclarationView {
+    public val owner: ProjectQualifiedName
+    public val localName: ProjectIdentifier
+    public val isConstant: Boolean
+    public val typeRef: ProjectTypeReference
 }

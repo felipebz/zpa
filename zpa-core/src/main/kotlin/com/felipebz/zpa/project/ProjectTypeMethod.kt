@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.project
 
-enum class ProjectMethodKind {
+public enum class ProjectMethodKind {
     MEMBER,
     STATIC,
     CONSTRUCTOR,
@@ -18,34 +18,34 @@ enum class ProjectMethodKind {
  * apart in [selfParameter]; their ordinals count from 1 without it. [returnType] is null for a procedure and for a
  * constructor, which returns `SELF AS RESULT` ([returnsSelf]).
  */
-class ProjectTypeMethod(
-    val name: OracleIdentifier,
-    val methodKind: ProjectMethodKind,
-    val overriding: Boolean,
-    val final: Boolean,
-    val instantiable: Boolean,
+public class ProjectTypeMethod(
+    public val name: OracleIdentifier,
+    public val methodKind: ProjectMethodKind,
+    public val overriding: Boolean,
+    public val final: Boolean,
+    public val instantiable: Boolean,
     parameters: List<ProjectParameter>,
-    val selfParameter: ProjectParameter?,
-    val returnType: TypeRef?,
-    val returnsSelf: Boolean,
-    val sourceRange: SourceRange
+    public val selfParameter: ProjectParameter?,
+    public val returnType: TypeRef?,
+    public val returnsSelf: Boolean,
+    public val sourceRange: SourceRange
 ) {
-    val parameters: List<ProjectParameter> = immutableList(parameters)
+    public val parameters: List<ProjectParameter> = immutableList(parameters)
 
-    val isFunction: Boolean get() = returnType != null || returnsSelf
+    public val isFunction: Boolean get() = returnType != null || returnsSelf
 
     init {
         require(!returnsSelf || (methodKind == ProjectMethodKind.CONSTRUCTOR && returnType == null))
     }
 
     /** Oracle overloads by parameter names and types; mode, defaults and the return type do not count. */
-    fun overloadKey(): List<Pair<OracleIdentifier, String>> = parameters.map { it.name to it.typeRef.overloadTypeKey() }
+    public fun overloadKey(): List<Pair<OracleIdentifier, String>> = parameters.map { it.name to it.typeRef.overloadTypeKey() }
 
     /**
      * Whether this method, of a subtype, replaces [inherited]: the same parameter names and types, and both functions or
      * both procedures (a type may declare a function and a procedure of the same parameters).
      */
-    fun overrides(inherited: ProjectTypeMethod): Boolean = isFunction == inherited.isFunction && overloadKey() == inherited.overloadKey()
+    public fun overrides(inherited: ProjectTypeMethod): Boolean = isFunction == inherited.isFunction && overloadKey() == inherited.overloadKey()
 
     override fun equals(other: Any?): Boolean = other is ProjectTypeMethod &&
         name == other.name && methodKind == other.methodKind && overriding == other.overriding && final == other.final &&

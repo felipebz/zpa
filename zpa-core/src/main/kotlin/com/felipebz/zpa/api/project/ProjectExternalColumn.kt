@@ -13,22 +13,22 @@ import java.util.*
  * exists (a `%TYPE` anchor may name it) but is not a `%ROWTYPE` field. No position is ever assigned by ZPA.
  */
 @ZpaExperimentalApi
-class ProjectExternalColumn private constructor(
-    val name: ProjectIdentifier,
+public class ProjectExternalColumn private constructor(
+    public val name: ProjectIdentifier,
     position: Int?,
     datatype: ProjectExternalDatatype?,
     nullable: Boolean?
 ) {
-    val position: OptionalInt = position?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
+    public val position: OptionalInt = position?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     /** Empty when the provider did not supply the datatype; this is not an unsupported type. */
-    val datatype: Optional<ProjectExternalDatatype> = Optional.ofNullable(datatype)
+    public val datatype: Optional<ProjectExternalDatatype> = Optional.ofNullable(datatype)
 
     /**
      * Whether a row may hold null in the column: false only when the provider guarantees that no row does. Empty when
      * the provider did not supply it.
      */
-    val nullable: Optional<Boolean> = Optional.ofNullable(nullable)
+    public val nullable: Optional<Boolean> = Optional.ofNullable(nullable)
 
     override fun equals(other: Any?): Boolean =
         other is ProjectExternalColumn && name == other.name && position == other.position && datatype == other.datatype &&
@@ -40,7 +40,7 @@ class ProjectExternalColumn private constructor(
         "${name.originalSpelling}#${if (position.isPresent) position.asInt else "-"} ${datatype.map { it.toString() }.orElse("?")}" +
             if (nullable.orElse(true)) "" else " not null"
 
-    companion object {
+    public companion object {
         /**
          * @param dictionaryName `COLUMN_NAME` exactly as in the data dictionary (case-sensitive, not quoted, never split)
          * @param position `COLUMN_ID` (at least 1), or null for an invisible column
@@ -50,7 +50,7 @@ class ProjectExternalColumn private constructor(
          */
         @JvmStatic
         @JvmOverloads
-        fun of(dictionaryName: String, position: Int?, datatype: ProjectExternalDatatype?, nullable: Boolean? = null): ProjectExternalColumn {
+        public fun of(dictionaryName: String, position: Int?, datatype: ProjectExternalDatatype?, nullable: Boolean? = null): ProjectExternalColumn {
             require(position == null || position >= 1) { "The column position must be at least 1: $position" }
             return ProjectExternalColumn(dictionaryIdentifier(dictionaryName, "column"), position, datatype, nullable)
         }

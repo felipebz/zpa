@@ -13,7 +13,7 @@ import com.felipebz.zpa.checks.utplsql.*
 @Rule(priority = Priority.MAJOR, tags = [Tags.UTPLSQL, Tags.BUG], category = RuleCategory.LOGIC_ERROR)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class InvalidUtPlSqlContextStructureCheck : AbstractBaseCheck() {
+public class InvalidUtPlSqlContextStructureCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         UtPlSqlContextCollector.collect(node).packages

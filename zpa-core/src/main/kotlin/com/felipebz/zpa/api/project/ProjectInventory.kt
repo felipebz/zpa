@@ -15,19 +15,19 @@ import com.felipebz.zpa.project.immutableList
  * not proof that source is invalid Oracle code. All collections are runtime-unmodifiable.
  */
 @ZpaExperimentalApi
-class ProjectInventory<T : ProjectDeclarationView> private constructor(
-    val status: Status,
+public class ProjectInventory<T : ProjectDeclarationView> private constructor(
+    public val status: Status,
     declarations: List<T>,
     failures: List<ProjectPreparationFailure>
 ) {
-    enum class Status {
+    public enum class Status {
         COMPLETE,
         INCOMPLETE_INDEX,
         NOT_PREPARED
     }
 
-    val declarations: List<T>
-    val failures: List<ProjectPreparationFailure>
+    public val declarations: List<T>
+    public val failures: List<ProjectPreparationFailure>
 
     init {
         when (status) {

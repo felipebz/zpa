@@ -7,4 +7,4 @@ package com.felipebz.zpa.api.annotations
 
 @Retention
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
-annotation class RuleTemplate
+public annotation class RuleTemplate

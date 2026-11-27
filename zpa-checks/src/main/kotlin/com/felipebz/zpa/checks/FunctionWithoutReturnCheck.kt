@@ -20,7 +20,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class FunctionWithoutReturnCheck : AbstractBaseCheck() {
+public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CREATE_FUNCTION, PlSqlGrammar.FUNCTION_DECLARATION, PlSqlGrammar.TYPE_CONSTRUCTOR)

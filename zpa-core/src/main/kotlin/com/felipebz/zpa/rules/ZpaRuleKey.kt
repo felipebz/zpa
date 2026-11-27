@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.rules
 
-interface ZpaRuleKey {
-    val rule: String
-    val repository: String
+public interface ZpaRuleKey {
+    public val rule: String
+    public val repository: String
 }

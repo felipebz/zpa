@@ -15,7 +15,7 @@ import com.felipebz.zpa.checks.utplsql.*
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class UnresolvedUtPlSqlSetupCleanupReferenceCheck : AbstractBaseCheck() {
+public class UnresolvedUtPlSqlSetupCleanupReferenceCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         val contextModel = UtPlSqlContextCollector.collect(node)
@@ -62,7 +62,7 @@ class UnresolvedUtPlSqlSetupCleanupReferenceCheck : AbstractBaseCheck() {
         else -> false
     }
 
-    companion object {
+    public companion object {
         private val PACKAGE_REFERENCE_ANNOTATIONS = setOf(
             UtPlSqlAnnotationKind.BEFOREALL,
             UtPlSqlAnnotationKind.AFTERALL,

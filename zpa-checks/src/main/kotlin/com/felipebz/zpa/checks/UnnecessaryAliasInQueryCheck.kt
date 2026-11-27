@@ -14,10 +14,10 @@ import com.felipebz.zpa.api.annotations.*
 @Rule(priority = Priority.MINOR, category = RuleCategory.READABILITY)
 @ConstantRemediation("1min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
-class UnnecessaryAliasInQueryCheck : AbstractBaseCheck() {
+public class UnnecessaryAliasInQueryCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "acceptedLength", defaultValue = "" + DEFAULT_ACCEPTED_LENGTH)
-    var acceptedLength = DEFAULT_ACCEPTED_LENGTH
+    public var acceptedLength: Int = DEFAULT_ACCEPTED_LENGTH
 
     private val dmlStatements = arrayOf<AstNodeType>(
         DmlGrammar.QUERY_BLOCK,
@@ -71,7 +71,7 @@ class UnnecessaryAliasInQueryCheck : AbstractBaseCheck() {
 
     internal class TableReference(val table: AstNode, val alias: AstNode?)
 
-    companion object {
+    public companion object {
         private const val DEFAULT_ACCEPTED_LENGTH = 3
     }
 

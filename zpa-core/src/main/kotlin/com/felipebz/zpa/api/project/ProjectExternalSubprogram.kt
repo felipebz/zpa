@@ -14,34 +14,34 @@ import java.util.*
  * none. Names are exact dictionary names.
  */
 @ZpaExperimentalApi
-class ProjectExternalSubprogram private constructor(
-    val owner: ProjectIdentifier,
+public class ProjectExternalSubprogram private constructor(
+    public val owner: ProjectIdentifier,
     packageName: ProjectIdentifier?,
-    val name: ProjectIdentifier,
+    public val name: ProjectIdentifier,
     overload: Int?,
     /** The subprogram is a function: it has a result, even one whose datatype is not supplied. */
-    val isFunction: Boolean,
+    public val isFunction: Boolean,
     parameters: List<ProjectExternalSubprogramParameter>,
     result: ProjectExternalDatatype?,
     resultPackageType: ProjectIdentifier?
 ) {
     /** `PACKAGE_NAME`; empty for a standalone subprogram. */
-    val packageName: Optional<ProjectIdentifier> = Optional.ofNullable(packageName)
+    public val packageName: Optional<ProjectIdentifier> = Optional.ofNullable(packageName)
 
     /** `OVERLOAD`; empty for a subprogram that is not overloaded. */
-    val overload: OptionalInt = overload?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
+    public val overload: OptionalInt = overload?.let { OptionalInt.of(it) } ?: OptionalInt.empty()
 
     /** The parameters, in `POSITION` order. Runtime-unmodifiable. */
-    val parameters: List<ProjectExternalSubprogramParameter> = Collections.unmodifiableList(ArrayList(parameters))
+    public val parameters: List<ProjectExternalSubprogramParameter> = Collections.unmodifiableList(ArrayList(parameters))
 
     /** The result datatype of a function; empty for a procedure, or when the provider did not supply it. */
-    val result: Optional<ProjectExternalDatatype> = Optional.ofNullable(result)
+    public val result: Optional<ProjectExternalDatatype> = Optional.ofNullable(result)
 
     /**
      * `TYPE_SUBNAME` of the result: the type of the package [result] names, when the function returns a type a package
      * declares; empty for any other result. Two results are the same type only when both [result] and this are equal.
      */
-    val resultPackageType: Optional<ProjectIdentifier> = Optional.ofNullable(resultPackageType)
+    public val resultPackageType: Optional<ProjectIdentifier> = Optional.ofNullable(resultPackageType)
 
     override fun equals(other: Any?): Boolean =
         other is ProjectExternalSubprogram && owner == other.owner && packageName == other.packageName && name == other.name &&
@@ -54,7 +54,7 @@ class ProjectExternalSubprogram private constructor(
         "$owner.${packageName.map { "$it." }.orElse("")}$name${if (overload.isPresent) "#${overload.asInt}" else ""}" +
             "(${parameters.joinToString()})${result.map { " return $it" }.orElse("")}${resultPackageType.map { ".$it" }.orElse("")}"
 
-    companion object {
+    public companion object {
         /**
          * A function. @param owner `OWNER`; @param packageName `PACKAGE_NAME`, null for a standalone function;
          * @param name `OBJECT_NAME`; @param overload `OVERLOAD`, null when not overloaded; @param result the datatype of
@@ -63,7 +63,7 @@ class ProjectExternalSubprogram private constructor(
          */
         @JvmStatic
         @JvmOverloads
-        fun function(
+        public fun function(
             owner: String,
             packageName: String?,
             name: String,
@@ -83,13 +83,13 @@ class ProjectExternalSubprogram private constructor(
 
         /** A procedure; the arguments as for [function]. */
         @JvmStatic
-        fun procedure(
+        public fun procedure(
             owner: String,
             packageName: String?,
             name: String,
             overload: Int?,
             parameters: List<ProjectExternalSubprogramParameter>
-        ) =
+        ): ProjectExternalSubprogram =
             ProjectExternalSubprogram(
                 dictionaryIdentifier(owner, "schema"),
                 packageName?.let { dictionaryIdentifier(it, "package") },
@@ -115,24 +115,24 @@ class ProjectExternalSubprogram private constructor(
  * type's own name as [packageType].
  */
 @ZpaExperimentalApi
-class ProjectExternalSubprogramParameter private constructor(
-    val name: ProjectIdentifier,
-    val mode: ProjectExternalMethodParameter.Mode,
+public class ProjectExternalSubprogramParameter private constructor(
+    public val name: ProjectIdentifier,
+    public val mode: ProjectExternalMethodParameter.Mode,
     datatype: ProjectExternalDatatype?,
     packageType: ProjectIdentifier?,
     defaulted: Boolean?
 ) {
     /** Empty when the provider did not supply the datatype (a `%ROWTYPE`, for example). */
-    val datatype: Optional<ProjectExternalDatatype> = Optional.ofNullable(datatype)
+    public val datatype: Optional<ProjectExternalDatatype> = Optional.ofNullable(datatype)
 
     /** `TYPE_SUBNAME`: the type of the package [datatype] names; empty for any other datatype. */
-    val packageType: Optional<ProjectIdentifier> = Optional.ofNullable(packageType)
+    public val packageType: Optional<ProjectIdentifier> = Optional.ofNullable(packageType)
 
     /**
      * `DEFAULTED`: whether the parameter has a default; empty when the dictionary does not say. Omitting a parameter
      * whose default is unknown neither rejects nor proves an overload.
      */
-    val defaulted: Optional<Boolean> = Optional.ofNullable(defaulted)
+    public val defaulted: Optional<Boolean> = Optional.ofNullable(defaulted)
 
     override fun equals(other: Any?): Boolean =
         other is ProjectExternalSubprogramParameter && name == other.name && mode == other.mode && datatype == other.datatype &&
@@ -144,7 +144,7 @@ class ProjectExternalSubprogramParameter private constructor(
         "${name.originalSpelling} $mode ${datatype.map { it.toString() }.orElse("?")}${packageType.map { ".$it" }.orElse("")}" +
             if (defaulted.orElse(false)) " default" else ""
 
-    companion object {
+    public companion object {
         /**
          * @param dictionaryName `ARGUMENT_NAME`
          * @param datatype the datatype, or null when unknown
@@ -152,7 +152,7 @@ class ProjectExternalSubprogramParameter private constructor(
          * @param defaulted `DEFAULTED` as a boolean, or null when the dictionary does not say
          */
         @JvmStatic
-        fun of(
+        public fun of(
             dictionaryName: String,
             mode: ProjectExternalMethodParameter.Mode,
             datatype: ProjectExternalDatatype?,

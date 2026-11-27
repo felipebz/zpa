@@ -15,7 +15,7 @@ import com.felipebz.zpa.symbols.EffectiveSemanticTypeQuery
 import com.felipebz.zpa.symbols.EffectiveTypeCategory
 import java.util.function.Predicate
 
-class MethodMatcher private constructor()
+public class MethodMatcher private constructor()
 {
 
     private var methodNameCriteria: NameCriteria? = null
@@ -23,7 +23,7 @@ class MethodMatcher private constructor()
     private var schemaNameCriteria: NameCriteria? = null
     private var shouldCheckParameters = true
     private var schemaIsOptional = false
-    var methodName: String = ""
+    public var methodName: String = ""
         private set
     private class ArgumentConstraint(
         @Suppress("DEPRECATION") val type: PlSqlType? = null,
@@ -32,40 +32,40 @@ class MethodMatcher private constructor()
 
     private val expectedArguments = ArrayList<ArgumentConstraint>()
 
-    fun name(methodNameCriteria: String) =
+    public fun name(methodNameCriteria: String): MethodMatcher =
         name(NameCriteria.`is`(methodNameCriteria))
 
-    fun name(methodNameCriteria: NameCriteria) = apply {
+    public fun name(methodNameCriteria: NameCriteria): MethodMatcher = apply {
         check(this.methodNameCriteria == null)
         this.methodNameCriteria = methodNameCriteria
     }
 
-    fun packageName(packageNameCriteria: String) =
+    public fun packageName(packageNameCriteria: String): MethodMatcher =
         packageName(NameCriteria.`is`(packageNameCriteria))
 
-    fun packageName(packageNameCriteria: NameCriteria) = apply {
+    public fun packageName(packageNameCriteria: NameCriteria): MethodMatcher = apply {
         check(this.packageNameCriteria == null)
         this.packageNameCriteria = packageNameCriteria
     }
 
-    fun schema(schemaNameCriteria: String) =
+    public fun schema(schemaNameCriteria: String): MethodMatcher =
         schema(NameCriteria.`is`(schemaNameCriteria))
 
-    fun schema(schemaNameCriteria: NameCriteria) = apply {
+    public fun schema(schemaNameCriteria: NameCriteria): MethodMatcher = apply {
         check(this.schemaNameCriteria == null)
         this.schemaNameCriteria = schemaNameCriteria
     }
 
-    fun withNoParameterConstraint() = apply {
+    public fun withNoParameterConstraint(): MethodMatcher = apply {
         check(this.expectedArguments.isEmpty())
         this.shouldCheckParameters = false
     }
 
-    fun schemaIsOptional() = apply {
+    public fun schemaIsOptional(): MethodMatcher = apply {
         this.schemaIsOptional = true
     }
 
-    fun addParameter() = apply {
+    public fun addParameter(): MethodMatcher = apply {
         check(this.shouldCheckParameters)
         expectedArguments.add(ArgumentConstraint())
     }
@@ -79,7 +79,7 @@ class MethodMatcher private constructor()
         "with a predicate on the argument's expression node instead, for example MethodMatcher.nullLiteral()."
     )
     @Suppress("DEPRECATION")
-    fun addParameter(type: PlSqlType) = apply {
+    public fun addParameter(type: PlSqlType): MethodMatcher = apply {
         check(this.shouldCheckParameters)
         expectedArguments.add(ArgumentConstraint(type = type))
     }
@@ -90,12 +90,12 @@ class MethodMatcher private constructor()
      * order, whatever notation the call uses.
      */
     @ZpaExperimentalApi
-    fun addParameter(predicate: Predicate<AstNode>) = apply {
+    public fun addParameter(predicate: Predicate<AstNode>): MethodMatcher = apply {
         check(this.shouldCheckParameters)
         expectedArguments.add(ArgumentConstraint(predicate = predicate))
     }
 
-    fun addParameters(quantity: Int) = apply {
+    public fun addParameters(quantity: Int): MethodMatcher = apply {
         for (i in 0 until quantity) {
             addParameter()
         }
@@ -110,7 +110,7 @@ class MethodMatcher private constructor()
         "Predicate) with predicates on the arguments' expression nodes instead, for example MethodMatcher.nullLiteral()."
     )
     @Suppress("DEPRECATION")
-    fun addParameters(vararg types: PlSqlType) = apply {
+    public fun addParameters(vararg types: PlSqlType): MethodMatcher = apply {
         check(this.shouldCheckParameters)
         for (type in types) {
             addParameter(type)
@@ -120,23 +120,23 @@ class MethodMatcher private constructor()
     /** As [addParameter] with a predicate, once per predicate, in order. */
     @ZpaExperimentalApi
     @OptIn(ZpaExperimentalApi::class)
-    fun addParameters(vararg predicates: Predicate<AstNode>) = apply {
+    public fun addParameters(vararg predicates: Predicate<AstNode>): MethodMatcher = apply {
         check(this.shouldCheckParameters)
         for (predicate in predicates) {
             addParameter(predicate)
         }
     }
 
-    fun getArguments(node: AstNode): List<AstNode> {
+    public fun getArguments(node: AstNode): List<AstNode> {
         val arguments = node.getFirstChildOrNull(PlSqlGrammar.ARGUMENTS)
         return arguments?.getChildren(PlSqlGrammar.ARGUMENT) ?: ArrayList()
 
     }
 
-    fun getArgumentsValues(node: AstNode) =
+    public fun getArgumentsValues(node: AstNode): List<AstNode> =
         getArguments(node).map { it.lastChild }.toList()
 
-    fun matches(originalNode: AstNode): Boolean {
+    public fun matches(originalNode: AstNode): Boolean {
         val node = normalize(originalNode)
 
         var componentCount = 0
@@ -173,7 +173,7 @@ class MethodMatcher private constructor()
 
     @ZpaExperimentalApi
     @OptIn(ZpaExperimentalApi::class)
-    fun matches(call: MethodCall): Boolean = matches(call.astNode)
+    public fun matches(call: MethodCall): Boolean = matches(call.astNode)
 
     private fun matchesNameComponents(
         componentCount: Int,
@@ -288,13 +288,13 @@ class MethodMatcher private constructor()
         return node
     }
 
-    companion object {
+    public companion object {
         @JvmStatic
-        fun create(): MethodMatcher {
+        public fun create(): MethodMatcher {
             return MethodMatcher()
         }
 
-        fun semantic(node: AstNode): SemanticAstNode {
+        public fun semantic(node: AstNode): SemanticAstNode {
             return node as SemanticAstNode
         }
 
@@ -306,7 +306,7 @@ class MethodMatcher private constructor()
          */
         @ZpaExperimentalApi
         @JvmStatic
-        fun nullLiteral(): Predicate<AstNode> = NULL_LITERAL
+        public fun nullLiteral(): Predicate<AstNode> = NULL_LITERAL
 
         private fun isNullLiteral(expression: AstNode): Boolean {
             if (expression.type !== PlSqlGrammar.LITERAL) return false

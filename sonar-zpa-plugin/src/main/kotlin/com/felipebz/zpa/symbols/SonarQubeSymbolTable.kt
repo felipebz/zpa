@@ -13,7 +13,7 @@ import org.sonar.api.batch.fs.InputFile
 import org.sonar.api.batch.sensor.SensorContext
 import org.sonar.api.batch.sensor.symbol.NewSymbolTable
 
-class SonarQubeSymbolTable(context: SensorContext, inputFile: InputFile) {
+internal class SonarQubeSymbolTable(context: SensorContext, inputFile: InputFile) {
 
     private val symbolizable: NewSymbolTable = context.newSymbolTable().onFile(inputFile)
 

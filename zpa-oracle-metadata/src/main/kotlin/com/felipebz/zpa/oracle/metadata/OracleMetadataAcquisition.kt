@@ -28,7 +28,7 @@ import javax.sql.DataSource
  * or changed on it, since it may carry the caller's uncommitted work.
  */
 @ZpaExperimentalApi
-object OracleMetadataAcquisition {
+public object OracleMetadataAcquisition {
     private const val FETCH_SIZE = 1000
     private const val BATCH = 200
 
@@ -42,7 +42,7 @@ object OracleMetadataAcquisition {
      */
     @JvmStatic
     @Throws(SQLException::class)
-    fun acquire(dataSource: DataSource, request: OracleMetadataRequest): OracleMetadataResult =
+    public fun acquire(dataSource: DataSource, request: OracleMetadataRequest): OracleMetadataResult =
         dataSource.connection.use { acquire(it, request, null) }
 
     /** As [acquire], with the dictionary dialect forced instead of chosen from the server version (tests only). */

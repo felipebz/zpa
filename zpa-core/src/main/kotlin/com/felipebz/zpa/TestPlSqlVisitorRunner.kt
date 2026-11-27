@@ -19,9 +19,9 @@ import java.io.IOException
 import java.nio.charset.StandardCharsets
 import java.nio.file.Path
 
-object TestPlSqlVisitorRunner {
+public object TestPlSqlVisitorRunner {
 
-    fun scanFile(file: File, metadata: FormsMetadata?, vararg visitors: PlSqlVisitor) {
+    public fun scanFile(file: File, metadata: FormsMetadata?, vararg visitors: PlSqlVisitor) {
         val context = createContext(TestPlSqlFile(file), metadata)
         // The same local pre-pass as the analysis pipeline, so tests and production run the same semantic passes; the
         // walk installs a not-prepared project analysis.

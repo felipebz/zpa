@@ -15,4 +15,4 @@ package com.felipebz.zpa.api.annotations
 )
 @Retention(AnnotationRetention.BINARY)
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FUNCTION, AnnotationTarget.PROPERTY)
-annotation class ZpaExperimentalApi
+public annotation class ZpaExperimentalApi

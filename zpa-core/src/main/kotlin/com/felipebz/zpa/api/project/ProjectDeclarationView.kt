@@ -12,13 +12,13 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * cached, so use [id] (not object identity) to compare occurrences.
  */
 @ZpaExperimentalApi
-interface ProjectDeclarationView {
-    val id: ProjectDeclarationId
-    val kind: ProjectDeclarationKind
-    val role: ProjectDeclarationRole
+public interface ProjectDeclarationView {
+    public val id: ProjectDeclarationId
+    public val kind: ProjectDeclarationKind
+    public val role: ProjectDeclarationRole
 
     /** Full qualified name as indexed (package members include their owner). */
-    val qualifiedName: ProjectQualifiedName
-    val fileId: String
-    val sourceRange: ProjectSourceRange
+    public val qualifiedName: ProjectQualifiedName
+    public val fileId: String
+    public val sourceRange: ProjectSourceRange
 }

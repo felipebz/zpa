@@ -5,8 +5,8 @@
 
 package com.felipebz.zpa.rules
 
-interface ZpaRuleParam {
-    val key: String
-    var description: String
-    var defaultValue: String
+public interface ZpaRuleParam {
+    public val key: String
+    public var description: String
+    public var defaultValue: String
 }

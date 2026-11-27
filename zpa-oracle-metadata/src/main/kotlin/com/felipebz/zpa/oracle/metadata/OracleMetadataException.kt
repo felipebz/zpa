@@ -10,4 +10,4 @@ import java.sql.SQLException
 
 /** The dictionary returned metadata that cannot form a consistent snapshot; no result is produced. */
 @ZpaExperimentalApi
-class OracleMetadataException internal constructor(message: String, cause: Throwable?) : SQLException(message, cause)
+public class OracleMetadataException internal constructor(message: String, cause: Throwable?) : SQLException(message, cause)

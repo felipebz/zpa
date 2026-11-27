@@ -20,9 +20,9 @@ import com.felipebz.zpa.api.project.ProjectTypeReference
  * [Unknown] and [Unavailable] answers.
  */
 @ZpaExperimentalApi
-sealed interface DeclaredType {
+public sealed interface DeclaredType {
     /** The category of a value of this type, from the same walk as the answer. */
-    val category: ValueCategory
+    public val category: ValueCategory
 
     /**
      * A predefined type. [name] is its words upper-cased and without constraints (`VARCHAR2`, `TIMESTAMP WITH TIME ZONE`,
@@ -31,60 +31,60 @@ sealed interface DeclaredType {
      * constrained subtype's own), else the predefined type's. One that cannot be decided is
      * [WrittenTypeConstraint.Unknown]; a null one is written nowhere along the chain.
      */
-    class BuiltIn(val name: String, val constraints: WrittenTypeConstraints, override val category: ValueCategory) : DeclaredType {
-        override fun equals(other: Any?) = other is BuiltIn && name == other.name && constraints == other.constraints
+    public class BuiltIn(public val name: String, public val constraints: WrittenTypeConstraints, override val category: ValueCategory) : DeclaredType {
+        override fun equals(other: Any?): Boolean = other is BuiltIn && name == other.name && constraints == other.constraints
 
-        override fun hashCode() = name.hashCode() * 31 + constraints.hashCode()
+        override fun hashCode(): Int = name.hashCode() * 31 + constraints.hashCode()
 
-        override fun toString() = "BuiltIn($name$constraints)"
+        override fun toString(): String = "BuiltIn($name$constraints)"
     }
 
     /**
      * A record type of this file: its [declaration] and its [fields] in written order, each with the declaration
      * `fieldBinding` gives for it.
      */
-    class Record(val declaration: NameDeclaration, fields: List<DeclaredField>, override val category: ValueCategory) : DeclaredType {
-        val fields: List<DeclaredField> = fields.toList()
+    public class Record(public val declaration: NameDeclaration, fields: List<DeclaredField>, override val category: ValueCategory) : DeclaredType {
+        public val fields: List<DeclaredField> = fields.toList()
 
-        override fun equals(other: Any?) = other is Record && declaration == other.declaration && fields == other.fields
+        override fun equals(other: Any?): Boolean = other is Record && declaration == other.declaration && fields == other.fields
 
-        override fun hashCode() = declaration.hashCode() * 31 + fields.hashCode()
+        override fun hashCode(): Int = declaration.hashCode() * 31 + fields.hashCode()
 
-        override fun toString() = "Record($declaration)"
+        override fun toString(): String = "Record($declaration)"
     }
 
     /**
      * A collection type of this file: its [declaration], [kind], and the `DATATYPE` node of its element, which this query
      * describes in turn. [element] is null when the element's node is not in the tree this was asked from.
      */
-    class Collection(
-        val declaration: NameDeclaration, val kind: CollectionKind?, val element: AstNode?, override val category: ValueCategory
+    public class Collection(
+        public val declaration: NameDeclaration, public val kind: CollectionKind?, public val element: AstNode?, override val category: ValueCategory
     ) : DeclaredType {
-        override fun equals(other: Any?) = other is Collection && declaration == other.declaration && kind == other.kind && element === other.element
+        override fun equals(other: Any?): Boolean = other is Collection && declaration == other.declaration && kind == other.kind && element === other.element
 
-        override fun hashCode() = declaration.hashCode() * 31 + (kind?.hashCode() ?: 0)
+        override fun hashCode(): Int = declaration.hashCode() * 31 + (kind?.hashCode() ?: 0)
 
-        override fun toString() = "Collection($declaration, ${kind ?: "?"})"
+        override fun toString(): String = "Collection($declaration, ${kind ?: "?"})"
     }
 
     /** Another declaration of this file whose shape this query does not describe: a REF CURSOR type, or a cursor's row. */
-    class OtherLocal(val declaration: NameDeclaration, override val category: ValueCategory) : DeclaredType {
-        override fun equals(other: Any?) = other is OtherLocal && declaration == other.declaration
+    public class OtherLocal(public val declaration: NameDeclaration, override val category: ValueCategory) : DeclaredType {
+        override fun equals(other: Any?): Boolean = other is OtherLocal && declaration == other.declaration
 
-        override fun hashCode() = declaration.hashCode()
+        override fun hashCode(): Int = declaration.hashCode()
 
-        override fun toString() = "OtherLocal($declaration)"
+        override fun toString(): String = "OtherLocal($declaration)"
     }
 
     /** A type declared in another file of the project, or at schema level: the [declaration] its [description] reaches. */
-    class Project(
-        val declaration: ProjectTypeDeclarationView, val description: ProjectExternalTypeDescription, override val category: ValueCategory
+    public class Project(
+        public val declaration: ProjectTypeDeclarationView, public val description: ProjectExternalTypeDescription, override val category: ValueCategory
     ) : DeclaredType {
-        override fun equals(other: Any?) = other is Project && declaration.id == other.declaration.id
+        override fun equals(other: Any?): Boolean = other is Project && declaration.id == other.declaration.id
 
-        override fun hashCode() = declaration.id.hashCode()
+        override fun hashCode(): Int = declaration.id.hashCode()
 
-        override fun toString() = "Project(${declaration.qualifiedName})"
+        override fun toString(): String = "Project(${declaration.qualifiedName})"
     }
 
     /**
@@ -93,34 +93,34 @@ sealed interface DeclaredType {
      * `customer.name%TYPE` when `g_cust` is a `customer%ROWTYPE`). [description] is the project's reading of it, with the
      * scan's external metadata when it has any; without metadata the relation's columns are not known here.
      */
-    class Anchored(
-        val anchor: ProjectTypeReference.Anchor, val name: ProjectQualifiedName, val description: ProjectExternalTypeDescription,
+    public class Anchored(
+        public val anchor: ProjectTypeReference.Anchor, public val name: ProjectQualifiedName, public val description: ProjectExternalTypeDescription,
         override val category: ValueCategory
     ) : DeclaredType {
-        override fun equals(other: Any?) = other is Anchored && anchor == other.anchor && name == other.name
+        override fun equals(other: Any?): Boolean = other is Anchored && anchor == other.anchor && name == other.name
 
-        override fun hashCode() = anchor.hashCode() * 31 + name.hashCode()
+        override fun hashCode(): Int = anchor.hashCode() * 31 + name.hashCode()
 
-        override fun toString() = "Anchored($name%$anchor)"
+        override fun toString(): String = "Anchored($name%$anchor)"
     }
 
     /** Not decided; [reasons] says what the analysis could not see. Never a proof. */
-    class Unknown(reasons: Set<Uncertainty>, override val category: ValueCategory) : DeclaredType {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>, override val category: ValueCategory) : DeclaredType {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 
     /** No evidence: the file was not analyzed, or the node is not a datatype or a type name this query covers. */
-    class Unavailable(val reason: Unavailability, override val category: ValueCategory = ValueCategory.Unavailable(reason)) : DeclaredType {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability, override val category: ValueCategory = ValueCategory.Unavailable(reason)) : DeclaredType {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }

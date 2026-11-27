@@ -20,8 +20,8 @@ import java.util.*
  * target uniquely and completely; neither is proof that the source is invalid or that Oracle lacks the object.
  */
 @ZpaExperimentalApi
-class ProjectTypeDescription private constructor(
-    val status: Status,
+public class ProjectTypeDescription private constructor(
+    public val status: Status,
     steps: List<ProjectDeclarationView>,
     declaration: ProjectTypeDeclarationView?,
     builtInCategory: ProjectBuiltInTypeCategory?,
@@ -33,7 +33,7 @@ class ProjectTypeDescription private constructor(
     fieldPath: List<ProjectIdentifier> = emptyList(),
     @get:JvmSynthetic internal val predefinedJsonAlternative: Boolean = false
 ) {
-    enum class Status {
+    public enum class Status {
         /** A non-subtype type declaration was reached: [declaration] is present. */
         DECLARED_TYPE,
 
@@ -57,7 +57,7 @@ class ProjectTypeDescription private constructor(
     }
 
     /** Why an anchor was not resolved from source. */
-    enum class AnchorStop {
+    public enum class AnchorStop {
         /** `%ROWTYPE`: not resolved from source here. */
         ROWTYPE,
 
@@ -92,19 +92,19 @@ class ProjectTypeDescription private constructor(
      * The followed package values and subtypes, and the record or object types a field path went through, in traversal
      * order, each occurrence once. Runtime-unmodifiable.
      */
-    val steps: List<ProjectDeclarationView> = immutableList(steps)
+    public val steps: List<ProjectDeclarationView> = immutableList(steps)
 
     /** The value steps of [steps], in order. Runtime-unmodifiable. */
-    val values: List<ProjectPackageValueView> = immutableList(steps.filterIsInstance<ProjectPackageValueView>())
+    public val values: List<ProjectPackageValueView> = immutableList(steps.filterIsInstance<ProjectPackageValueView>())
 
     /** The subtype steps of [steps], in order. Runtime-unmodifiable. */
-    val subtypes: List<ProjectSubtypeView> = immutableList(steps.filterIsInstance<ProjectSubtypeView>())
+    public val subtypes: List<ProjectSubtypeView> = immutableList(steps.filterIsInstance<ProjectSubtypeView>())
 
     /** Present only for [Status.DECLARED_TYPE]. */
-    val declaration: Optional<ProjectTypeDeclarationView> = Optional.ofNullable(declaration)
+    public val declaration: Optional<ProjectTypeDeclarationView> = Optional.ofNullable(declaration)
 
     /** Present only for [Status.BUILT_IN]. */
-    val builtInCategory: Optional<ProjectBuiltInTypeCategory> = Optional.ofNullable(builtInCategory)
+    public val builtInCategory: Optional<ProjectBuiltInTypeCategory> = Optional.ofNullable(builtInCategory)
 
     /**
      * The last retained reference that was examined, with its real source range: the supplied reference, or the base
@@ -113,22 +113,22 @@ class ProjectTypeDescription private constructor(
      * stopped at the written anchor itself (then [writtenAnchor] is the responsible anchor). A name or a written anchor
      * has no source range and none is invented.
      */
-    val terminalReference: Optional<ProjectTypeReference> = Optional.ofNullable(terminalReference)
+    public val terminalReference: Optional<ProjectTypeReference> = Optional.ofNullable(terminalReference)
 
     /**
      * The request, present for every description produced by [ProjectSnapshot.describeType] with a
      * [ProjectWrittenAnchor] (whatever the status), and empty for name and retained-reference queries.
      */
-    val writtenAnchor: Optional<ProjectWrittenAnchor> = Optional.ofNullable(writtenAnchor)
+    public val writtenAnchor: Optional<ProjectWrittenAnchor> = Optional.ofNullable(writtenAnchor)
 
     /** Present only for [Status.UNRESOLVED_NAME]: the existing named-type result of the step that did not resolve. */
-    val resolution: Optional<ProjectNamedTypeResolution> = Optional.ofNullable(resolution)
+    public val resolution: Optional<ProjectNamedTypeResolution> = Optional.ofNullable(resolution)
 
     /** Present only for [Status.UNRESOLVED_VALUE]: the existing value lookup result that stopped the walk. */
-    val valueResolution: Optional<ProjectValueResolution> = Optional.ofNullable(valueResolution)
+    public val valueResolution: Optional<ProjectValueResolution> = Optional.ofNullable(valueResolution)
 
     /** Present only for [Status.ANCHORED_REFERENCE]. */
-    val anchorStop: Optional<AnchorStop> = Optional.ofNullable(anchorStop)
+    public val anchorStop: Optional<AnchorStop> = Optional.ofNullable(anchorStop)
 
     /**
      * The fields an enclosing anchor still selects from the type this description stops at, outermost first; empty when
@@ -136,7 +136,7 @@ class ProjectTypeDescription private constructor(
      * `customer%ROWTYPE` with the path `name`: the status then describes the record whose field is meant, not the
      * requested type. Always empty for [Status.DECLARED_TYPE] and [Status.BUILT_IN]. Runtime-unmodifiable.
      */
-    val fieldPath: List<ProjectIdentifier> = immutableList(fieldPath)
+    public val fieldPath: List<ProjectIdentifier> = immutableList(fieldPath)
 
     init {
         val targets = (declaration != null) to (builtInCategory != null)

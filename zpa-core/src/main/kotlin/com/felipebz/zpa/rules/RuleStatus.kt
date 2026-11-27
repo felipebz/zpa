@@ -5,11 +5,11 @@
 
 package com.felipebz.zpa.rules
 
-enum class RuleStatus {
+public enum class RuleStatus {
     BETA, DEPRECATED, READY, REMOVED;
 
-    companion object {
-        fun defaultStatus(): RuleStatus {
+    public companion object {
+        public fun defaultStatus(): RuleStatus {
             return READY
         }
     }

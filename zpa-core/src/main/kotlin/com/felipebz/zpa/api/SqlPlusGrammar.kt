@@ -9,12 +9,12 @@ import com.felipebz.flr.api.GenericTokenType
 import com.felipebz.flr.grammar.GrammarRuleKey
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class SqlPlusGrammar : GrammarRuleKey {
+public enum class SqlPlusGrammar : GrammarRuleKey {
 
     SQLPLUS_COMMAND;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             createSqlPlusCommands(b)
         }
 

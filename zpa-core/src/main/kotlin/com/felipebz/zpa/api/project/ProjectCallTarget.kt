@@ -6,8 +6,8 @@
 package com.felipebz.zpa.api.project
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
-import java.util.*
 import com.felipebz.zpa.project.QualifiedName
+import java.util.*
 import com.felipebz.zpa.project.ProjectCallTarget as InternalCallTarget
 
 /**
@@ -16,16 +16,16 @@ import com.felipebz.zpa.project.ProjectCallTarget as InternalCallTarget
  * `p."run"` is not.
  */
 @ZpaExperimentalApi
-class ProjectCallTarget private constructor(
-    val form: Form,
+public class ProjectCallTarget private constructor(
+    public val form: Form,
     /** The full requested name; for [Form.PACKAGE_MEMBER] it is the package name followed by the member. */
-    val name: ProjectQualifiedName,
+    public val name: ProjectQualifiedName,
     private val packageOwner: ProjectQualifiedName?
 ) {
-    enum class Form { PACKAGE_MEMBER, STANDALONE, WRITTEN }
+    public enum class Form { PACKAGE_MEMBER, STANDALONE, WRITTEN }
 
     /** Present only for [Form.PACKAGE_MEMBER]. */
-    val packageName: Optional<ProjectQualifiedName> get() = Optional.ofNullable(packageOwner)
+    public val packageName: Optional<ProjectQualifiedName> get() = Optional.ofNullable(packageOwner)
 
     /** The internal target, for [translated] instead of the written name when a synonym leads elsewhere. */
     @JvmSynthetic
@@ -44,10 +44,10 @@ class ProjectCallTarget private constructor(
 
     override fun toString(): String = "$form $name"
 
-    companion object {
+    public companion object {
         /** `packageName.memberName`; [packageName] may itself be qualified (`a.p`). */
         @JvmStatic
-        fun packageMember(packageName: ProjectQualifiedName, memberName: ProjectIdentifier): ProjectCallTarget =
+        public fun packageMember(packageName: ProjectQualifiedName, memberName: ProjectIdentifier): ProjectCallTarget =
             ProjectCallTarget(
                 Form.PACKAGE_MEMBER,
                 ProjectQualifiedName.wrap(packageName.name.append(memberName.identifier)),
@@ -56,12 +56,12 @@ class ProjectCallTarget private constructor(
 
         /** A standalone procedure/function as written (one or two segments; longer names have no interpretation). */
         @JvmStatic
-        fun standalone(qualifiedName: ProjectQualifiedName): ProjectCallTarget =
+        public fun standalone(qualifiedName: ProjectQualifiedName): ProjectCallTarget =
             ProjectCallTarget(Form.STANDALONE, qualifiedName, null)
 
         /** Every interpretation allowed by the segment count (one to three segments; longer names have none). */
         @JvmStatic
-        fun written(qualifiedName: ProjectQualifiedName): ProjectCallTarget =
+        public fun written(qualifiedName: ProjectQualifiedName): ProjectCallTarget =
             ProjectCallTarget(Form.WRITTEN, qualifiedName, null)
     }
 }

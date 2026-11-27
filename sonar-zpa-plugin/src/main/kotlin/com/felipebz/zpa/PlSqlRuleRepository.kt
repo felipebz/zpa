@@ -10,7 +10,7 @@ import com.felipebz.zpa.rules.SonarQubeRepositoryAdapter
 import com.felipebz.zpa.rules.SonarQubeRuleMetadataLoader
 import org.sonar.api.server.rule.RulesDefinition
 
-class PlSqlRuleRepository : RulesDefinition {
+internal class PlSqlRuleRepository : RulesDefinition {
 
     override fun define(context: RulesDefinition.Context) {
         val repository = context

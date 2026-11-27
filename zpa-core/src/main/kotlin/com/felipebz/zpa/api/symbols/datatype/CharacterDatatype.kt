@@ -21,9 +21,9 @@ import com.felipebz.zpa.api.symbols.PlSqlType
     "PlSqlVisitorContext.valueCategory, for a DATATYPE node the category of declaredType; a literal's kind is its grammar node. " +
     "Length, precision and scale are read from the DATATYPE node of the declaration."
 )
-class CharacterDatatype : PlSqlDatatype {
+public class CharacterDatatype : PlSqlDatatype {
 
-    override val type = PlSqlType.CHARACTER
+    override val type: PlSqlType = PlSqlType.CHARACTER
 
     override val name: String
         get() = if (this.length == null)
@@ -31,17 +31,17 @@ class CharacterDatatype : PlSqlDatatype {
         else
             "VARCHAR2(${this.length})"
 
-    val length: Int?
+    public val length: Int?
 
-    constructor() {
+    public constructor() {
         length = null
     }
 
-    constructor(length: Int?) {
+    public constructor(length: Int?) {
         this.length = if (length != null && length > 0) length else null
     }
 
-    constructor(node: AstNode? = null) {
+    public constructor(node: AstNode? = null) {
         val constraint = node?.firstChildOrNull?.getFirstChildOrNull(PlSqlGrammar.CHARACTER_DATATYPE_CONSTRAINT)
         length = constraint
             ?.getFirstChildOrNull(PlSqlGrammar.LITERAL)

@@ -10,7 +10,7 @@ import com.felipebz.flr.channel.CodeReader
 import com.felipebz.flr.impl.LexerOutput
 import com.felipebz.flr.impl.channel.RegexpChannel
 
-class StringChannel(private val regexpChannel: RegexpChannel)
+public class StringChannel(private val regexpChannel: RegexpChannel)
     : Channel<LexerOutput> by regexpChannel {
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {

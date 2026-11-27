@@ -14,6 +14,7 @@ repositories {
 }
 
 kotlin {
+    explicitApi()
     compilerOptions {
         freeCompilerArgs = listOf("-Xconsistent-data-class-copy-visibility")
     }

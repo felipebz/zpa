@@ -18,11 +18,11 @@ import com.felipebz.zpa.project.ProjectCallUncertainty as InternalCallUncertaint
  * and it is the very object found in [candidates]. All collections are runtime-unmodifiable.
  */
 @ZpaExperimentalApi
-class ProjectCallResolution private constructor(
-    val status: Status,
-    val target: ProjectCallTarget,
-    val kind: ProjectCallKind,
-    val arguments: ProjectCallArguments,
+public class ProjectCallResolution private constructor(
+    public val status: Status,
+    public val target: ProjectCallTarget,
+    public val kind: ProjectCallKind,
+    public val arguments: ProjectCallArguments,
     candidates: List<ProjectCallCandidate>,
     uncertainties: Collection<ProjectCallUncertainty>,
     packageSpecifications: List<ProjectDeclarationView>,
@@ -36,7 +36,7 @@ class ProjectCallResolution private constructor(
      * SYNONYM_TARGET_NOT_IN_PROJECT, UNKNOWN_PACKAGE, NOT_FOUND_IN_PROJECT, WRONG_KIND, then NO_APPLICABLE_CANDIDATE /
      * RESOLVED / AMBIGUOUS.
      */
-    enum class Status {
+    public enum class Status {
         RESOLVED, AMBIGUOUS, NO_APPLICABLE_CANDIDATE, WRONG_KIND, NOT_FOUND_IN_PROJECT,
         UNKNOWN_PACKAGE, AMBIGUOUS_TARGET, PARTIAL_DECLARATIONS, INCOMPLETE_INDEX,
         INVALID_NOTATION, NOT_PREPARED,
@@ -46,25 +46,25 @@ class ProjectCallResolution private constructor(
     }
 
     /** As [ProjectCallCandidates.synonyms]. */
-    val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
+    public val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
 
     /** As [ProjectCallCandidates.synonymTarget]. */
-    val synonymTarget: Optional<ProjectQualifiedName> = Optional.ofNullable(synonymTarget)
+    public val synonymTarget: Optional<ProjectQualifiedName> = Optional.ofNullable(synonymTarget)
 
     /** Every discovered public candidate with its evaluation, in discovery order; never ranked. */
-    val candidates: List<ProjectCallCandidate> = immutableList(candidates)
+    public val candidates: List<ProjectCallCandidate> = immutableList(candidates)
 
     /** As in [ProjectCallCandidates.uncertainties]. */
-    val uncertainties: Set<ProjectCallUncertainty> =
+    public val uncertainties: Set<ProjectCallUncertainty> =
         Collections.unmodifiableSet(EnumSet.noneOf(ProjectCallUncertainty::class.java).apply { addAll(uncertainties) })
 
-    val packageSpecifications: List<ProjectDeclarationView> = immutableList(packageSpecifications)
+    public val packageSpecifications: List<ProjectDeclarationView> = immutableList(packageSpecifications)
 
     /** Nonempty exactly for [Status.INCOMPLETE_INDEX]. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     /** Present only for [Status.RESOLVED]. */
-    val selected: Optional<ProjectCallCandidate> get() = Optional.ofNullable(selectedCandidate)
+    public val selected: Optional<ProjectCallCandidate> get() = Optional.ofNullable(selectedCandidate)
 
     init {
         require(this.failures.isEmpty() != (status == Status.INCOMPLETE_INDEX)) {

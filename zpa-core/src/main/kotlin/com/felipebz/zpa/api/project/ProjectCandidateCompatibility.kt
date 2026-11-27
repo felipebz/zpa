@@ -13,17 +13,17 @@ import com.felipebz.zpa.project.immutableList
  * The candidate is [Outcome.REJECTED] exactly when at least one binding is incompatible; unknown bindings never reject.
  */
 @ZpaExperimentalApi
-class ProjectCandidateCompatibility private constructor(
+public class ProjectCandidateCompatibility private constructor(
     /** The structural candidate, the same object as in [ProjectCallResolution.candidates]. */
-    val candidate: ProjectCallCandidate,
+    public val candidate: ProjectCallCandidate,
     bindings: List<ProjectBindingCompatibility>
 ) {
-    enum class Outcome { RETAINED, REJECTED }
+    public enum class Outcome { RETAINED, REJECTED }
 
     /** One per [ProjectCallCandidate.bindings] element, same order and binding objects. Runtime-unmodifiable. */
-    val bindings: List<ProjectBindingCompatibility> = immutableList(bindings)
+    public val bindings: List<ProjectBindingCompatibility> = immutableList(bindings)
 
-    val outcome: Outcome =
+    public val outcome: Outcome =
         if (this.bindings.any { it.outcome == ProjectBindingCompatibility.Outcome.INCOMPATIBLE }) Outcome.REJECTED else Outcome.RETAINED
 
     init {

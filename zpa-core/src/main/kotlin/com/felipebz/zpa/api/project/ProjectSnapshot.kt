@@ -18,9 +18,9 @@ import com.felipebz.zpa.project.ProjectCallKind as InternalCallKind
  * runtime-unmodifiable, including from Java, and metadata reads never reacquire sources.
  */
 @ZpaExperimentalApi
-class ProjectSnapshot private constructor(
+public class ProjectSnapshot private constructor(
     private val preparationResult: ProjectIndexPreparationResult,
-    val preparationState: ProjectPreparationState,
+    public val preparationState: ProjectPreparationState,
     // Copied once into exact-size immutable lists; a snapshot derived by [preferring] passes those copies, which are kept as they are.
     failures: List<ProjectPreparationFailure>,
     fileIds: List<String>,
@@ -38,7 +38,7 @@ class ProjectSnapshot private constructor(
      * there. Pass the schema of the unit the name is written in: `ProjectExternalContext.compilationSchema(unitName,
      * fileId)`. The returned snapshot issues the same declaration IDs; a null [schema] returns this snapshot.
      */
-    fun preferring(schema: ProjectIdentifier?): ProjectSnapshot {
+    public fun preferring(schema: ProjectIdentifier?): ProjectSnapshot {
         if (schema == null) return this
         val index = preparationResult.index.preferring(schema.identifier)
         if (index === preparationResult.index && synonymScope == null) return this
@@ -56,7 +56,7 @@ class ProjectSnapshot private constructor(
      * project's sources are read with those of [metadata], and come before them for the same owner and name. Without a
      * [schema], or with neither metadata (an empty [ProjectExternalMetadata.origin]) nor a synonym, this is [preferring].
      */
-    fun preferring(schema: ProjectIdentifier?, metadata: ProjectExternalMetadata): ProjectSnapshot {
+    public fun preferring(schema: ProjectIdentifier?, metadata: ProjectExternalMetadata): ProjectSnapshot {
         val objects = objects(metadata)
         if (schema == null || !metadata.origin.isPresent && !objects.hasWrittenSynonyms) return preferring(schema)
         val index = preparationResult.index.preferring(schema.identifier)
@@ -93,22 +93,22 @@ class ProjectSnapshot private constructor(
      * but they show that the name exists: a client tracking which files use a name must treat their appearance or
      * disappearance as a change of that name. Empty for an unprepared snapshot.
      */
-    val omittedStandaloneCallables: Set<ProjectQualifiedName>
+    public val omittedStandaloneCallables: Set<ProjectQualifiedName>
         get() = Collections.unmodifiableSet(preparationResult.index.omittedStandaloneCallables.mapTo(LinkedHashSet()) { ProjectQualifiedName.wrap(it) })
 
-    val attemptedFileCount: Int get() = preparationResult.attemptedFileCount
+    public val attemptedFileCount: Int get() = preparationResult.attemptedFileCount
 
     /** Sources whose read/extraction completed, not a syntactic or coverage guarantee. */
-    val successfulFileCount: Int get() = preparationResult.successfulFileCount
+    public val successfulFileCount: Int get() = preparationResult.successfulFileCount
 
     /** Runtime-unmodifiable failure summaries in deterministic file-identity order. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     /**
      * All attempted source identities, including failed sources, in existing index order.
      * IDs are opaque; ordering is deterministic presentation order, not semantic ranking.
      */
-    val fileIds: List<String> = immutableList(fileIds)
+    public val fileIds: List<String> = immutableList(fileIds)
 
     /**
      * All known declaration occurrences in deterministic index order (file ID, then source
@@ -116,7 +116,7 @@ class ProjectSnapshot private constructor(
      * even when preparation had failures; consult [preparationState]. Each call
      * creates fresh views; compare them through [ProjectDeclarationView.id].
      */
-    val declarations: List<ProjectDeclarationView>
+    public val declarations: List<ProjectDeclarationView>
         get() {
             if (preparationState == ProjectPreparationState.NOT_PREPARED) {
                 return Collections.emptyList()
@@ -129,7 +129,7 @@ class ProjectSnapshot private constructor(
      * prepared file (including blank IDs) yields an empty inventory, never another namespace's
      * declarations. Status reflects project-wide preparation failures, not only this file's.
      */
-    fun declarationsFor(fileId: String): ProjectInventory<ProjectDeclarationView> =
+    public fun declarationsFor(fileId: String): ProjectInventory<ProjectDeclarationView> =
         inventory(ProjectSnapshotDeclarations.occurrencesFor(preparationResult.index, fileId))
 
     /**
@@ -137,14 +137,14 @@ class ProjectSnapshot private constructor(
      * last segment as the analysis does (the schema of an unqualified name is unknown). The added attributes are not
      * extracted: the type's [ProjectStandaloneTypeView.attributes] are those of its `CREATE TYPE`.
      */
-    fun isAttributeListAltered(name: ProjectQualifiedName): Boolean =
+    public fun isAttributeListAltered(name: ProjectQualifiedName): Boolean =
         preparationState != ProjectPreparationState.NOT_PREPARED && preparationResult.index.alteredTypes.attributesOf(name.name)
 
     /**
      * Exact structured-name matches using existing index name semantics. This is inventory,
      * not resolution: duplicates are kept, nothing is ranked, no scope/schema is inferred.
      */
-    fun findDeclarations(name: ProjectQualifiedName): ProjectInventory<ProjectDeclarationView> =
+    public fun findDeclarations(name: ProjectQualifiedName): ProjectInventory<ProjectDeclarationView> =
         inventory(preparationResult.index.findOccurrences(name.name))
 
     /**
@@ -152,7 +152,7 @@ class ProjectSnapshot private constructor(
      * One-segment names use the standalone namespace; qualified names use their own prefix.
      * Not a datatype resolver: builtins, subtype bases, anchors and `REF` are not interpreted.
      */
-    fun resolveNamedType(name: ProjectQualifiedName): ProjectNamedTypeResolution = resolveNamedType(name, null)
+    public fun resolveNamedType(name: ProjectQualifiedName): ProjectNamedTypeResolution = resolveNamedType(name, null)
 
     /**
      * As [resolveNamedType], with explicit package context used only for one-segment names.
@@ -161,7 +161,7 @@ class ProjectSnapshot private constructor(
      * and its member names prove the name undeclared, as the analysis does. A candidate's
      * [ProjectDeclarationView.kind] tells a package type from a standalone one.
      */
-    fun resolveNamedType(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectNamedTypeResolution {
+    public fun resolveNamedType(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectNamedTypeResolution {
         if (preparationState == ProjectPreparationState.NOT_PREPARED) {
             return ProjectNamedTypeResolution.notPrepared(name, packageOwner)
         }
@@ -180,7 +180,7 @@ class ProjectSnapshot private constructor(
      * that contains the name, not a guess from file paths. A name has no source range, so
      * [ProjectTypeDescription.terminalReference] is empty when the query stops at the initial name.
      */
-    fun describeType(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
+    public fun describeType(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
         ProjectTypeDescriber.describe(this, name, null, packageOwner)
 
     /**
@@ -201,7 +201,7 @@ class ProjectSnapshot private constructor(
      * the anchor stops at the enclosing scope when the body's names are not known for it (unidentified text, or a
      * declaration of the name under conditional compilation the configured settings do not decide).
      */
-    fun describeType(reference: ProjectTypeReference, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
+    public fun describeType(reference: ProjectTypeReference, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
         ProjectTypeDescriber.describe(this, reference.name, reference, packageOwner)
 
     /**
@@ -218,7 +218,7 @@ class ProjectSnapshot private constructor(
      * was followed, it is the genuine retained reference. `%ROWTYPE` always stops at the request, also without owner; a
      * one-segment `%TYPE` without owner stops with `ENCLOSING_SCOPE`, as there is no package namespace to search.
      */
-    fun describeType(anchor: ProjectWrittenAnchor, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
+    public fun describeType(anchor: ProjectWrittenAnchor, packageOwner: ProjectQualifiedName?): ProjectTypeDescription =
         ProjectTypeDescriber.describe(this, anchor.name, null, packageOwner, anchor)
 
     /**
@@ -238,7 +238,7 @@ class ProjectSnapshot private constructor(
      * synonym that does is [ProjectExternalTypeDescription.capturingObject]. Absence needs complete coverage: of the
      * schema, and of the public synonyms for an unqualified name or a schema qualifier.
      */
-    fun describeExternalType(
+    public fun describeExternalType(
         name: ProjectQualifiedName,
         packageOwner: ProjectQualifiedName?,
         metadata: ProjectExternalMetadata,
@@ -250,7 +250,7 @@ class ProjectSnapshot private constructor(
     // declarations of that schema ([preferring]).
 
     /** As the name overload, for a retained [reference] (see [describeType] for the reference overload). */
-    fun describeExternalType(
+    public fun describeExternalType(
         reference: ProjectTypeReference,
         packageOwner: ProjectQualifiedName?,
         metadata: ProjectExternalMetadata,
@@ -262,7 +262,7 @@ class ProjectSnapshot private constructor(
      * As the name overload, for a caller-written [anchor], with the same lexical precondition as the written
      * [describeType] overload: the caller has excluded local, parameter and body-private captures.
      */
-    fun describeExternalType(
+    public fun describeExternalType(
         anchor: ProjectWrittenAnchor,
         packageOwner: ProjectQualifiedName?,
         metadata: ProjectExternalMetadata,
@@ -277,7 +277,7 @@ class ProjectSnapshot private constructor(
      * the answer of [metadata], except that with no metadata and some table created in the sources it is
      * [ProjectExternalLookup.Status.NOT_COVERED]: the sources never prove a relation absent.
      */
-    fun findRelation(schema: ProjectIdentifier, name: ProjectIdentifier, metadata: ProjectExternalMetadata): ProjectExternalLookup =
+    public fun findRelation(schema: ProjectIdentifier, name: ProjectIdentifier, metadata: ProjectExternalMetadata): ProjectExternalLookup =
         objects(metadata).findRelation(schema, name)
 
     /**
@@ -286,14 +286,14 @@ class ProjectSnapshot private constructor(
      * complete ([ProjectExternalRelation.isColumnsComplete]: a column list, no `AS SELECT`, no object table, no
      * `ALTER TABLE` of the table in the sources), and [ProjectExternalLookup.Status.NOT_COVERED] otherwise.
      */
-    fun findColumn(schema: ProjectIdentifier, name: ProjectIdentifier, column: ProjectIdentifier, metadata: ProjectExternalMetadata): ProjectExternalLookup =
+    public fun findColumn(schema: ProjectIdentifier, name: ProjectIdentifier, column: ProjectIdentifier, metadata: ProjectExternalMetadata): ProjectExternalLookup =
         objects(metadata).findColumn(schema, name, column)
 
     /**
      * The relations created in the project's sources, each once, in file order: the same values [findRelation] and
      * [findColumn] return for them when the metadata does not have their schema and name. Runtime-unmodifiable.
      */
-    val sourceRelations: List<ProjectExternalRelation>
+    public val sourceRelations: List<ProjectExternalRelation>
         get() = immutableList(preparationResult.index.sourceRelations.byName.values)
 
     /**
@@ -303,14 +303,14 @@ class ProjectSnapshot private constructor(
      * object, relation or synonym the metadata has under the same owner and name, as Oracle reads the object the
      * project creates.
      */
-    fun findSynonym(owner: ProjectIdentifier, name: ProjectIdentifier, metadata: ProjectExternalMetadata): Optional<ProjectExternalSynonym> =
+    public fun findSynonym(owner: ProjectIdentifier, name: ProjectIdentifier, metadata: ProjectExternalMetadata): Optional<ProjectExternalSynonym> =
         Optional.ofNullable(objects(metadata).findSynonym(owner, name))
 
     /**
      * The synonyms created in the project's sources, each once: the same values [findSynonym] returns for their owner
      * and name, whatever the metadata. Runtime-unmodifiable.
      */
-    val sourceSynonyms: List<ProjectExternalSynonym>
+    public val sourceSynonyms: List<ProjectExternalSynonym>
         get() = immutableList(objects(ProjectExternalMetadata.none()).writtenSynonyms)
 
     /**
@@ -324,7 +324,7 @@ class ProjectSnapshot private constructor(
      * (even without candidates or owner); `NOT_FOUND_IN_PROJECT` is not proof about Oracle. No scope rules, field
      * paths or `%TYPE` interpretation are applied.
      */
-    fun resolvePackageValue(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectValueResolution {
+    public fun resolvePackageValue(name: ProjectQualifiedName, packageOwner: ProjectQualifiedName?): ProjectValueResolution {
         if (preparationState == ProjectPreparationState.NOT_PREPARED) {
             return ProjectValueResolution.notPrepared(name, packageOwner)
         }
@@ -345,7 +345,7 @@ class ProjectSnapshot private constructor(
      * body without a specification is not thereby private or public. An empty inventory is not
      * proof that the callable is absent from Oracle.
      */
-    fun findPackageSubprograms(
+    public fun findPackageSubprograms(
         packageOwner: ProjectQualifiedName,
         name: ProjectIdentifier
     ): ProjectInventory<ProjectPackageSubprogramView> {
@@ -366,7 +366,7 @@ class ProjectSnapshot private constructor(
      * through a private then a public synonym when the compilation schema has no object of that name, and reports the
      * synonyms followed ([ProjectCallCandidates.synonyms]).
      */
-    fun findCallCandidates(target: ProjectCallTarget): ProjectCallCandidates {
+    public fun findCallCandidates(target: ProjectCallTarget): ProjectCallCandidates {
         val reading = synonymReading(target.name)
         if (reading != null && reading.target == null) return ProjectCallCandidates.outsideProject(target, reading)
         val result = ProjectCallCandidateFinder(callContext()).find(target.toInternal(reading?.name))
@@ -380,7 +380,7 @@ class ProjectSnapshot private constructor(
      * considered, and nothing is chosen by position: one APPLICABLE candidate of the requested kind under a certain
      * target is [ProjectCallResolution.Status.RESOLVED], several are AMBIGUOUS.
      */
-    fun resolveCall(target: ProjectCallTarget, kind: ProjectCallKind, arguments: ProjectCallArguments): ProjectCallResolution {
+    public fun resolveCall(target: ProjectCallTarget, kind: ProjectCallKind, arguments: ProjectCallArguments): ProjectCallResolution {
         val internalKind = when (kind) {
             ProjectCallKind.PROCEDURE -> InternalCallKind.PROCEDURE
             ProjectCallKind.FUNCTION -> InternalCallKind.FUNCTION
@@ -427,7 +427,7 @@ class ProjectSnapshot private constructor(
      * @throws IllegalArgumentException if a candidate was issued by another snapshot, if the list size differs from the
      * number of written actuals, or if it contains null
      */
-    fun narrowCall(
+    public fun narrowCall(
         structural: ProjectCallResolution,
         argumentTypes: List<ProjectArgumentType>,
         metadata: ProjectExternalMetadata,
@@ -450,7 +450,7 @@ class ProjectSnapshot private constructor(
      * @throws IllegalArgumentException if the ID was issued by another snapshot, names no
      *   occurrence, or does not identify a package procedure/function with role BODY
      */
-    fun correlateSpecification(bodyId: ProjectDeclarationId): ProjectSpecificationCorrelation {
+    public fun correlateSpecification(bodyId: ProjectDeclarationId): ProjectSpecificationCorrelation {
         require(bodyId.isIssuedBy(scope)) { "Declaration ID was not issued by this snapshot" }
         val occurrence = ProjectSnapshotDeclarations.occurrencesFor(preparationResult.index, bodyId.fileId)
             .getOrNull(bodyId.ordinal)

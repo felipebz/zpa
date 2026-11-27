@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class IfWithExitCheck : AbstractBaseCheck() {
+public class IfWithExitCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(SyntaxViews.IF_STATEMENT, ::visitIfStatement)

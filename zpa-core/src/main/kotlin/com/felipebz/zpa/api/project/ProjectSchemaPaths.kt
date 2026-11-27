@@ -16,22 +16,22 @@ import java.util.*
  * matches any number of directories, `*` any characters but `/`, and `?` one of them.
  */
 @ZpaExperimentalApi
-class ProjectSchemaPaths private constructor(
+public class ProjectSchemaPaths private constructor(
     /** The directory patterns are relative to; null when file identities are already relative paths. */
-    val baseDirectory: Path?,
+    public val baseDirectory: Path?,
     entries: List<Entry>
 ) {
     /** One pattern and the schema of the files it matches. */
-    class Entry(val pattern: String, val schema: ProjectIdentifier) {
+    public class Entry(public val pattern: String, public val schema: ProjectIdentifier) {
         internal val regex = glob(pattern)
 
-        override fun toString() = "$pattern=$schema"
+        override fun toString(): String = "$pattern=$schema"
     }
 
-    val entries: List<Entry> = immutableList(entries)
+    public val entries: List<Entry> = immutableList(entries)
 
     /** The schema of the first pattern matching the file [fileId] (a path or a `file:` URI); empty when none matches. */
-    fun schemaOf(fileId: String): Optional<ProjectIdentifier> {
+    public fun schemaOf(fileId: String): Optional<ProjectIdentifier> {
         if (entries.isEmpty()) return Optional.empty()
         val relative = relativePath(fileId)
         return Optional.ofNullable(entries.firstOrNull { it.regex.matches(relative) }?.schema)
@@ -47,16 +47,16 @@ class ProjectSchemaPaths private constructor(
         return relative.replace('\\', '/')
     }
 
-    override fun toString() = entries.joinToString(",")
+    override fun toString(): String = entries.joinToString(",")
 
-    companion object {
+    public companion object {
         private val NONE = ProjectSchemaPaths(null, emptyList())
 
         @JvmStatic
-        fun none(): ProjectSchemaPaths = NONE
+        public fun none(): ProjectSchemaPaths = NONE
 
         @JvmStatic
-        fun of(baseDirectory: Path?, entries: List<Entry>): ProjectSchemaPaths =
+        public fun of(baseDirectory: Path?, entries: List<Entry>): ProjectSchemaPaths =
             ProjectSchemaPaths(baseDirectory?.toAbsolutePath()?.normalize(), entries)
 
         /**
@@ -64,7 +64,7 @@ class ProjectSchemaPaths private constructor(
          * case). Blank text gives [none].
          */
         @JvmStatic
-        fun parse(baseDirectory: Path?, text: String): ProjectSchemaPaths {
+        public fun parse(baseDirectory: Path?, text: String): ProjectSchemaPaths {
             if (text.isBlank()) return NONE
             val entries = text.split(',').filter { it.isNotBlank() }.map { item ->
                 val separator = item.lastIndexOf('=')

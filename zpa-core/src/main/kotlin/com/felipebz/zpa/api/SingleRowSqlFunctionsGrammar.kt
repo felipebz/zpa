@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.PlSqlPunctuator.*
 import com.felipebz.zpa.api.PlSqlTokenType.STRING_LITERAL
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
+public enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
 
     // internals
     JSON_PASSING_CLAUSE,
@@ -149,7 +149,7 @@ enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
     VECTOR_SERIALIZE_EXPRESSION,
     SINGLE_ROW_SQL_FUNCTION;
 
-    companion object {
+    public companion object {
         internal val ALTERNATIVES: List<FunctionAlternative> = listOf(
             FunctionAlternative(LAG_LEAD_ANALYTIC_EXPRESSION, LAG, LEAD),
             FunctionAlternative(FIRST_LAST_VALUE_ANALYTIC_EXPRESSION, FIRST_VALUE, LAST_VALUE),
@@ -210,10 +210,10 @@ enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
             FunctionAlternative(VECTOR_SERIALIZE_EXPRESSION, VECTOR_SERIALIZE),
         )
 
-        val admissionTokens: Array<TokenType> =
+        public val admissionTokens: Array<TokenType> =
             ALTERNATIVES.flatMap { it.admissionTokens }.distinct().toTypedArray()
 
-        fun buildOn(b: PlSqlGrammarBuilder) {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             createAnalyticFunctions(b)
             createCharacterFunctions(b)
             createConversionFunctions(b)

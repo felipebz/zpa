@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("1h")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class FunctionWithOutParameterCheck : AbstractBaseCheck() {
+public class FunctionWithOutParameterCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.PARAMETER_DECLARATION)

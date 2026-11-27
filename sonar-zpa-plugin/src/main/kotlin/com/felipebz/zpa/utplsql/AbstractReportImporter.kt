@@ -12,7 +12,7 @@ import org.sonar.api.notifications.AnalysisWarnings
 import org.sonar.api.utils.WildcardPattern
 import java.io.File
 
-abstract class AbstractReportImporter(private val analysisWarnings: AnalysisWarnings) {
+internal abstract class AbstractReportImporter(private val analysisWarnings: AnalysisWarnings) {
 
     private val logger: Logger = Loggers.getLogger(AbstractReportImporter::class.java)
 
@@ -30,7 +30,7 @@ abstract class AbstractReportImporter(private val analysisWarnings: AnalysisWarn
         }
     }
 
-    protected fun files(context: SensorContext) =
+    protected fun files(context: SensorContext): List<File> =
         context.config().getStringArray(reportKey).flatMap {
             getReports(context, it)
         }

@@ -7,7 +7,7 @@ package com.felipebz.zpa.rules
 
 import org.sonar.api.server.rule.RulesDefinition
 
-class SonarQubeRepositoryAdapter(private val repository: RulesDefinition.NewRepository) : ZpaRepository {
+internal class SonarQubeRepositoryAdapter(private val repository: RulesDefinition.NewRepository) : ZpaRepository {
     override val key: String = repository.key()
 
     override fun createRule(ruleKey: String): ZpaRule =

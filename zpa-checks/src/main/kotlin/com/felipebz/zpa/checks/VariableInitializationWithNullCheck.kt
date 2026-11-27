@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class VariableInitializationWithNullCheck : AbstractBaseCheck() {
+public class VariableInitializationWithNullCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.DEFAULT_VALUE_ASSIGNMENT)

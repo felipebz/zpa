@@ -13,16 +13,16 @@ import java.util.*
  * position is exclusive. The file ID is opaque; no filesystem meaning is implied.
  */
 @ZpaExperimentalApi
-class ProjectSourceRange private constructor(
-    val fileId: String,
+public class ProjectSourceRange private constructor(
+    public val fileId: String,
     /** One-based. */
-    val startLine: Int,
+    public val startLine: Int,
     /** Zero-based. */
-    val startColumn: Int,
+    public val startColumn: Int,
     /** One-based. */
-    val endLine: Int,
+    public val endLine: Int,
     /** Zero-based, exclusive. */
-    val endColumn: Int
+    public val endColumn: Int
 ) {
     override fun equals(other: Any?): Boolean =
         other is ProjectSourceRange && startLine == other.startLine && startColumn == other.startColumn &&

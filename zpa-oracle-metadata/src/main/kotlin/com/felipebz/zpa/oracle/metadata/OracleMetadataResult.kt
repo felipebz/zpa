@@ -18,56 +18,56 @@ import java.util.*
  * stored code) is the caller's decision.
  */
 @ZpaExperimentalApi
-class OracleMetadataResult internal constructor(
+public class OracleMetadataResult internal constructor(
     /** The metadata for [com.felipebz.zpa.api.project.ProjectSnapshot.describeExternalType] and `narrowCall`. */
-    val metadata: ProjectExternalMetadata,
+    public val metadata: ProjectExternalMetadata,
     /** `SESSION_USER` of the acquiring session. */
-    val sessionUser: String,
+    public val sessionUser: String,
     /** `CURRENT_SCHEMA` of the acquiring session. */
-    val sessionCurrentSchema: String,
+    public val sessionCurrentSchema: String,
     /** `DB_UNIQUE_NAME`. */
-    val database: String,
+    public val database: String,
     /** `CON_NAME` (the PDB name, or `CDB$ROOT`); empty for databases before 12c, which have no containers. */
-    val container: String,
+    public val container: String,
     /** Local time at which the acquisition transaction started. */
-    val acquiredAt: Instant,
+    public val acquiredAt: Instant,
     completeSchemas: Collection<String>,
     notVisible: Collection<OracleRelationName>,
     /** Relations added to [metadata]. */
-    val relationCount: Int,
+    public val relationCount: Int,
     /** Columns added to [metadata]. */
-    val columnCount: Int,
+    public val columnCount: Int,
     /** Distinct object names (`ALL_OBJECTS` rows of the requested schemas) added to [metadata]. */
-    val objectCount: Int,
+    public val objectCount: Int,
     /** Synonyms (of the requested schemas and public ones) added to [metadata]. */
-    val synonymCount: Int,
+    public val synonymCount: Int,
     /** `DBMS_DB_VERSION.VERSION` and `RELEASE`, as the database's package declares them; null when they could not be read. */
-    val databaseVersion: DatabaseVersion? = null,
+    public val databaseVersion: DatabaseVersion? = null,
     /** Why [databaseVersion] could not be read (the driver's message, not sanitized); null when it was read. */
-    val databaseVersionFailure: String? = null,
+    public val databaseVersionFailure: String? = null,
     /** Object types added to [metadata]: those of the requested schemas, those their synonyms and the public synonyms reach, and their supertypes. */
-    val objectTypeCount: Int = 0,
+    public val objectTypeCount: Int = 0,
     /** Attributes the [objectTypeCount] types declare themselves. */
-    val typeAttributeCount: Int = 0,
+    public val typeAttributeCount: Int = 0,
     /** Methods the [objectTypeCount] types declare themselves, each overload apart. */
-    val typeMethodCount: Int = 0,
+    public val typeMethodCount: Int = 0,
     /** How long reading the object types took, every query of them included. */
-    val objectTypeReading: Duration = Duration.ZERO,
+    public val objectTypeReading: Duration = Duration.ZERO,
     /** Subprogram overloads added to [metadata], read with the same scope as the object types. */
-    val subprogramCount: Int = 0,
+    public val subprogramCount: Int = 0,
     /** `ALL_ARGUMENTS` rows read for them: parameters and results. */
-    val argumentRowCount: Int = 0,
+    public val argumentRowCount: Int = 0,
     /** How long reading `ALL_ARGUMENTS` took, every query of it included. */
-    val subprogramReading: Duration = Duration.ZERO
+    public val subprogramReading: Duration = Duration.ZERO
 ) {
     /** Requested schemas declared complete (so absent relations are reported as absent). Runtime-unmodifiable. */
-    val completeSchemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(completeSchemas))
+    public val completeSchemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(completeSchemas))
 
     /**
      * Explicitly requested relations the session could not see. Not visible is not absent: they are simply not part
      * of [metadata], whose lookups then report them as not covered. Runtime-unmodifiable.
      */
-    val notVisible: Set<OracleRelationName> = Collections.unmodifiableSet(LinkedHashSet(notVisible))
+    public val notVisible: Set<OracleRelationName> = Collections.unmodifiableSet(LinkedHashSet(notVisible))
 
     override fun toString(): String =
         "OracleMetadataResult($relationCount relations, $columnCount columns, $objectCount objects, $synonymCount synonyms, " +

@@ -13,10 +13,10 @@ import com.felipebz.flr.impl.channel.CommentRegexpChannel
 private const val inlineComment = "--[^\\n\\r]*+"
 private const val multiLineComment = "/\\*[\\s\\S]*?\\*/"
 
-class CommentChannel private constructor(private val commentRegexpChannel: CommentRegexpChannel)
+public class CommentChannel private constructor(private val commentRegexpChannel: CommentRegexpChannel)
     : Channel<LexerOutput> by commentRegexpChannel {
 
-    constructor(): this(CommentRegexpChannel("(?:$inlineComment|$multiLineComment)"))
+    public constructor(): this(CommentRegexpChannel("(?:$inlineComment|$multiLineComment)"))
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {
         val nextChar = code.peek().toChar()

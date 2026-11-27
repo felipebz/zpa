@@ -20,7 +20,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class SelectAllColumnsCheck : AbstractBaseCheck() {
+public class SelectAllColumnsCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.SELECT_COLUMN)

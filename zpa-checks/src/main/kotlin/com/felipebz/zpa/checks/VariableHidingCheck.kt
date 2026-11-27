@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.semantics.HidingEvidence
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class VariableHidingCheck : AbstractBaseCheck() {
+public class VariableHidingCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.VARIABLE_DECLARATION, PlSqlGrammar.EXCEPTION_DECLARATION)

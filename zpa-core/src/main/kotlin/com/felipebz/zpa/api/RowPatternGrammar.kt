@@ -22,7 +22,7 @@ internal enum class RowPatternExpressionMode {
 internal val ROW_PATTERN_EXPRESSION_CONTEXT: ContextKey<RowPatternExpressionMode> = ContextKey()
 
 /** Grammar rules for Oracle row pattern matching. */
-enum class RowPatternGrammar : GrammarRuleKey {
+public enum class RowPatternGrammar : GrammarRuleKey {
     ROW_PATTERN_CLAUSE,
     ROW_PATTERN_PARTITION_BY_CLAUSE,
     ROW_PATTERN_ORDER_BY_CLAUSE,
@@ -57,8 +57,8 @@ enum class RowPatternGrammar : GrammarRuleKey {
     ROW_PATTERN_DEFINITION,
     ROW_PATTERN_DEFINE_EXPRESSION;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             b.rule(ROW_PATTERN_CLAUSE).define(
                 MATCH_RECOGNIZE,
                 LPARENTHESIS,

@@ -19,7 +19,7 @@ import com.felipebz.zpa.api.semantics.*
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ColumnIntoSmallerVariableCheck : AbstractBaseCheck() {
+public class ColumnIntoSmallerVariableCheck : AbstractBaseCheck() {
 
     private enum class Unit(val key: String) { CHARACTERS("charactersMessage"), BYTES("bytesMessage"), DIGITS("digitsMessage") }
 

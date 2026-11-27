@@ -14,20 +14,20 @@ import java.util.*
  * [targetOwner].[targetName], at [dbLink] when the target is in another database. Names are exact dictionary names.
  */
 @ZpaExperimentalApi
-class ProjectExternalSynonym private constructor(
-    val owner: ProjectIdentifier,
-    val name: ProjectIdentifier,
+public class ProjectExternalSynonym private constructor(
+    public val owner: ProjectIdentifier,
+    public val name: ProjectIdentifier,
     targetOwner: ProjectIdentifier?,
-    val targetName: ProjectIdentifier,
+    public val targetName: ProjectIdentifier,
     dbLink: String?
 ) {
     /** `TABLE_OWNER`; the dictionary may leave it empty for a synonym over a database link. */
-    val targetOwner: Optional<ProjectIdentifier> = Optional.ofNullable(targetOwner)
+    public val targetOwner: Optional<ProjectIdentifier> = Optional.ofNullable(targetOwner)
 
     /** `DB_LINK`, as the dictionary writes it. */
-    val dbLink: Optional<String> = Optional.ofNullable(dbLink)
+    public val dbLink: Optional<String> = Optional.ofNullable(dbLink)
 
-    val isPublic: Boolean get() = owner == PUBLIC
+    public val isPublic: Boolean get() = owner == PUBLIC
 
     override fun equals(other: Any?): Boolean =
         other is ProjectExternalSynonym && owner == other.owner && name == other.name && targetOwner == other.targetOwner &&
@@ -38,7 +38,7 @@ class ProjectExternalSynonym private constructor(
     override fun toString(): String =
         "$owner.$name -> ${targetOwner.map { "$it." }.orElse("")}$targetName${dbLink.map { "@$it" }.orElse("")}"
 
-    companion object {
+    public companion object {
         internal val PUBLIC: ProjectIdentifier = dictionaryIdentifier("PUBLIC", "schema")
 
         /**
@@ -50,7 +50,7 @@ class ProjectExternalSynonym private constructor(
          * @throws IllegalArgumentException for an invalid name, or a missing target owner of a local target
          */
         @JvmStatic
-        fun of(owner: String, name: String, targetOwner: String?, targetName: String, dbLink: String?): ProjectExternalSynonym {
+        public fun of(owner: String, name: String, targetOwner: String?, targetName: String, dbLink: String?): ProjectExternalSynonym {
             require(targetOwner != null || dbLink != null) { "A local synonym target needs its owner: $owner.$name" }
             require(dbLink == null || dbLink.isNotBlank()) { "The database link must not be blank" }
             return ProjectExternalSynonym(

@@ -20,18 +20,18 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
  * `BYTE` nor `CHAR` is written: the session's `NLS_LENGTH_SEMANTICS` decides it.
  */
 @ZpaExperimentalApi
-class WrittenTypeConstraints internal constructor(
-    val length: WrittenTypeConstraint?,
-    val lengthSemantics: LengthSemantics?,
-    val precision: WrittenTypeConstraint?,
-    val scale: WrittenTypeConstraint?
+public class WrittenTypeConstraints internal constructor(
+    public val length: WrittenTypeConstraint?,
+    public val lengthSemantics: LengthSemantics?,
+    public val precision: WrittenTypeConstraint?,
+    public val scale: WrittenTypeConstraint?
 ) {
-    override fun equals(other: Any?) = other is WrittenTypeConstraints && length == other.length &&
+    override fun equals(other: Any?): Boolean = other is WrittenTypeConstraints && length == other.length &&
         lengthSemantics == other.lengthSemantics && precision == other.precision && scale == other.scale
 
-    override fun hashCode() = listOf(length, lengthSemantics, precision, scale).hashCode()
+    override fun hashCode(): Int = listOf(length, lengthSemantics, precision, scale).hashCode()
 
-    override fun toString() = listOfNotNull(
+    override fun toString(): String = listOfNotNull(
         length?.let { "length=$it" + (lengthSemantics?.let { semantics -> " $semantics" } ?: "") },
         precision?.let { "precision=$it" },
         scale?.let { "scale=$it" }
@@ -44,23 +44,23 @@ class WrittenTypeConstraints internal constructor(
 
 /** One written constraint. */
 @ZpaExperimentalApi
-sealed interface WrittenTypeConstraint {
+public sealed interface WrittenTypeConstraint {
     /** An integer, written as a literal or as a constant expression the analysis evaluated. */
-    class Value(val value: Int) : WrittenTypeConstraint {
-        override fun equals(other: Any?) = other is Value && value == other.value
+    public class Value(public val value: Int) : WrittenTypeConstraint {
+        override fun equals(other: Any?): Boolean = other is Value && value == other.value
 
-        override fun hashCode() = value
+        override fun hashCode(): Int = value
 
-        override fun toString() = value.toString()
+        override fun toString(): String = value.toString()
     }
 
     /** The `*` of `NUMBER(*, 2)`: the maximum precision. */
-    data object Maximum : WrittenTypeConstraint
+    public data object Maximum : WrittenTypeConstraint
 
     /** Written as an expression whose value the analysis does not decide. Present, never guessed. */
-    data object Unknown : WrittenTypeConstraint
+    public data object Unknown : WrittenTypeConstraint
 }
 
 /** Whether a length counts bytes or characters. */
 @ZpaExperimentalApi
-enum class LengthSemantics { BYTE, CHAR }
+public enum class LengthSemantics { BYTE, CHAR }

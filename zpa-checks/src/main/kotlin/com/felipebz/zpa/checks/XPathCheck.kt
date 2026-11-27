@@ -13,13 +13,13 @@ import com.felipebz.zpa.squid.AnalysisException
 @Rule(priority = Priority.MAJOR)
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @RuleTemplate
-class XPathCheck : AbstractBaseCheck() {
+public class XPathCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "xpathQuery")
-    var xpathQuery = DEFAULT_XPATH_QUERY
+    public var xpathQuery: String = DEFAULT_XPATH_QUERY
 
     @RuleProperty(key = "message", defaultValue = "" + DEFAULT_MESSAGE)
-    var message = DEFAULT_MESSAGE
+    public var message: String = DEFAULT_MESSAGE
 
     private var query: AstNodeXPathQuery<Any>? = null
 
@@ -50,7 +50,7 @@ class XPathCheck : AbstractBaseCheck() {
         }
     }
 
-    companion object {
+    public companion object {
         private const val DEFAULT_XPATH_QUERY = ""
         private const val DEFAULT_MESSAGE = "The XPath expression matches this piece of code"
     }

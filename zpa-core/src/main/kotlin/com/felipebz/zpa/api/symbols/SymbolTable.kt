@@ -19,11 +19,11 @@ import com.felipebz.flr.api.AstNode
     "PlSqlVisitorContext instead: nameBinding, usageEvidence, hidingEvidence, exceptionBinding, " +
     "regionUncertainty, valueCategory and declaredType."
 )
-interface SymbolTable {
+public interface SymbolTable {
 
-    val symbols: List<Symbol>
+    public val symbols: List<Symbol>
 
-    val scopes: Set<Scope>
+    public val scopes: Set<Scope>
 
-    fun getScopeFor(symbol: AstNode): Scope?
+    public fun getScopeFor(symbol: AstNode): Scope?
 }

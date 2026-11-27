@@ -7,9 +7,9 @@ package com.felipebz.zpa.api.annotations
 
 @Retention
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
-annotation class RuleInfo(val scope: Scope = Scope.MAIN) {
+public annotation class RuleInfo(val scope: Scope = Scope.MAIN) {
 
-    enum class Scope {
+    public enum class Scope {
         ALL, MAIN, TEST
     }
 

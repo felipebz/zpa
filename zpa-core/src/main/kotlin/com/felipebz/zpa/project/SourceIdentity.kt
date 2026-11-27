@@ -7,19 +7,19 @@ package com.felipebz.zpa.project
 
 /** Stable source identity retained by project-level semantic data. */
 @JvmInline
-value class FileId(val value: String) {
+public value class FileId(public val value: String) {
     init {
         require(value.isNotBlank()) { "A file identity cannot be blank" }
     }
 
-    override fun toString() = value
+    override fun toString(): String = value
 }
 
 /**
  * A token-compatible source range. Lines are one-based, columns are zero-based, and the
  * end position is exclusive, matching FLR token positions.
  */
-data class SourceRange(
+public data class SourceRange(
     val fileId: FileId,
     val startLine: Int,
     val startColumn: Int,

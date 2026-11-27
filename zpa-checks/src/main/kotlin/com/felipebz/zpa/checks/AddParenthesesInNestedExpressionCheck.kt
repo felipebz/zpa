@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class AddParenthesesInNestedExpressionCheck : AbstractBaseCheck() {
+public class AddParenthesesInNestedExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.OR_EXPRESSION)

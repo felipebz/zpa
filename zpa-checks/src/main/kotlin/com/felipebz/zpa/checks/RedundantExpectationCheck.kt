@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.matchers.MethodMatcher
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class RedundantExpectationCheck : AbstractBaseCheck() {
+public class RedundantExpectationCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.METHOD_CALL)
@@ -38,7 +38,7 @@ class RedundantExpectationCheck : AbstractBaseCheck() {
         }
     }
 
-    companion object {
+    public companion object {
         private val expectMatcher = MethodMatcher.create()
             .packageName("UT")
             .name("EXPECT")

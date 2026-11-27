@@ -14,7 +14,7 @@ import java.util.*
 @Rule(priority = Priority.MINOR, tags = [Tags.UTPLSQL], category = RuleCategory.READABILITY)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ConstantRemediation("2min")
-class UtPlSqlTestShouldHaveDescriptionCheck : AbstractBaseCheck() {
+public class UtPlSqlTestShouldHaveDescriptionCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         val contextModel = UtPlSqlContextCollector.collect(node)

@@ -12,7 +12,7 @@ import org.sonar.check.Priority as SonarPriority
 import org.sonar.check.Rule as SonarRule
 import org.sonar.check.RuleProperty as SonarRuleProperty
 
-class SonarQubeRuleMetadataLoader : RuleMetadataLoader() {
+internal class SonarQubeRuleMetadataLoader : RuleMetadataLoader() {
 
     override fun getRuleAnnotation(annotatedClassOrObject: Any): RuleData? {
         val ruleAnnotation = super.getRuleAnnotation(annotatedClassOrObject)

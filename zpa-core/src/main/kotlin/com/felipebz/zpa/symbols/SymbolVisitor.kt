@@ -27,7 +27,7 @@ import com.felipebz.zpa.typeIs
     "Part of the legacy symbol model. It will be removed in the next major version. There is no replacement: it " +
     "was never meant as API."
 )
-class SymbolVisitor(private val typeSolver: DefaultTypeSolver, private val isGlobalContext: Boolean = false) : PlSqlCheck() {
+public class SymbolVisitor(private val typeSolver: DefaultTypeSolver, private val isGlobalContext: Boolean = false) : PlSqlCheck() {
 
     private val scopeHolders = arrayOf<AstNodeType>(
         PlSqlGrammar.CREATE_PROCEDURE,
@@ -49,11 +49,11 @@ class SymbolVisitor(private val typeSolver: DefaultTypeSolver, private val isGlo
         PlSqlGrammar.FORALL_STATEMENT,
         DmlGrammar.SELECT_EXPRESSION)
 
-    val symbolTable = SymbolTableImpl()
+    public val symbolTable: SymbolTableImpl = SymbolTableImpl()
     private lateinit var fileScope: Scope
     private var currentScope: Scope? = null
 
-    val symbols: List<Symbol> = symbolTable.symbols
+    public val symbols: List<Symbol> = symbolTable.symbols
 
     override fun init() {
         subscribeTo(*scopeHolders)

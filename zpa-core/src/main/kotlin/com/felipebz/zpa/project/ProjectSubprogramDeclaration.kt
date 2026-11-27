@@ -5,13 +5,13 @@
 
 package com.felipebz.zpa.project
 
-enum class ParameterMode {
+public enum class ParameterMode {
     IN,
     OUT,
     IN_OUT
 }
 
-data class ProjectParameter(
+public data class ProjectParameter(
     val name: OracleIdentifier,
     val ordinal: Int,
     val mode: ParameterMode,
@@ -25,9 +25,9 @@ data class ProjectParameter(
     }
 }
 
-class ParameterOverloadIdentity(
-    val name: OracleIdentifier,
-    val typeKey: String
+public class ParameterOverloadIdentity(
+    public val name: OracleIdentifier,
+    public val typeKey: String
 ) {
     override fun equals(other: Any?): Boolean = other is ParameterOverloadIdentity &&
         name == other.name && typeKey == other.typeKey
@@ -37,10 +37,10 @@ class ParameterOverloadIdentity(
     override fun toString(): String = "$name:$typeKey"
 }
 
-class ParameterHeaderIdentity(
-    val name: OracleIdentifier,
-    val mode: ParameterMode,
-    val typeKey: String
+public class ParameterHeaderIdentity(
+    public val name: OracleIdentifier,
+    public val mode: ParameterMode,
+    public val typeKey: String
 ) {
     override fun equals(other: Any?): Boolean = other is ParameterHeaderIdentity &&
         name == other.name && mode == other.mode && typeKey == other.typeKey
@@ -51,12 +51,12 @@ class ParameterHeaderIdentity(
 }
 
 /** Identity of a callable overload candidate. Oracle does not overload by mode or return type. */
-class SubprogramOverloadIdentity(
-    val kind: ProjectDeclarationKind,
-    val name: QualifiedName,
+public class SubprogramOverloadIdentity(
+    public val kind: ProjectDeclarationKind,
+    public val name: QualifiedName,
     parameters: List<ParameterOverloadIdentity>
 ) {
-    val parameters: List<ParameterOverloadIdentity> = immutableList(parameters)
+    public val parameters: List<ParameterOverloadIdentity> = immutableList(parameters)
 
     override fun equals(other: Any?): Boolean = other is SubprogramOverloadIdentity &&
         kind == other.kind && name == other.name && parameters == other.parameters
@@ -67,12 +67,12 @@ class SubprogramOverloadIdentity(
 }
 
 /** Identity used to correlate a specification declaration with its implementation header. */
-class SubprogramHeaderIdentity(
-    val overload: SubprogramOverloadIdentity,
+public class SubprogramHeaderIdentity(
+    public val overload: SubprogramOverloadIdentity,
     parameters: List<ParameterHeaderIdentity>,
-    val returnTypeKey: String?
+    public val returnTypeKey: String?
 ) {
-    val parameters: List<ParameterHeaderIdentity> = immutableList(parameters)
+    public val parameters: List<ParameterHeaderIdentity> = immutableList(parameters)
 
     override fun equals(other: Any?): Boolean = other is SubprogramHeaderIdentity &&
         overload == other.overload && parameters == other.parameters && returnTypeKey == other.returnTypeKey
@@ -82,27 +82,27 @@ class SubprogramHeaderIdentity(
     override fun toString(): String = "$overload[${parameters.joinToString(",")},return=$returnTypeKey]"
 }
 
-sealed interface PackageSubprogramDeclaration : ProjectDeclaration {
-    val owner: QualifiedName
-    val name: OracleIdentifier
-    val parameters: List<ProjectParameter>
+public sealed interface PackageSubprogramDeclaration : ProjectDeclaration {
+    public val owner: QualifiedName
+    public val name: OracleIdentifier
+    public val parameters: List<ProjectParameter>
 
     /** Stable overload identity; excludes mode, NOCOPY, defaults, and function return type. */
-    fun overloadIdentity(): SubprogramOverloadIdentity = SubprogramOverloadIdentity(
+    public fun overloadIdentity(): SubprogramOverloadIdentity = SubprogramOverloadIdentity(
         kind,
         owner.append(name),
         parameters.map { ParameterOverloadIdentity(it.name, it.typeRef.structuralKey()) }
     )
 
     /** Header-correlation identity; excludes NOCOPY and defaults but includes parameter mode. */
-    fun headerIdentity(): SubprogramHeaderIdentity = SubprogramHeaderIdentity(
+    public fun headerIdentity(): SubprogramHeaderIdentity = SubprogramHeaderIdentity(
         overloadIdentity(),
         parameters.map { ParameterHeaderIdentity(it.name, it.mode, it.typeRef.headerIdentityKey()) },
         (this as? PackageFunctionDeclaration)?.returnType?.headerIdentityKey()
     )
 }
 
-class PackageProcedureDeclaration(
+public class PackageProcedureDeclaration(
     override val owner: QualifiedName,
     override val name: OracleIdentifier,
     parameters: List<ProjectParameter>,
@@ -111,7 +111,7 @@ class PackageProcedureDeclaration(
     override val role: DeclarationRole = DeclarationRole.SPECIFICATION
 ) : PackageSubprogramDeclaration {
     override val parameters: List<ProjectParameter> = immutableList(parameters)
-    override val kind = ProjectDeclarationKind.PACKAGE_PROCEDURE
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.PACKAGE_PROCEDURE
     init {
         require(role == DeclarationRole.SPECIFICATION || role == DeclarationRole.BODY)
     }
@@ -125,18 +125,18 @@ class PackageProcedureDeclaration(
     override fun toString(): String = "PackageProcedureDeclaration($owner.$name, $parameters, $fileId, $sourceRange)"
 }
 
-class PackageFunctionDeclaration(
+public class PackageFunctionDeclaration(
     override val owner: QualifiedName,
     override val name: OracleIdentifier,
     parameters: List<ProjectParameter>,
-    val returnType: TypeRef,
+    public val returnType: TypeRef,
     override val fileId: FileId,
     override val sourceRange: SourceRange,
     override val role: DeclarationRole = DeclarationRole.SPECIFICATION,
-    val deterministic: Boolean = false
+    public val deterministic: Boolean = false
 ) : PackageSubprogramDeclaration {
     override val parameters: List<ProjectParameter> = immutableList(parameters)
-    override val kind = ProjectDeclarationKind.PACKAGE_FUNCTION
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.PACKAGE_FUNCTION
     init {
         require(role == DeclarationRole.SPECIFICATION || role == DeclarationRole.BODY)
     }
@@ -155,15 +155,15 @@ class PackageFunctionDeclaration(
  * A standalone `CREATE PROCEDURE`. The name is kept exactly as written (one or two segments); a
  * leading segment is never interpreted as a package owner or inferred schema.
  */
-class StandaloneProcedureDeclaration(
-    val name: QualifiedName,
+public class StandaloneProcedureDeclaration(
+    public val name: QualifiedName,
     parameters: List<ProjectParameter>,
     override val fileId: FileId,
     override val sourceRange: SourceRange
 ) : ProjectDeclaration {
-    val parameters: List<ProjectParameter> = immutableList(parameters)
-    override val kind = ProjectDeclarationKind.STANDALONE_PROCEDURE
-    override val role = DeclarationRole.STANDALONE
+    public val parameters: List<ProjectParameter> = immutableList(parameters)
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.STANDALONE_PROCEDURE
+    override val role: DeclarationRole = DeclarationRole.STANDALONE
 
     override fun equals(other: Any?): Boolean = other is StandaloneProcedureDeclaration &&
         name == other.name && parameters == other.parameters &&
@@ -175,17 +175,17 @@ class StandaloneProcedureDeclaration(
 }
 
 /** A standalone `CREATE FUNCTION`; same naming rules as [StandaloneProcedureDeclaration]. */
-class StandaloneFunctionDeclaration(
-    val name: QualifiedName,
+public class StandaloneFunctionDeclaration(
+    public val name: QualifiedName,
     parameters: List<ProjectParameter>,
-    val returnType: TypeRef,
+    public val returnType: TypeRef,
     override val fileId: FileId,
     override val sourceRange: SourceRange,
-    val deterministic: Boolean = false
+    public val deterministic: Boolean = false
 ) : ProjectDeclaration {
-    val parameters: List<ProjectParameter> = immutableList(parameters)
-    override val kind = ProjectDeclarationKind.STANDALONE_FUNCTION
-    override val role = DeclarationRole.STANDALONE
+    public val parameters: List<ProjectParameter> = immutableList(parameters)
+    override val kind: ProjectDeclarationKind = ProjectDeclarationKind.STANDALONE_FUNCTION
+    override val role: DeclarationRole = DeclarationRole.STANDALONE
 
     override fun equals(other: Any?): Boolean = other is StandaloneFunctionDeclaration &&
         name == other.name && parameters == other.parameters && returnType == other.returnType &&

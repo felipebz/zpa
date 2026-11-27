@@ -20,7 +20,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class VariableInCountCheck : AbstractBaseCheck() {
+public class VariableInCountCheck : AbstractBaseCheck() {
 
     private val count = MethodMatcher.create().name("count").addParameter()
 

@@ -25,7 +25,7 @@ import com.felipebz.zpa.grammar.JsonArrayStepAdmissionExpression
 import com.felipebz.zpa.squid.PlSqlConfiguration
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class PlSqlGrammar : GrammarRuleKey {
+public enum class PlSqlGrammar : GrammarRuleKey {
 
     // Data types
     DATATYPE,
@@ -288,8 +288,8 @@ enum class PlSqlGrammar : GrammarRuleKey {
     RECOVERY,
     FILE_INPUT;
 
-    companion object {
-        fun create(conf: PlSqlConfiguration): PlSqlGrammarBuilder {
+    public companion object {
+        public fun create(conf: PlSqlConfiguration): PlSqlGrammarBuilder {
             val b = PlSqlGrammarBuilder(LexerfulGrammarBuilder.create())
 
             val keywords = PlSqlKeyword.nonReservedKeywords

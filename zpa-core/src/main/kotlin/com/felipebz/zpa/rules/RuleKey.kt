@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.rules
 
-class RuleKey(override val repository: String, private val key: String) : ZpaRuleKey {
+public class RuleKey(override val repository: String, private val key: String) : ZpaRuleKey {
 
     override val rule: String
         get() = key

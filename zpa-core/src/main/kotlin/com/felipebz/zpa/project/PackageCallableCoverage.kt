@@ -8,7 +8,7 @@ package com.felipebz.zpa.project
 import java.util.*
 
 /** Why the callable members of a package specification cannot be bounded by name. */
-enum class CallableCoverageGap {
+public enum class CallableCoverageGap {
     /** Conditional-compilation text (`$IF`, `$ELSE`, `$END`, ...) the lexer reported as trivia inside the declaration region. */
     CONDITIONAL_COMPILATION,
 
@@ -36,17 +36,17 @@ enum class CallableCoverageGap {
  * no fact, and the reasons why the callable set may be incomplete beyond those names. Both sets are sorted,
  * runtime-unmodifiable copies, so the marker is immutable and compares deterministically.
  */
-class PackageCallableCoverage(omittedNames: Collection<String>, gaps: Collection<CallableCoverageGap>) {
-    val omittedNames: Set<String> = Collections.unmodifiableSet(TreeSet(omittedNames))
+public class PackageCallableCoverage(omittedNames: Collection<String>, gaps: Collection<CallableCoverageGap>) {
+    public val omittedNames: Set<String> = Collections.unmodifiableSet(TreeSet(omittedNames))
 
-    val gaps: Set<CallableCoverageGap> =
+    public val gaps: Set<CallableCoverageGap> =
         Collections.unmodifiableSet(if (gaps.isEmpty()) EnumSet.noneOf(CallableCoverageGap::class.java) else EnumSet.copyOf(gaps))
 
     /** True when the callable set may be incomplete in a way no name bounds. */
-    val unknown: Boolean get() = gaps.isNotEmpty()
+    public val unknown: Boolean get() = gaps.isNotEmpty()
 
     /** True when every callable header of the declaration region produced a fact. */
-    val complete: Boolean get() = omittedNames.isEmpty() && gaps.isEmpty()
+    public val complete: Boolean get() = omittedNames.isEmpty() && gaps.isEmpty()
 
     override fun equals(other: Any?): Boolean =
         other is PackageCallableCoverage && omittedNames == other.omittedNames && gaps == other.gaps
@@ -55,8 +55,8 @@ class PackageCallableCoverage(omittedNames: Collection<String>, gaps: Collection
 
     override fun toString(): String = "PackageCallableCoverage(omitted=$omittedNames, gaps=$gaps)"
 
-    companion object {
+    public companion object {
         @JvmField
-        val COMPLETE = PackageCallableCoverage(emptyList(), emptyList())
+        public val COMPLETE: PackageCallableCoverage = PackageCallableCoverage(emptyList(), emptyList())
     }
 }

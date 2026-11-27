@@ -15,7 +15,7 @@ package com.felipebz.zpa.api.symbols
     "ProjectBuiltInTypeCategory; otherwise, for a name PlSqlVisitorContext.valueCategory, for a DATATYPE node " +
     "the category of declaredType, and for a literal its grammar node."
 )
-enum class PlSqlType {
+public enum class PlSqlType {
 
     UNKNOWN,
     CHARACTER,
@@ -30,13 +30,13 @@ enum class PlSqlType {
     JSON,
     EXCEPTION;
 
-    val isCharacter: Boolean
+    public val isCharacter: Boolean
         get() = this == CHARACTER
 
-    val isNumeric: Boolean
+    public val isNumeric: Boolean
         get() = this == NUMERIC
 
-    val isUnknown: Boolean
+    public val isUnknown: Boolean
         get() = this == UNKNOWN
 
 }

@@ -26,7 +26,7 @@ import com.felipebz.zpa.api.semantics.ValueCategory
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @OptIn(ZpaExperimentalApi::class)
-class FunctionShouldBeDeterministicCheck : AbstractBaseCheck() {
+public class FunctionShouldBeDeterministicCheck : AbstractBaseCheck() {
 
     private val nvlCall = MethodMatcher.create().name("nvl").addParameters(2)
     private val ltrimCall = MethodMatcher.create().name("ltrim").addParameters(1)

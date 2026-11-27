@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class DbmsOutputPutCheck : AbstractBaseCheck() {
+public class DbmsOutputPutCheck : AbstractBaseCheck() {
 
     private val putMatcher = MethodMatcher.create()
         .schema("sys").schemaIsOptional()

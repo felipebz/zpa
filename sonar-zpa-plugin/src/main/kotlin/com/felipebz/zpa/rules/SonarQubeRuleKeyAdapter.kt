@@ -7,7 +7,7 @@ package com.felipebz.zpa.rules
 
 import org.sonar.api.rule.RuleKey
 
-class SonarQubeRuleKeyAdapter(val ruleKey: RuleKey) : ZpaRuleKey {
+internal class SonarQubeRuleKeyAdapter(val ruleKey: RuleKey) : ZpaRuleKey {
 
     override val rule: String
         get() = ruleKey.rule()

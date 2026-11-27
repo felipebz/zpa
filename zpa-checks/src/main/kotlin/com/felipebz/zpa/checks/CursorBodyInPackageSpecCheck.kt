@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @Rule(priority = Priority.MAJOR, category = RuleCategory.DESIGN)
 @ConstantRemediation("10min")
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
-class CursorBodyInPackageSpecCheck : AbstractBaseCheck() {
+public class CursorBodyInPackageSpecCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CREATE_PACKAGE)

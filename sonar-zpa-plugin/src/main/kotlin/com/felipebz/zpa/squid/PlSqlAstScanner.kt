@@ -33,7 +33,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
-class PlSqlAstScanner(private val context: SensorContext,
+internal class PlSqlAstScanner(private val context: SensorContext,
                       checks: Collection<PlSqlVisitor>,
                       private val noSonarFilter: NoSonarFilter,
                       formsMetadata: FormsMetadata?,

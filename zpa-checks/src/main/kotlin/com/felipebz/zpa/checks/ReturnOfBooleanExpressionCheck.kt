@@ -17,7 +17,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ReturnOfBooleanExpressionCheck : AbstractBaseCheck() {
+public class ReturnOfBooleanExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(SyntaxViews.IF_STATEMENT, ::visitIfStatement)

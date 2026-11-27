@@ -14,7 +14,7 @@ import com.felipebz.zpa.checks.utplsql.UtPlSqlAnnotationKind
 @Rule(priority = Priority.MAJOR, tags = [Tags.UTPLSQL, Tags.BUG], category = RuleCategory.LOGIC_ERROR)
 @RuleInfo(scope = RuleInfo.Scope.TEST)
 @ActivatedByDefault
-class IneffectiveUtPlSqlAnnotationCheck : AbstractBaseCheck() {
+public class IneffectiveUtPlSqlAnnotationCheck : AbstractBaseCheck() {
 
     override fun visitFile(node: AstNode) {
         UtPlSqlAnnotationCollector.collect(node).groups

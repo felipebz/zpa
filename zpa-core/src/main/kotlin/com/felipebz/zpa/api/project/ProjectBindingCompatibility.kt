@@ -14,18 +14,18 @@ import java.util.*
  * on Oracle; it implies no overload preference and says nothing about runtime conversions.
  */
 @ZpaExperimentalApi
-class ProjectBindingCompatibility private constructor(
+public class ProjectBindingCompatibility private constructor(
     /** The structural binding, the same object as in [ProjectCallCandidate.bindings]. */
-    val binding: ProjectArgumentBinding,
-    val outcome: Outcome,
+    public val binding: ProjectArgumentBinding,
+    public val outcome: Outcome,
     /** The actual's family, when classified; kept as a value, [actualFamily] wraps it on access. */
     @get:JvmSynthetic internal val actualFamilyOrNull: ProjectDatatypeFamily?,
     @get:JvmSynthetic internal val formalFamilyOrNull: ProjectDatatypeFamily?,
     @get:JvmSynthetic internal val unknownReasonOrNull: UnknownReason?
 ) {
-    enum class Outcome { COMPATIBLE, INCOMPATIBLE, UNKNOWN }
+    public enum class Outcome { COMPATIBLE, INCOMPATIBLE, UNKNOWN }
 
-    enum class UnknownReason {
+    public enum class UnknownReason {
         /** The actual has no usable evidence. */
         ACTUAL_UNKNOWN,
 
@@ -46,13 +46,13 @@ class ProjectBindingCompatibility private constructor(
     }
 
     /** The actual's family, when classified. */
-    val actualFamily: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(actualFamilyOrNull)
+    public val actualFamily: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(actualFamilyOrNull)
 
     /** The formal's family, when classified. */
-    val formalFamily: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(formalFamilyOrNull)
+    public val formalFamily: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(formalFamilyOrNull)
 
     /** Present exactly for [Outcome.UNKNOWN]. */
-    val unknownReason: Optional<UnknownReason> get() = Optional.ofNullable(unknownReasonOrNull)
+    public val unknownReason: Optional<UnknownReason> get() = Optional.ofNullable(unknownReasonOrNull)
 
     init {
         require((outcome == Outcome.UNKNOWN) == (unknownReasonOrNull != null)) { "An unknown reason is present exactly for UNKNOWN" }

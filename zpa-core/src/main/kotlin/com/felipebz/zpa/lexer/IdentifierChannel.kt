@@ -13,7 +13,7 @@ import com.felipebz.flr.channel.CodeReader
 import com.felipebz.flr.impl.LexerOutput
 import com.felipebz.zpa.api.UnquotedIdentifier
 
-class IdentifierChannel(keywordTypes: Array<out TokenType>) : Channel<LexerOutput> {
+public class IdentifierChannel(keywordTypes: Array<out TokenType>) : Channel<LexerOutput> {
 
     /**
      * Each keyword by its uppercase text, with that text as one string that the lexes of every file can share. Oracle

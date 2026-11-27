@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("20min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class RaiseStandardExceptionCheck : AbstractBaseCheck() {
+public class RaiseStandardExceptionCheck : AbstractBaseCheck() {
 
     private val standardExceptions = listOf(
             "ACCESS_INTO_NULL",

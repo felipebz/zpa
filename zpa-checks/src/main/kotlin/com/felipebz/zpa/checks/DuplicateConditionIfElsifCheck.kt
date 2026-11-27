@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class DuplicateConditionIfElsifCheck : AbstractBaseCheck() {
+public class DuplicateConditionIfElsifCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(SyntaxViews.IF_STATEMENT, ::visitIfStatement)

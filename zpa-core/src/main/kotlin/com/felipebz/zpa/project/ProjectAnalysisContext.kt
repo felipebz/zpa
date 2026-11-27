@@ -15,21 +15,21 @@ import com.felipebz.zpa.api.project.ProjectSnapshot
  * Both are immutable and shared by every file analysis of the run.
  */
 @OptIn(ZpaExperimentalApi::class)
-class ProjectAnalysisContext private constructor(
-    val state: State,
-    val externalContext: ProjectExternalContext = ProjectExternalContext.none()
+public class ProjectAnalysisContext private constructor(
+    public val state: State,
+    public val externalContext: ProjectExternalContext = ProjectExternalContext.none()
 ) {
     /**
      * The same prepared project with [context] as its external metadata context; the prepared index is shared, not
      * prepared again.
      */
-    fun withExternalContext(context: ProjectExternalContext): ProjectAnalysisContext = ProjectAnalysisContext(state, context)
+    public fun withExternalContext(context: ProjectExternalContext): ProjectAnalysisContext = ProjectAnalysisContext(state, context)
 
     /**
      * The same prepared project with [metadata] for the scan, keeping the schemas (path mapping and default compilation
      * schema) of this context, which a prepared context takes from the preparation that built its index.
      */
-    fun withMetadata(metadata: ProjectExternalMetadata): ProjectAnalysisContext = ProjectAnalysisContext(
+    public fun withMetadata(metadata: ProjectExternalMetadata): ProjectAnalysisContext = ProjectAnalysisContext(
         state, ProjectExternalContext.of(metadata, externalContext.defaultCompilationSchema.orElse(null), externalContext.schemaPaths)
     )
 
@@ -38,24 +38,24 @@ class ProjectAnalysisContext private constructor(
      * by the code owning the analysis run (for example to report on project declarations outside checks); checks use
      * `ProjectAnalysis.snapshot`. Each call issues a snapshot with its own declaration-ID scope.
      */
-    fun createSnapshot(): ProjectSnapshot = ProjectSnapshot.create(this)
+    public fun createSnapshot(): ProjectSnapshot = ProjectSnapshot.create(this)
 
-    sealed interface State {
-        val kind: Kind
+    public sealed interface State {
+        public val kind: Kind
 
-        enum class Kind {
+        public enum class Kind {
             NOT_PREPARED,
             PREPARED_EMPTY,
             PREPARED_WITH_DECLARATIONS,
             PREPARED_WITH_FAILURES
         }
 
-        data object NotPrepared : State {
-            override val kind = Kind.NOT_PREPARED
+        public data object NotPrepared : State {
+            override val kind: ProjectAnalysisContext.State.Kind = Kind.NOT_PREPARED
         }
 
-        class Prepared(val result: ProjectIndexPreparationResult) : State {
-            override val kind = when {
+        public class Prepared(public val result: ProjectIndexPreparationResult) : State {
+            override val kind: ProjectAnalysisContext.State.Kind = when {
                 result.failures.isNotEmpty() -> Kind.PREPARED_WITH_FAILURES
                 result.index.declarations.isEmpty() -> Kind.PREPARED_EMPTY
                 else -> Kind.PREPARED_WITH_DECLARATIONS
@@ -63,11 +63,11 @@ class ProjectAnalysisContext private constructor(
         }
     }
 
-    companion object {
-        val NOT_PREPARED = ProjectAnalysisContext(State.NotPrepared)
+    public companion object {
+        public val NOT_PREPARED: ProjectAnalysisContext = ProjectAnalysisContext(State.NotPrepared)
 
         /** The context of [result], with the schemas its index was built with ([ProjectIndexPreparationResult.schemas]). */
-        fun prepared(result: ProjectIndexPreparationResult): ProjectAnalysisContext =
+        public fun prepared(result: ProjectIndexPreparationResult): ProjectAnalysisContext =
             ProjectAnalysisContext(State.Prepared(result), result.schemas)
     }
 }

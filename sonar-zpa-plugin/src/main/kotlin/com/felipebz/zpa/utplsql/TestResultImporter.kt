@@ -17,12 +17,12 @@ import org.sonar.api.notifications.AnalysisWarnings
 import java.io.File
 import java.io.Serializable
 
-class TestResultImporter(private val objectLocator: ObjectLocator,
+internal class TestResultImporter(private val objectLocator: ObjectLocator,
                          analysisWarnings: AnalysisWarnings) : AbstractReportImporter(analysisWarnings) {
 
     private val logger = Loggers.getLogger(TestResultImporter::class.java)
-    override val reportType = "test"
-    override val reportKey = UtPlSqlSensor.TEST_REPORT_PATH_KEY
+    override val reportType: String = "test"
+    override val reportKey: String = UtPlSqlSensor.TEST_REPORT_PATH_KEY
 
     override fun processReport(context: SensorContext, report: File) {
         val serializer = XmlMapper()

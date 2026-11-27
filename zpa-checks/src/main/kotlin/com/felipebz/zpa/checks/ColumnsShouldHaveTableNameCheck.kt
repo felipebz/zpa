@@ -19,7 +19,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class ColumnsShouldHaveTableNameCheck : AbstractBaseCheck() {
+public class ColumnsShouldHaveTableNameCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.SELECT_COLUMN)

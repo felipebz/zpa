@@ -15,7 +15,7 @@ import java.util.*
  * Immutable; build it with [builder].
  */
 @ZpaExperimentalApi
-class OracleMetadataRequest private constructor(
+public class OracleMetadataRequest private constructor(
     schemas: Collection<String>,
     relations: Collection<OracleRelationName>,
     completeSchemas: Collection<String>,
@@ -27,35 +27,35 @@ class OracleMetadataRequest private constructor(
      * restricted answer is never complete: an empty one means no public synonym points into those schemas, and public
      * synonyms for other schemas may exist.
      */
-    val publicSynonyms: Boolean,
+    public val publicSynonyms: Boolean,
     publicSynonymTargets: Collection<String>,
     /** Timeout applied to every dictionary statement of the acquisition. */
-    val queryTimeout: Duration
+    public val queryTimeout: Duration
 ) {
     /** Schemas to enumerate completely, in request order. Runtime-unmodifiable. */
-    val schemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(schemas))
+    public val schemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(schemas))
 
     /** Relations to acquire individually, in request order. Runtime-unmodifiable. */
-    val relations: Set<OracleRelationName> = Collections.unmodifiableSet(LinkedHashSet(relations))
+    public val relations: Set<OracleRelationName> = Collections.unmodifiableSet(LinkedHashSet(relations))
 
     /**
      * Requested schemas the caller asserts the session sees completely ([Builder.completeSchema]), in request order;
      * each is one of [schemas]. Runtime-unmodifiable.
      */
-    val completeSchemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(completeSchemas))
+    public val completeSchemas: Set<String> = Collections.unmodifiableSet(LinkedHashSet(completeSchemas))
 
     /**
      * The `TABLE_OWNER`s public synonyms are restricted to ([Builder.publicSynonymsFor]), in request order; empty when
      * every public synonym is read or none is (see [publicSynonyms]). Runtime-unmodifiable.
      */
-    val publicSynonymTargets: Set<String> = Collections.unmodifiableSet(LinkedHashSet(publicSynonymTargets))
+    public val publicSynonymTargets: Set<String> = Collections.unmodifiableSet(LinkedHashSet(publicSynonymTargets))
 
     override fun toString(): String =
         "OracleMetadataRequest(schemas=$schemas, relations=$relations, completeSchemas=$completeSchemas, " +
             "publicSynonyms=$publicSynonyms, publicSynonymTargets=$publicSynonymTargets, queryTimeout=$queryTimeout)"
 
     /** Mutable, single-thread builder. */
-    class Builder internal constructor() {
+    public class Builder internal constructor() {
         private val schemas = LinkedHashSet<String>()
         private val relations = LinkedHashSet<OracleRelationName>()
         private val completeSchemas = LinkedHashSet<String>()
@@ -70,14 +70,14 @@ class OracleMetadataRequest private constructor(
          *
          * @throws IllegalArgumentException for an invalid name or `PUBLIC`
          */
-        fun schema(dictionarySchema: String): Builder = apply {
+        public fun schema(dictionarySchema: String): Builder = apply {
             val name = OracleRelationName.dictionaryName(dictionarySchema, "schema")
             require(name != PUBLIC) { "PUBLIC is not a schema; request public synonyms with publicSynonyms() or publicSynonymsFor()" }
             schemas += name
         }
 
         /** Acquires one relation. @throws IllegalArgumentException for an invalid name */
-        fun relation(dictionarySchema: String, dictionaryName: String): Builder = apply {
+        public fun relation(dictionarySchema: String, dictionaryName: String): Builder = apply {
             relations += OracleRelationName.of(dictionarySchema, dictionaryName)
         }
 
@@ -90,12 +90,12 @@ class OracleMetadataRequest private constructor(
          *
          * @throws IllegalArgumentException for an invalid name
          */
-        fun completeSchema(dictionarySchema: String): Builder = apply {
+        public fun completeSchema(dictionarySchema: String): Builder = apply {
             completeSchemas += OracleRelationName.dictionaryName(dictionarySchema, "schema")
         }
 
         /** Per-statement timeout, at least one second (default 60 seconds). @throws IllegalArgumentException otherwise */
-        fun queryTimeout(timeout: Duration): Builder = apply {
+        public fun queryTimeout(timeout: Duration): Builder = apply {
             require(timeout.seconds >= 1 && timeout.seconds <= Int.MAX_VALUE) { "The query timeout must be between 1 second and ${Int.MAX_VALUE} seconds: $timeout" }
             queryTimeout = timeout
         }
@@ -106,7 +106,7 @@ class OracleMetadataRequest private constructor(
          * the answer is complete and the metadata declares public synonyms complete: a name absent from it is not a
          * public synonym, and an empty answer means the database has none.
          */
-        fun publicSynonyms(): Builder = apply { allPublicSynonyms = true }
+        public fun publicSynonyms(): Builder = apply { allPublicSynonyms = true }
 
         /**
          * Reads the public synonyms whose `TABLE_OWNER` is [targetSchema]; repeatable, the targets add up. Ignored
@@ -115,7 +115,7 @@ class OracleMetadataRequest private constructor(
          *
          * @throws IllegalArgumentException for an invalid name
          */
-        fun publicSynonymsFor(targetSchema: String): Builder = apply {
+        public fun publicSynonymsFor(targetSchema: String): Builder = apply {
             publicSynonymTargets += OracleRelationName.dictionaryName(targetSchema, "schema")
         }
 
@@ -123,7 +123,7 @@ class OracleMetadataRequest private constructor(
          * @throws IllegalStateException if no schema, relation or public synonym was requested, or if a schema asserted
          * complete was not requested with [schema]
          */
-        fun build(): OracleMetadataRequest {
+        public fun build(): OracleMetadataRequest {
             val publicSynonyms = allPublicSynonyms || publicSynonymTargets.isNotEmpty()
             check(schemas.isNotEmpty() || relations.isNotEmpty() || publicSynonyms) {
                 "At least one schema, relation or public synonym must be requested"
@@ -135,11 +135,11 @@ class OracleMetadataRequest private constructor(
         }
     }
 
-    companion object {
+    public companion object {
         private const val PUBLIC = "PUBLIC"
         private val DEFAULT_QUERY_TIMEOUT: Duration = Duration.ofSeconds(60)
 
         @JvmStatic
-        fun builder(): Builder = Builder()
+        public fun builder(): Builder = Builder()
     }
 }

@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class CollapsibleIfStatementsCheck : AbstractBaseCheck() {
+public class CollapsibleIfStatementsCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(SyntaxViews.IF_STATEMENT, ::visitIfStatement)

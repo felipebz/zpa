@@ -12,7 +12,7 @@ import org.sonar.api.batch.sensor.SensorContext
 import org.sonar.api.batch.sensor.SensorDescriptor
 import org.sonar.api.notifications.AnalysisWarnings
 
-class UtPlSqlSensor(objectLocator: ObjectLocator, analysisWarnings: AnalysisWarnings) : Sensor {
+internal class UtPlSqlSensor(objectLocator: ObjectLocator, analysisWarnings: AnalysisWarnings) : Sensor {
 
     private val testResultImporter = TestResultImporter(objectLocator, analysisWarnings)
     private val coverageResultImporter = CoverageResultImporter(objectLocator, analysisWarnings)
@@ -27,10 +27,10 @@ class UtPlSqlSensor(objectLocator: ObjectLocator, analysisWarnings: AnalysisWarn
     }
 
     companion object {
-        const val TEST_REPORT_PATH_KEY = "sonar.zpa.tests.reportPaths"
-        const val DEFAULT_TEST_REPORT_PATH = "utplsql-test.xml"
-        const val COVERAGE_REPORT_PATH_KEY = "sonar.zpa.coverage.reportPaths"
-        const val DEFAULT_COVERAGE_REPORT_PATH = "utplsql-coverage.xml"
+        const val TEST_REPORT_PATH_KEY: String = "sonar.zpa.tests.reportPaths"
+        const val DEFAULT_TEST_REPORT_PATH: String = "utplsql-test.xml"
+        const val COVERAGE_REPORT_PATH_KEY: String = "sonar.zpa.coverage.reportPaths"
+        const val DEFAULT_COVERAGE_REPORT_PATH: String = "utplsql-coverage.xml"
     }
 
 }

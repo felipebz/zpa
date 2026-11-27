@@ -6,9 +6,9 @@
 package com.felipebz.zpa.project
 
 /** Resolves only the identity of a RECORD field, or of an OBJECT attribute or method set, on an already identified project type. */
-class ProjectRecordMemberResolver(private val projectAnalysisContext: ProjectAnalysisContext? = null) {
+public class ProjectRecordMemberResolver(private val projectAnalysisContext: ProjectAnalysisContext? = null) {
 
-    fun resolve(
+    public fun resolve(
         declaration: ProjectTypeDeclaration,
         memberName: OracleIdentifier
     ): ProjectRecordMemberResolution = when (declaration) {
@@ -137,23 +137,23 @@ class ProjectRecordMemberResolver(private val projectAnalysisContext: ProjectAna
     }
 }
 
-sealed interface ProjectRecordMemberResolution {
-    val declaration: ProjectTypeDeclaration
+public sealed interface ProjectRecordMemberResolution {
+    public val declaration: ProjectTypeDeclaration
 
-    data class Resolved(
+    public data class Resolved(
         override val declaration: ProjectTypeDeclaration,
         val field: ProjectRecordField
     ) : ProjectRecordMemberResolution
 
-    data class NotFound(
+    public data class NotFound(
         override val declaration: ProjectTypeDeclaration
     ) : ProjectRecordMemberResolution
 
-    class Ambiguous(
+    public class Ambiguous(
         override val declaration: ProjectTypeDeclaration,
         candidates: Collection<ProjectRecordField>
     ) : ProjectRecordMemberResolution {
-        val candidates: List<ProjectRecordField> = immutableList(candidates.deterministicallySorted())
+        public val candidates: List<ProjectRecordField> = immutableList(candidates.deterministicallySorted())
 
         override fun equals(other: Any?): Boolean = other is Ambiguous &&
             declaration == other.declaration && candidates == other.candidates
@@ -167,12 +167,12 @@ sealed interface ProjectRecordMemberResolution {
      * Methods of that name: the overload set, the type's own first, then inherited ones not overridden. Static methods
      * are kept with their kind. [complete] is false when a list of the chain is incomplete, altered or outside the project.
      */
-    class Method(
+    public class Method(
         override val declaration: ProjectTypeDeclaration,
         overloads: Collection<ProjectMethodCandidate>,
-        val complete: Boolean
+        public val complete: Boolean
     ) : ProjectRecordMemberResolution {
-        val overloads: List<ProjectMethodCandidate> = immutableList(overloads)
+        public val overloads: List<ProjectMethodCandidate> = immutableList(overloads)
 
         override fun equals(other: Any?): Boolean = other is Method &&
             declaration == other.declaration && overloads == other.overloads && complete == other.complete
@@ -183,17 +183,17 @@ sealed interface ProjectRecordMemberResolution {
     }
 
     /** A built-in method of a collection type (COUNT, DELETE, EXISTS, EXTEND, FIRST, LAST, LIMIT, NEXT, PRIOR, TRIM). */
-    data class CollectionMethod(
+    public data class CollectionMethod(
         override val declaration: ProjectTypeDeclaration,
         val name: OracleIdentifier
     ) : ProjectRecordMemberResolution
 
     /** Not found or not provable: the type's attribute chain is not fully known to the project. */
-    data class Incomplete(
+    public data class Incomplete(
         override val declaration: ProjectTypeDeclaration
     ) : ProjectRecordMemberResolution
 
-    data class UnsupportedType(
+    public data class UnsupportedType(
         override val declaration: ProjectTypeDeclaration
     ) : ProjectRecordMemberResolution
 }
@@ -201,7 +201,7 @@ sealed interface ProjectRecordMemberResolution {
 private val COLLECTION_METHODS = setOf("COUNT", "DELETE", "EXISTS", "EXTEND", "FIRST", "LAST", "LIMIT", "NEXT", "PRIOR", "TRIM")
 
 /** A method of an overload set and the object type that declares it. */
-data class ProjectMethodCandidate(val declaringType: StandaloneTypeDeclaration, val method: ProjectTypeMethod)
+public data class ProjectMethodCandidate(val declaringType: StandaloneTypeDeclaration, val method: ProjectTypeMethod)
 
 private fun Collection<ProjectRecordField>.deterministicallySorted(): List<ProjectRecordField> = sortedWith(
     compareBy(

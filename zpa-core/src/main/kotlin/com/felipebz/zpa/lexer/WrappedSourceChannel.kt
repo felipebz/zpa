@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 
-class WrappedSourceChannel : Channel<LexerOutput> {
+public class WrappedSourceChannel : Channel<LexerOutput> {
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {
         val first = code.peek()

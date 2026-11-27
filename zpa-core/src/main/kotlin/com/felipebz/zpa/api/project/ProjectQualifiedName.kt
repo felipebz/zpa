@@ -11,14 +11,14 @@ import com.felipebz.zpa.project.immutableList
 
 /** Ordered, non-empty identifier segments. Equality compares the segments in order. */
 @ZpaExperimentalApi
-class ProjectQualifiedName private constructor(
+public class ProjectQualifiedName private constructor(
     @get:JvmSynthetic internal val name: QualifiedName,
     segments: List<ProjectIdentifier>
 ) {
     /** Runtime-unmodifiable segments in source order. */
-    val segments: List<ProjectIdentifier> = immutableList(segments)
+    public val segments: List<ProjectIdentifier> = immutableList(segments)
 
-    val last: ProjectIdentifier get() = segments.last()
+    public val last: ProjectIdentifier get() = segments.last()
 
     override fun equals(other: Any?): Boolean = other is ProjectQualifiedName && name == other.name
 
@@ -27,7 +27,7 @@ class ProjectQualifiedName private constructor(
     /** Original spellings joined by dots; for display only, not a lookup key. */
     override fun toString(): String = name.toString()
 
-    companion object {
+    public companion object {
         /**
          * Each argument is exactly one identifier segment; dotted strings are never split, and a
          * quoted identifier containing a dot stays one segment.
@@ -35,12 +35,12 @@ class ProjectQualifiedName private constructor(
          * @throws IllegalArgumentException if no segment is given or a spelling is empty
          */
         @JvmStatic
-        fun of(vararg identifierSpellings: String): ProjectQualifiedName =
+        public fun of(vararg identifierSpellings: String): ProjectQualifiedName =
             ofIdentifiers(identifierSpellings.map { ProjectIdentifier.fromSource(it) })
 
         /** @throws IllegalArgumentException if the list is empty */
         @JvmStatic
-        fun ofIdentifiers(segments: List<ProjectIdentifier>): ProjectQualifiedName {
+        public fun ofIdentifiers(segments: List<ProjectIdentifier>): ProjectQualifiedName {
             val copy = segments.toList()
             return ProjectQualifiedName(QualifiedName(copy.map { it.identifier }), copy)
         }

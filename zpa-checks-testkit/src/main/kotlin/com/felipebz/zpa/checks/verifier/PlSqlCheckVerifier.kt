@@ -24,7 +24,7 @@ import java.nio.file.Path
  * Reads the expected issues a fixture writes in its comments (`-- Noncompliant`, with an optional `@+N`/`@-N` shift,
  * `{{message}}`, `[[params]]`, and a `^^^` line for a precise location), and verifies a check against them.
  */
-class PlSqlCheckVerifier : PlSqlCheck() {
+public class PlSqlCheckVerifier : PlSqlCheck() {
 
     internal val expectedIssues = ArrayList<TestIssue>()
 
@@ -121,7 +121,7 @@ class PlSqlCheckVerifier : PlSqlCheck() {
         } else Integer.valueOf(shift)
     }
 
-    companion object {
+    public companion object {
 
         /**
          * Scans the fixture at [path] as production does (the scanner's semantic pipeline, with a project prepared from
@@ -132,14 +132,14 @@ class PlSqlCheckVerifier : PlSqlCheck() {
         @OptIn(ZpaExperimentalApi::class)
         @JvmStatic
         @JvmOverloads
-        fun verify(
+        public fun verify(
             path: String,
             check: PlSqlCheck,
             metadata: FormsMetadata? = null,
             conditionalCompilation: ConditionalCompilationSettings = ConditionalCompilationSettings.NONE,
             errorRecovery: Boolean = false,
             prepared: Boolean = true
-        ) = verifyFixture(path, check, metadata, conditionalCompilation, errorRecovery, prepared, ProjectExternalContext.none())
+        ): Unit = verifyFixture(path, check, metadata, conditionalCompilation, errorRecovery, prepared, ProjectExternalContext.none())
 
         /**
          * As [verify] with a prepared project, with [externalContext] supplying the database metadata and the
@@ -147,7 +147,7 @@ class PlSqlCheckVerifier : PlSqlCheck() {
          */
         @ZpaExperimentalApi
         @JvmStatic
-        fun verifyWithExternalContext(path: String, check: PlSqlCheck, externalContext: ProjectExternalContext) =
+        public fun verifyWithExternalContext(path: String, check: PlSqlCheck, externalContext: ProjectExternalContext): Unit =
             verifyFixture(path, check, null, ConditionalCompilationSettings.NONE, false, true, externalContext)
 
         @OptIn(ZpaExperimentalApi::class)

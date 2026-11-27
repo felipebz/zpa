@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.semantics.UsageEvidence
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class UnusedVariableCheck : AbstractBaseCheck() {
+public class UnusedVariableCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.VARIABLE_DECLARATION, PlSqlGrammar.EXCEPTION_DECLARATION)

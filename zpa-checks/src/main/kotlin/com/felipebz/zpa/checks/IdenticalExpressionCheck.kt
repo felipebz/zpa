@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class IdenticalExpressionCheck : AbstractBaseCheck() {
+public class IdenticalExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.COMPARISON_EXPRESSION)

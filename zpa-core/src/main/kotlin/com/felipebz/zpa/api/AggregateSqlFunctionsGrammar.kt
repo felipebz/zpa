@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.PlSqlKeyword.*
 import com.felipebz.zpa.api.PlSqlPunctuator.*
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class AggregateSqlFunctionsGrammar : GrammarRuleKey {
+public enum class AggregateSqlFunctionsGrammar : GrammarRuleKey {
 
     LISTAGG_EXPRESSION,
     PERCENTILE_DISC_EXPRESSION,
@@ -53,7 +53,7 @@ enum class AggregateSqlFunctionsGrammar : GrammarRuleKey {
     JSON_OBJECTAGG_EXPRESSION,
     AGGREGATE_SQL_FUNCTION;
 
-    companion object {
+    public companion object {
         internal val ALTERNATIVES: List<FunctionAlternative> = listOf(
             FunctionAlternative(LISTAGG_EXPRESSION, LISTAGG),
             FunctionAlternative(CLUSTER_DETAILS_EXPRESSION, CLUSTER_DETAILS),
@@ -95,7 +95,7 @@ enum class AggregateSqlFunctionsGrammar : GrammarRuleKey {
          * Data mining functions carry their own OVER clause, so the generic
          * analytic clause must not be applied after them.
          */
-        val miningFunctions: Array<GrammarRuleKey> = arrayOf(
+        public val miningFunctions: Array<GrammarRuleKey> = arrayOf(
             CLUSTER_DETAILS_EXPRESSION, CLUSTER_DISTANCE_EXPRESSION, CLUSTER_ID_EXPRESSION,
             CLUSTER_PROBABILITY_EXPRESSION, CLUSTER_SET_EXPRESSION, FEATURE_COMPARE_EXPRESSION,
             FEATURE_DETAILS_EXPRESSION, FEATURE_ID_EXPRESSION, FEATURE_SET_EXPRESSION,
@@ -109,20 +109,20 @@ enum class AggregateSqlFunctionsGrammar : GrammarRuleKey {
          * them (ORA-00923), so the generic analytic suffix must not be applied either. Their
          * optional FILTER clause is part of the function rule.
          */
-        val functionsWithoutAnalyticSuffix: Array<GrammarRuleKey> = miningFunctions + arrayOf(
+        public val functionsWithoutAnalyticSuffix: Array<GrammarRuleKey> = miningFunctions + arrayOf(
             RANK_AGGREGATE_EXPRESSION, DENSE_RANK_AGGREGATE_EXPRESSION,
             CUME_DIST_AGGREGATE_EXPRESSION, PERCENT_RANK_AGGREGATE_EXPRESSION,
             APPROX_COUNT_EXPRESSION, APPROX_SUM_EXPRESSION, APPROX_MEDIAN_EXPRESSION,
             APPROX_PERCENTILE_EXPRESSION, APPROX_RANK_EXPRESSION, VECTOR_EMBEDDING_EXPRESSION
         )
 
-        val admissionTokens: Array<TokenType> =
+        public val admissionTokens: Array<TokenType> =
             ALTERNATIVES.flatMap { it.admissionTokens }.distinct().toTypedArray()
 
-        val allModifierTokens: Array<TokenType> = arrayOf(
+        public val allModifierTokens: Array<TokenType> = arrayOf(
             COUNT, SUM, AVG, MIN, MAX, STDDEV, STDDEV_POP, STDDEV_SAMP, VARIANCE, VAR_POP, VAR_SAMP, MEDIAN)
 
-        fun buildOn(b: PlSqlGrammarBuilder) {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             b.rule(FILTER_CLAUSE).define(
                 FILTER, LPARENTHESIS, WHERE, ConditionsGrammar.CONDITION, RPARENTHESIS)
 

@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.checks.PlSqlVisitor
 import com.felipebz.zpa.api.squid.PlSqlCommentAnalyzer
 import java.util.*
 
-class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
+public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
 
     private val rawVisitorsByNodeType = IdentityHashMap<AstNodeType, MutableList<PlSqlVisitor>>()
     private val typedVisitorsByNodeType = IdentityHashMap<AstNodeType, MutableList<PlSqlVisitor>>()
@@ -31,7 +31,7 @@ class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
     private var lastVisitedToken: Token? = null
 
     @OptIn(ZpaExperimentalApi::class)
-    fun walk(context: PlSqlVisitorContext) {
+    public fun walk(context: PlSqlVisitorContext) {
         walk(context, SemanticScanCapabilities(createNotPreparedProjectAnalysis()))
     }
 

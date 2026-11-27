@@ -8,7 +8,7 @@ package com.felipebz.zpa.api
 import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.TokenType
 
-enum class PlSqlPunctuator(override val value: String) : TokenType {
+public enum class PlSqlPunctuator(override val value: String) : TokenType {
     // Based on http://docs.oracle.com/cd/B19306_01/appdev.102/b14261/fundamentals.htm#sthref297
     COMMA(","),
     PLUS("+"),
@@ -48,5 +48,5 @@ enum class PlSqlPunctuator(override val value: String) : TokenType {
     QUESTION_MARK("?"),
     HASH("#");
 
-    override fun hasToBeSkippedFromAst(node: AstNode?) = false
+    override fun hasToBeSkippedFromAst(node: AstNode?): Boolean = false
 }

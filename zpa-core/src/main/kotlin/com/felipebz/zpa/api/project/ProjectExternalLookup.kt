@@ -15,16 +15,16 @@ import java.util.*
  * synonym, search path or lexical scope is interpreted.
  */
 @ZpaExperimentalApi
-class ProjectExternalLookup private constructor(
-    val status: Status,
-    val schema: ProjectIdentifier,
-    val relationName: ProjectIdentifier,
+public class ProjectExternalLookup private constructor(
+    public val status: Status,
+    public val schema: ProjectIdentifier,
+    public val relationName: ProjectIdentifier,
     columnName: ProjectIdentifier?,
     relation: ProjectExternalRelation?,
     column: ProjectExternalColumn?,
     origin: String?
 ) {
-    enum class Status {
+    public enum class Status {
         FOUND,
 
         /**
@@ -37,16 +37,16 @@ class ProjectExternalLookup private constructor(
     }
 
     /** Present for column lookups. */
-    val columnName: Optional<ProjectIdentifier> = Optional.ofNullable(columnName)
+    public val columnName: Optional<ProjectIdentifier> = Optional.ofNullable(columnName)
 
     /** The known relation: present for FOUND, COLUMN_NOT_FOUND, and NOT_COVERED when the relation is supplied. */
-    val relation: Optional<ProjectExternalRelation> = Optional.ofNullable(relation)
+    public val relation: Optional<ProjectExternalRelation> = Optional.ofNullable(relation)
 
     /** Present only for a FOUND column lookup. */
-    val column: Optional<ProjectExternalColumn> = Optional.ofNullable(column)
+    public val column: Optional<ProjectExternalColumn> = Optional.ofNullable(column)
 
     /** The metadata snapshot's origin label; empty only for UNAVAILABLE. */
-    val origin: Optional<String> = Optional.ofNullable(origin)
+    public val origin: Optional<String> = Optional.ofNullable(origin)
 
     init {
         when (status) {

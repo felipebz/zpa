@@ -11,7 +11,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement
 
 @JacksonXmlRootElement(localName = "testExecutions")
-data class TestExecutions @JvmOverloads constructor(
+internal data class TestExecutions @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "version")
     var version: Int = 0,
 
@@ -21,7 +21,7 @@ data class TestExecutions @JvmOverloads constructor(
 )
 
 @JacksonXmlRootElement(localName = "file")
-data class TestFile @JvmOverloads constructor(
+internal data class TestFile @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "path")
     var path: String = "",
 
@@ -31,7 +31,7 @@ data class TestFile @JvmOverloads constructor(
 )
 
 @JacksonXmlRootElement(localName = "testCase")
-data class TestCase @JvmOverloads constructor(
+internal data class TestCase @JvmOverloads constructor(
     @field:JacksonXmlProperty(isAttribute = true, localName = "name")
     var name: String = "",
 
@@ -60,17 +60,17 @@ data class TestCase @JvmOverloads constructor(
 
 @JacksonXmlRootElement(localName = "skipped")
 @JsonIgnoreProperties(ignoreUnknown = true)
-class Skipped
+internal class Skipped
 
 @JacksonXmlRootElement(localName = "failure")
 @JsonIgnoreProperties(ignoreUnknown = true)
-class Failure
+internal class Failure
 
 @JacksonXmlRootElement(localName = "error")
 @JsonIgnoreProperties(ignoreUnknown = true)
-class Error
+internal class Error
 
-enum class TestCaseStatus {
+internal enum class TestCaseStatus {
     PASSED,
     FAILED,
     SKIPPED,

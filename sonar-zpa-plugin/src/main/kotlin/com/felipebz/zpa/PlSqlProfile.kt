@@ -11,7 +11,7 @@ import com.felipebz.zpa.rules.SonarQubeRuleMetadataLoader
 import org.sonar.api.server.profile.BuiltInQualityProfilesDefinition
 import org.sonar.api.utils.AnnotationUtils
 
-class PlSqlProfile : BuiltInQualityProfilesDefinition {
+internal class PlSqlProfile : BuiltInQualityProfilesDefinition {
 
     private val ruleMetadataLoader = SonarQubeRuleMetadataLoader()
 

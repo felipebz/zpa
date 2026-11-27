@@ -24,11 +24,11 @@ import com.felipebz.zpa.api.symbols.datatype.*
     "Part of the legacy symbol model. It will be removed in the next major version. There is no replacement: it " +
     "was never meant as API."
 )
-open class DefaultTypeSolver {
+public open class DefaultTypeSolver {
 
     private val staticExpressionEvaluator = StaticExpressionEvaluator()
 
-    fun solve(node: AstNode, scope: Scope?): PlSqlDatatype {
+    public fun solve(node: AstNode, scope: Scope?): PlSqlDatatype {
         if (node.type === PlSqlGrammar.DATATYPE) {
             return solveDatatype(node, scope)
         } else if (node.type === PlSqlGrammar.LITERAL) {
@@ -37,7 +37,7 @@ open class DefaultTypeSolver {
         return UnknownDatatype
     }
 
-    open fun solveDatatype(node: AstNode, scope: Scope?): PlSqlDatatype = when {
+    public open fun solveDatatype(node: AstNode, scope: Scope?): PlSqlDatatype = when {
         node.hasDirectChildren(PlSqlGrammar.CHARACTER_DATAYPE) -> CharacterDatatype(evaluateCharacterLength(node, scope))
         node.hasDirectChildren(PlSqlGrammar.NUMERIC_DATATYPE) -> {
             val constraint = node.firstChild.getFirstChildOrNull(PlSqlGrammar.NUMERIC_DATATYPE_CONSTRAINT)
@@ -81,7 +81,7 @@ open class DefaultTypeSolver {
         return staticExpressionEvaluator.evaluateIntegerAsInt(lengthExpression, scope)
     }
 
-    open fun solveLiteral(node: AstNode): PlSqlDatatype = when {
+    public open fun solveLiteral(node: AstNode): PlSqlDatatype = when {
         node.hasDirectChildren(PlSqlGrammar.NULL_LITERAL) || isEmptyString(node) -> NullDatatype()
         node.hasDirectChildren(PlSqlGrammar.CHARACTER_LITERAL) -> CharacterDatatype(node)
         node.hasDirectChildren(PlSqlGrammar.NUMERIC_LITERAL) -> NumericDatatype(node)

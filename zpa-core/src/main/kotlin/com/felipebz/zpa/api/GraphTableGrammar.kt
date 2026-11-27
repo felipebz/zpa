@@ -18,7 +18,7 @@ import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 internal val GRAPH_TABLE_EXPRESSION_CONTEXT: ContextKey<Boolean> = ContextKey()
 
 /** Grammar rules for the Oracle SQL property graph GRAPH_TABLE operator. */
-enum class GraphTableGrammar : GrammarRuleKey {
+public enum class GraphTableGrammar : GrammarRuleKey {
     GRAPH_TABLE,
     GRAPH_REFERENCE,
     GRAPH_PATTERN,
@@ -34,8 +34,8 @@ enum class GraphTableGrammar : GrammarRuleKey {
     GRAPH_TABLE_COLUMN_DEFINITION,
     GRAPH_ELEMENT_PREDICATE;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             b.rule(GRAPH_TABLE).define(
                 PlSqlKeyword.GRAPH_TABLE, LPARENTHESIS,
                 GRAPH_REFERENCE,

@@ -9,7 +9,7 @@ import com.felipebz.zpa.utils.log.Logger
 import com.felipebz.zpa.utils.log.Loggers
 import org.slf4j.LoggerFactory
 
-class SonarQubeLoggers : Loggers() {
+internal class SonarQubeLoggers : Loggers() {
 
     override fun getLogger(name: String): Logger {
         return SonarQubeLogger(LoggerFactory.getLogger(name))

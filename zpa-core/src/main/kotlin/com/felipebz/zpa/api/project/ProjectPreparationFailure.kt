@@ -9,10 +9,10 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Durable failure summary: no exception, message, cause, stack trace or parser state. */
 @ZpaExperimentalApi
-class ProjectPreparationFailure private constructor(
-    val fileId: String,
+public class ProjectPreparationFailure private constructor(
+    public val fileId: String,
     /** Fully qualified class name of the caught Exception, not its root cause. */
-    val exceptionType: String
+    public val exceptionType: String
 ) {
     internal companion object {
         @JvmSynthetic

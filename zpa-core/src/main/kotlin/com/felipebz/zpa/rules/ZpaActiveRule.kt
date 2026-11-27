@@ -5,15 +5,15 @@
 
 package com.felipebz.zpa.rules
 
-interface ZpaActiveRule {
-    val ruleKey: ZpaRuleKey
-    val severity: String
-    val language: String
-    fun param(key: String): String?
-    val params: Map<String, String>
-    val internalKey: String?
-    val templateRuleKey: String?
-    val tags: Array<String>
-    val remediationConstant: String
-    val name: String
+public interface ZpaActiveRule {
+    public val ruleKey: ZpaRuleKey
+    public val severity: String
+    public val language: String
+    public fun param(key: String): String?
+    public val params: Map<String, String>
+    public val internalKey: String?
+    public val templateRuleKey: String?
+    public val tags: Array<String>
+    public val remediationConstant: String
+    public val name: String
 }

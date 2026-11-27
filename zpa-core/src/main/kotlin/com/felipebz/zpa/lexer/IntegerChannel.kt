@@ -11,7 +11,7 @@ import com.felipebz.flr.channel.CodeReader
 import com.felipebz.flr.impl.LexerOutput
 import com.felipebz.zpa.api.PlSqlTokenType
 
-class IntegerChannel : Channel<LexerOutput>  {
+public class IntegerChannel : Channel<LexerOutput>  {
 
     override fun consume(code: CodeReader, output: LexerOutput): Boolean {
         var pos = 0

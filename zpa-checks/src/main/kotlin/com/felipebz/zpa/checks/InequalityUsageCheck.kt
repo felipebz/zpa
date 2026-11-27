@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class InequalityUsageCheck : AbstractBaseCheck() {
+public class InequalityUsageCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.NOTEQUALS_NONSTANDARD_OPERATOR)

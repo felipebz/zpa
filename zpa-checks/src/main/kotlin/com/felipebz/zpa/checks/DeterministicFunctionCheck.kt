@@ -26,7 +26,7 @@ import com.felipebz.zpa.api.syntax.SyntaxViews
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class DeterministicFunctionCheck : AbstractBaseCheck() {
+public class DeterministicFunctionCheck : AbstractBaseCheck() {
 
     private val reportedFunctions = java.util.Collections.newSetFromMap(
         java.util.IdentityHashMap<AstNode, Boolean>()

@@ -15,7 +15,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class UnnecessaryLikeCheck : AbstractBaseCheck() {
+public class UnnecessaryLikeCheck : AbstractBaseCheck() {
 
     private val escapeRegex = Regex("[%_]")
 

@@ -8,7 +8,7 @@ package com.felipebz.flr.internal.toolkit
 import java.awt.Dimension
 import javax.swing.JTextPane
 
-class NoWrapJTextPane : JTextPane() {
+public class NoWrapJTextPane : JTextPane() {
     override fun getScrollableTracksViewportWidth(): Boolean {
         return (getUI().getPreferredSize(this).width
             <= parent.size.width)

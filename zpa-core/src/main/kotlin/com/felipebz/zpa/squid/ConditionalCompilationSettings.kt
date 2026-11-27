@@ -8,15 +8,15 @@ package com.felipebz.zpa.squid
 import java.util.*
 
 /** A `PLSQL_CCFLAGS` value: `TRUE`, `FALSE`, `NULL` or a `PLS_INTEGER`. */
-sealed class CcValue {
-    data object True : CcValue()
-    data object False : CcValue()
-    data object Null : CcValue()
-    data class Integer(val value: Int) : CcValue()
+public sealed class CcValue {
+    public data object True : CcValue()
+    public data object False : CcValue()
+    public data object Null : CcValue()
+    public data class Integer(val value: Int) : CcValue()
 }
 
 /** The target database version, as `DBMS_DB_VERSION.VERSION` and `DBMS_DB_VERSION.RELEASE`. */
-data class DatabaseVersion(val version: Int, val release: Int)
+public data class DatabaseVersion(val version: Int, val release: Int)
 
 /**
  * How the analyzed code is compiled: the `PLSQL_CCFLAGS` values and the target database version. With neither
@@ -26,30 +26,30 @@ data class DatabaseVersion(val version: Int, val release: Int)
  * is `NULL`, as Oracle compiles it. When false (only the database version is known, not how the code is compiled), such
  * a name is unknown, and a condition that depends on it stays undecided.
  */
-class ConditionalCompilationSettings(
+public class ConditionalCompilationSettings(
     flags: Map<String, CcValue> = emptyMap(),
-    val databaseVersion: DatabaseVersion? = null,
-    val unsetFlagsAreNull: Boolean = true
+    public val databaseVersion: DatabaseVersion? = null,
+    public val unsetFlagsAreNull: Boolean = true
 ) {
 
     /** Flag values by upper-cased name. */
-    val flags: Map<String, CcValue> =
+    public val flags: Map<String, CcValue> =
         Collections.unmodifiableMap(LinkedHashMap(flags.mapKeys { it.key.uppercase(Locale.ROOT) }))
 
-    val isActive: Boolean get() = flags.isNotEmpty() || databaseVersion != null
+    public val isActive: Boolean get() = flags.isNotEmpty() || databaseVersion != null
 
-    override fun equals(other: Any?) =
+    override fun equals(other: Any?): Boolean =
         other is ConditionalCompilationSettings && flags == other.flags && databaseVersion == other.databaseVersion &&
             unsetFlagsAreNull == other.unsetFlagsAreNull
 
-    override fun hashCode() = (31 * flags.hashCode() + databaseVersion.hashCode()) * 31 + unsetFlagsAreNull.hashCode()
+    override fun hashCode(): Int = (31 * flags.hashCode() + databaseVersion.hashCode()) * 31 + unsetFlagsAreNull.hashCode()
 
-    override fun toString() =
+    override fun toString(): String =
         "ConditionalCompilationSettings(flags=$flags, databaseVersion=$databaseVersion" + (if (unsetFlagsAreNull) ")" else ", unset flags unknown)")
 
-    companion object {
+    public companion object {
         @JvmField
-        val NONE = ConditionalCompilationSettings()
+        public val NONE: ConditionalCompilationSettings = ConditionalCompilationSettings()
 
         private val FLAG_NAME = Regex("[A-Za-z][A-Za-z0-9_$#]*")
         private val INTEGER = Regex("-?\\d+")
@@ -62,7 +62,7 @@ class ConditionalCompilationSettings(
          * @throws IllegalArgumentException for anything else
          */
         @JvmStatic
-        fun parseFlags(text: String): Map<String, CcValue> {
+        public fun parseFlags(text: String): Map<String, CcValue> {
             val result = LinkedHashMap<String, CcValue>()
             if (text.isBlank()) return result
             for (entry in text.split(',')) {
@@ -90,7 +90,7 @@ class ConditionalCompilationSettings(
          * @throws IllegalArgumentException for anything else
          */
         @JvmStatic
-        fun parseVersion(text: String): DatabaseVersion {
+        public fun parseVersion(text: String): DatabaseVersion {
             val match = VERSION.matchEntire(text.trim())
                 ?: throw IllegalArgumentException("Invalid database version '$text': expected version or version.release, e.g. 19 or 12.2")
             val version = match.groupValues[1].toIntOrNull()
@@ -101,7 +101,7 @@ class ConditionalCompilationSettings(
 
         /** Settings from the textual forms used by frontends; blank or null text means not configured. */
         @JvmStatic
-        fun of(flagsText: String?, versionText: String?): ConditionalCompilationSettings =
+        public fun of(flagsText: String?, versionText: String?): ConditionalCompilationSettings =
             ConditionalCompilationSettings(
                 if (flagsText.isNullOrBlank()) emptyMap() else parseFlags(flagsText),
                 if (versionText.isNullOrBlank()) null else parseVersion(versionText)

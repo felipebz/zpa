@@ -13,8 +13,9 @@ import com.felipebz.zpa.api.checks.PlSqlCheck
 import com.felipebz.zpa.api.checks.PlSqlVisitor
 import com.felipebz.zpa.api.semantics.HighlightingPair
 import com.felipebz.zpa.api.symbols.Symbol
+import com.felipebz.zpa.checks.IssueLocation
 
-data class AstScannerResult internal constructor(
+public data class AstScannerResult internal constructor(
     val executedChecks: List<PlSqlVisitor>,
     val linesWithNoSonar: Set<Int>,
     /**
@@ -42,12 +43,12 @@ data class AstScannerResult internal constructor(
     val highlightingPairs: List<HighlightingPair> = emptyList()
 )
 
-data class ZpaIssue internal constructor(
+public data class ZpaIssue internal constructor(
     val file: PlSqlFile,
     val check: PlSqlCheck,
     private val issue: PlSqlCheck.PreciseIssue
 ) {
-    val cost = issue.cost()
-    val primaryLocation = issue.primaryLocation()
-    val secondaryLocations = issue.secondaryLocations()
+    val cost: Int? = issue.cost()
+    val primaryLocation: IssueLocation = issue.primaryLocation()
+    val secondaryLocations: List<IssueLocation> = issue.secondaryLocations()
 }

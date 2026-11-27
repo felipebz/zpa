@@ -11,7 +11,7 @@ import java.io.IOException
 import java.nio.file.Path
 import kotlin.io.path.toPath
 
-class SonarQubePlSqlFile(val inputFile: InputFile) : PlSqlFile {
+internal class SonarQubePlSqlFile(val inputFile: InputFile) : PlSqlFile {
 
     override fun contents(): String =
         try {

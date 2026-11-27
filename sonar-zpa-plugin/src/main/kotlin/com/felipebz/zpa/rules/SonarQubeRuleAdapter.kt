@@ -15,7 +15,7 @@ import org.sonar.api.server.rule.RuleDescriptionSection.RuleDescriptionSectionKe
 import org.sonar.api.server.rule.RulesDefinition
 import org.sonar.api.rule.RuleStatus as SonarQubeRuleStatus
 
-class SonarQubeRuleAdapter(private val newRule: RulesDefinition.NewRule) : ZpaRule {
+internal class SonarQubeRuleAdapter(private val newRule: RulesDefinition.NewRule) : ZpaRule {
     override val key: String
         get() = newRule.key()
 

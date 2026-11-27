@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.rules
 
-class Repository(override val key: String) : ZpaRepository {
+public class Repository(override val key: String) : ZpaRepository {
 
     private val rules = mutableMapOf<String, ZpaRule>()
 
@@ -17,7 +17,7 @@ class Repository(override val key: String) : ZpaRepository {
 
     override fun rule(ruleKey: String): ZpaRule? = rules[ruleKey]
 
-    val availableRules: List<ZpaRule>
+    public val availableRules: List<ZpaRule>
         get() = rules.values.toList()
 
     override fun toString(): String = key

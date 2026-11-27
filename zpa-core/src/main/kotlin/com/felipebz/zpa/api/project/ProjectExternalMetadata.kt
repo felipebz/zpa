@@ -18,7 +18,7 @@ import java.util.*
  * aliases belong to the consumer.
  */
 @ZpaExperimentalApi
-class ProjectExternalMetadata private constructor(
+public class ProjectExternalMetadata private constructor(
     origin: String?,
     completeSchemas: Set<ProjectIdentifier>,
     relations: Map<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalRelation>,
@@ -27,10 +27,10 @@ class ProjectExternalMetadata private constructor(
     objectTypes: Map<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalObjectType>,
     subprograms: Map<SubprogramKey, List<ProjectExternalSubprogram>>,
     /** Every public synonym is supplied. */
-    val isPublicSynonymsComplete: Boolean
+    public val isPublicSynonymsComplete: Boolean
 ) {
     /** The opaque provenance label given to [builder]; empty only for [none]. */
-    val origin: Optional<String> = Optional.ofNullable(origin)
+    public val origin: Optional<String> = Optional.ofNullable(origin)
 
     private val completeSchemas: Set<ProjectIdentifier> = Collections.unmodifiableSet(LinkedHashSet(completeSchemas))
     private val relations: Map<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalRelation> =
@@ -53,21 +53,21 @@ class ProjectExternalMetadata private constructor(
     )
 
     /** Exact relation lookup: the caller asserts that the identity names a relation. */
-    fun findRelation(schema: ProjectIdentifier, relation: ProjectIdentifier): ProjectExternalLookup =
+    public fun findRelation(schema: ProjectIdentifier, relation: ProjectIdentifier): ProjectExternalLookup =
         lookup(schema, relation, null)
 
     /** Exact column lookup of an asserted relation identity. */
-    fun findColumn(schema: ProjectIdentifier, relation: ProjectIdentifier, column: ProjectIdentifier): ProjectExternalLookup =
+    public fun findColumn(schema: ProjectIdentifier, relation: ProjectIdentifier, column: ProjectIdentifier): ProjectExternalLookup =
         lookup(schema, relation, column)
 
     /** Whether [schema] was declared complete: every relation and object name of it is supplied. */
-    fun isSchemaComplete(schema: ProjectIdentifier): Boolean = schema in completeSchemas
+    public fun isSchemaComplete(schema: ProjectIdentifier): Boolean = schema in completeSchemas
 
     /**
      * The object of [schema] named [name]: a supplied object name, relation (as a table or view) or synonym. Empty
      * proves absence only when [isSchemaComplete] (for `PUBLIC`, [isPublicSynonymsComplete]).
      */
-    fun findObject(schema: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalObject> {
+    public fun findObject(schema: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalObject> {
         val key = schema to name
         val found = objects[key]
             ?: relations[key]?.let { ProjectExternalObject.of(schema, name, if (it.isView) ProjectExternalObject.Kind.VIEW else ProjectExternalObject.Kind.TABLE) }
@@ -78,13 +78,13 @@ class ProjectExternalMetadata private constructor(
     }
 
     /** The synonym [owner].[name] (owner `PUBLIC` for a public synonym), when supplied. */
-    fun findSynonym(owner: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalSynonym> = Optional.ofNullable(synonyms[owner to name])
+    public fun findSynonym(owner: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalSynonym> = Optional.ofNullable(synonyms[owner to name])
 
     /**
      * The object type [owner].[name], with what it declares, when supplied. The name is the type's own, not a synonym of
      * it: following a synonym is the reader's, from its own schema. Empty never proves absence.
      */
-    fun findObjectType(owner: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalObjectType> =
+    public fun findObjectType(owner: ProjectIdentifier, name: ProjectIdentifier): Optional<ProjectExternalObjectType> =
         Optional.ofNullable(objectTypes[owner to name])
 
     /**
@@ -93,7 +93,7 @@ class ProjectExternalMetadata private constructor(
      * not synonyms of them: following a synonym is the reader's, from its own schema. Empty never proves absence.
      * Runtime-unmodifiable.
      */
-    fun findSubprograms(owner: ProjectIdentifier, packageName: ProjectIdentifier?, name: ProjectIdentifier): List<ProjectExternalSubprogram> =
+    public fun findSubprograms(owner: ProjectIdentifier, packageName: ProjectIdentifier?, name: ProjectIdentifier): List<ProjectExternalSubprogram> =
         subprograms[SubprogramKey(owner, packageName, name)]?.let { Collections.unmodifiableList(it) }.orEmpty()
 
     private fun lookup(schema: ProjectIdentifier, relationName: ProjectIdentifier, columnName: ProjectIdentifier?): ProjectExternalLookup {
@@ -128,38 +128,38 @@ class ProjectExternalMetadata private constructor(
      * Collects coverage, relations, object names, synonyms, object types and subprograms; not thread-safe. [build] copies its state,
      * so later changes never affect a built snapshot. Obtained only through [ProjectExternalMetadata.builder].
      */
-    sealed class Builder {
+    public sealed class Builder {
         /** Declares that every relation and object name of [dictionarySchema] (an exact dictionary name) is supplied. */
-        abstract fun completeSchema(dictionarySchema: String): Builder
+        public abstract fun completeSchema(dictionarySchema: String): Builder
 
         /** @throws IllegalArgumentException if a relation with the same schema and name was already added */
-        abstract fun relation(relation: ProjectExternalRelation): Builder
+        public abstract fun relation(relation: ProjectExternalRelation): Builder
 
         /**
          * Adds an object name. The same object may be added again; @throws IllegalArgumentException if another kind
          * was already added under its schema and name
          */
-        abstract fun schemaObject(schemaObject: ProjectExternalObject): Builder
+        public abstract fun schemaObject(schemaObject: ProjectExternalObject): Builder
 
         /** @throws IllegalArgumentException if a synonym with the same owner and name was already added */
-        abstract fun synonym(synonym: ProjectExternalSynonym): Builder
+        public abstract fun synonym(synonym: ProjectExternalSynonym): Builder
 
         /**
          * Adds an object type with what it declares; it is also an object name of kind TYPE. @throws
          * IllegalArgumentException if a type with the same owner and name was already added
          */
-        abstract fun objectType(objectType: ProjectExternalObjectType): Builder
+        public abstract fun objectType(objectType: ProjectExternalObjectType): Builder
 
         /**
          * Adds an overload of a subprogram of the dictionary; its package or standalone subprogram is also an object
          * name. @throws IllegalArgumentException if the same overload was already added
          */
-        abstract fun subprogram(subprogram: ProjectExternalSubprogram): Builder
+        public abstract fun subprogram(subprogram: ProjectExternalSubprogram): Builder
 
         /** Declares that every public synonym is supplied. */
-        abstract fun completePublicSynonyms(): Builder
+        public abstract fun completePublicSynonyms(): Builder
 
-        abstract fun build(): ProjectExternalMetadata
+        public abstract fun build(): ProjectExternalMetadata
     }
 
     private class CollectingBuilder(private val origin: String) : Builder() {
@@ -220,17 +220,17 @@ class ProjectExternalMetadata private constructor(
             ProjectExternalMetadata(origin, completeSchemas, relations, objects, synonyms, objectTypes, subprograms.mapValues { it.value.toList() }, publicSynonymsComplete)
     }
 
-    companion object {
+    public companion object {
         private const val SYSTEM_PREFIX = "SYS_"
         private val NONE = ProjectExternalMetadata(null, emptySet(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), false)
 
         /** No external metadata: every lookup is UNAVAILABLE. */
         @JvmStatic
-        fun none(): ProjectExternalMetadata = NONE
+        public fun none(): ProjectExternalMetadata = NONE
 
         /** @param origin an opaque, nonblank provenance label (for example a database and acquisition time) */
         @JvmStatic
-        fun builder(origin: String): Builder {
+        public fun builder(origin: String): Builder {
             require(origin.isNotBlank()) { "The origin must not be blank" }
             return CollectingBuilder(origin)
         }

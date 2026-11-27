@@ -21,9 +21,9 @@ import java.util.*
  * that the source compiles.
  */
 @ZpaExperimentalApi
-class ProjectExternalTypeDescription private constructor(
-    val status: Status,
-    val source: ProjectTypeDescription,
+public class ProjectExternalTypeDescription private constructor(
+    public val status: Status,
+    public val source: ProjectTypeDescription,
     anchor: ProjectTypeReference.Anchor?,
     anchorName: ProjectQualifiedName?,
     relationName: ProjectQualifiedName?,
@@ -33,7 +33,7 @@ class ProjectExternalTypeDescription private constructor(
     synonyms: List<ProjectExternalSynonym>,
     capturingObject: ProjectExternalObject?
 ) {
-    enum class Status {
+    public enum class Status {
         /**
          * The reading binds to the found relation (and column): scope captures are excluded. An unqualified relation
          * name is an object of the compilation schema, else its private synonym, else a public synonym ([synonyms]); a
@@ -95,36 +95,36 @@ class ProjectExternalTypeDescription private constructor(
      * that stopped with a pending [ProjectTypeDescription.fieldPath] is interpreted as a `%TYPE` anchor: a field of a
      * `%ROWTYPE` value (`g_cust.name%TYPE`, `g_cust customer%ROWTYPE`) is read as the column `customer.name%TYPE`.
      */
-    val anchor: Optional<ProjectTypeReference.Anchor> = Optional.ofNullable(anchor)
+    public val anchor: Optional<ProjectTypeReference.Anchor> = Optional.ofNullable(anchor)
 
     /** The written name of that anchor, followed by the pending field path of the source walk, if any. */
-    val anchorName: Optional<ProjectQualifiedName> = Optional.ofNullable(anchorName)
+    public val anchorName: Optional<ProjectQualifiedName> = Optional.ofNullable(anchorName)
 
     /** The interpreted relation reading as `[schema, relation]`. */
-    val relationName: Optional<ProjectQualifiedName> = Optional.ofNullable(relationName)
+    public val relationName: Optional<ProjectQualifiedName> = Optional.ofNullable(relationName)
 
     /** The exact lookup of that reading, when it was performed. */
-    val lookup: Optional<ProjectExternalLookup> = Optional.ofNullable(lookup)
+    public val lookup: Optional<ProjectExternalLookup> = Optional.ofNullable(lookup)
 
     /**
      * Project declarations bearing on the result: the capturing or rejecting declaration for [Status.NOT_EXTERNAL],
      * the followed values for [Status.CONFLICT], and otherwise the possible captors (declarations named like the
      * anchor's prefixes) and conditionally compiled declarations the answer would rest on. Runtime-unmodifiable.
      */
-    val sourceCandidates: List<ProjectDeclarationView> = immutableList(sourceCandidates)
+    public val sourceCandidates: List<ProjectDeclarationView> = immutableList(sourceCandidates)
 
     /** Competing external relations (see [Status.CONFLICT]). Runtime-unmodifiable. */
-    val externalCandidates: List<ProjectExternalRelation> = immutableList(externalCandidates)
+    public val externalCandidates: List<ProjectExternalRelation> = immutableList(externalCandidates)
 
     /**
      * The synonyms the relation reading went through, in order: the synonym the written name found first, then the
      * synonym each target is, up to [relationName] (or to the database link or object it ends at). Empty when the
      * name is a relation itself. Runtime-unmodifiable.
      */
-    val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
+    public val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
 
     /** The external object that takes the anchor instead of a relation (see [Status.NOT_EXTERNAL]). */
-    val capturingObject: Optional<ProjectExternalObject> = Optional.ofNullable(capturingObject)
+    public val capturingObject: Optional<ProjectExternalObject> = Optional.ofNullable(capturingObject)
 
     init {
         require((anchor == null) == (anchorName == null)) { "Anchor kind and name come together" }

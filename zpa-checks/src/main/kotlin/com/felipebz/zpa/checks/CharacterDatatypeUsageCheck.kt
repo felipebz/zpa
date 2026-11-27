@@ -15,7 +15,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class CharacterDatatypeUsageCheck : AbstractBaseCheck() {
+public class CharacterDatatypeUsageCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CHARACTER_DATAYPE)
@@ -28,8 +28,8 @@ class CharacterDatatypeUsageCheck : AbstractBaseCheck() {
         }
     }
 
-    companion object {
-        val CHAR_DATATYPE = arrayOf(PlSqlKeyword.CHAR, PlSqlKeyword.VARCHAR)
+    public companion object {
+        public val CHAR_DATATYPE: Array<PlSqlKeyword> = arrayOf(PlSqlKeyword.CHAR, PlSqlKeyword.VARCHAR)
     }
 
 }

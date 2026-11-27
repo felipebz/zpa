@@ -13,7 +13,7 @@ import com.felipebz.zpa.api.project.ProjectQualifiedName
  * the local name resolution and, for declarations in other files, the prepared project decide it.
  */
 @ZpaExperimentalApi
-sealed interface ValueCategory {
+public sealed interface ValueCategory {
     /**
      * A record: a `%ROWTYPE` of a table, view or cursor, or a variable of a `RECORD` type. [relation] tells, for a
      * [RecordOrigin.ROWTYPE] record, the relation whose columns its fields follow, when the analysis knows it.
@@ -21,69 +21,69 @@ sealed interface ValueCategory {
      * follow; null when the record follows none the analysis read: a relation's columns, a `RECORD` type, a cursor's
      * `RETURN` type.
      */
-    class Record(val origin: RecordOrigin, val relation: RecordRelation? = null, val selectList: RecordSelectList? = null) : ValueCategory {
-        override fun equals(other: Any?) = other is Record && origin == other.origin && relation == other.relation && selectList == other.selectList
+    public class Record(public val origin: RecordOrigin, public val relation: RecordRelation? = null, public val selectList: RecordSelectList? = null) : ValueCategory {
+        override fun equals(other: Any?): Boolean = other is Record && origin == other.origin && relation == other.relation && selectList == other.selectList
 
-        override fun hashCode() = (origin.hashCode() * 31 + (relation?.hashCode() ?: 0)) * 31 + (selectList?.hashCode() ?: 0)
+        override fun hashCode(): Int = (origin.hashCode() * 31 + (relation?.hashCode() ?: 0)) * 31 + (selectList?.hashCode() ?: 0)
 
-        override fun toString() = "Record($origin${relation?.let { ", $it" } ?: ""}${selectList?.let { ", $it" } ?: ""})"
+        override fun toString(): String = "Record($origin${relation?.let { ", $it" } ?: ""}${selectList?.let { ", $it" } ?: ""})"
     }
 
     /**
      * A collection; [kind] is null when the declaration that would tell is not in the file. [element] is the category
      * of its elements.
      */
-    class Collection(val kind: CollectionKind?, val element: ValueCategory) : ValueCategory {
-        override fun equals(other: Any?) = other is Collection && kind == other.kind && element == other.element
+    public class Collection(public val kind: CollectionKind?, public val element: ValueCategory) : ValueCategory {
+        override fun equals(other: Any?): Boolean = other is Collection && kind == other.kind && element == other.element
 
-        override fun hashCode() = (kind?.hashCode() ?: 0) * 31 + element.hashCode()
+        override fun hashCode(): Int = (kind?.hashCode() ?: 0) * 31 + element.hashCode()
 
-        override fun toString() = "Collection(${kind ?: "?"} of $element)"
+        override fun toString(): String = "Collection(${kind ?: "?"} of $element)"
     }
 
     /** An instance of an object type. */
-    object ObjectInstance : ValueCategory {
-        override fun toString() = "ObjectInstance"
+    public object ObjectInstance : ValueCategory {
+        override fun toString(): String = "ObjectInstance"
     }
 
     /** A cursor variable (`REF CURSOR`, `SYS_REFCURSOR`). */
-    object CursorVariable : ValueCategory {
-        override fun toString() = "CursorVariable"
+    public object CursorVariable : ValueCategory {
+        override fun toString(): String = "CursorVariable"
     }
 
     /** A value of a predefined scalar type; [family] is null when the analysis does not place the type in one. */
-    class Scalar(val family: ScalarFamily?) : ValueCategory {
-        override fun equals(other: Any?) = other is Scalar && family == other.family
+    public class Scalar(public val family: ScalarFamily?) : ValueCategory {
+        override fun equals(other: Any?): Boolean = other is Scalar && family == other.family
 
-        override fun hashCode() = family.hashCode()
+        override fun hashCode(): Int = family.hashCode()
 
-        override fun toString() = "Scalar(${family ?: "?"})"
+        override fun toString(): String = "Scalar(${family ?: "?"})"
     }
 
     /** Not decided; [reasons] says what the analysis could not see. Never a proof of any category. */
-    class Unknown(reasons: Set<Uncertainty>) : ValueCategory {
-        val reasons: Set<Uncertainty> = reasons.toSet()
+    public class Unknown(reasons: Set<Uncertainty>) : ValueCategory {
+        public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?) = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
 
-        override fun hashCode() = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode()
 
-        override fun toString() = "Unknown$reasons"
+        override fun toString(): String = "Unknown$reasons"
     }
 
     /** No evidence: the file was not analyzed, or the node is not such a name. */
-    class Unavailable(val reason: Unavailability) : ValueCategory {
-        override fun equals(other: Any?) = other is Unavailable && reason == other.reason
+    public class Unavailable(public val reason: Unavailability) : ValueCategory {
+        override fun equals(other: Any?): Boolean = other is Unavailable && reason == other.reason
 
-        override fun hashCode() = reason.hashCode()
+        override fun hashCode(): Int = reason.hashCode()
 
-        override fun toString() = "Unavailable($reason)"
+        override fun toString(): String = "Unavailable($reason)"
     }
 }
 
 /** The family of a predefined scalar type. */
 @ZpaExperimentalApi
-enum class ScalarFamily {
+public enum class ScalarFamily {
     /** NUMBER, PLS_INTEGER, BINARY_FLOAT, BINARY_DOUBLE and their predefined subtypes. */
     NUMERIC,
 
@@ -111,24 +111,24 @@ enum class ScalarFamily {
 
 /** The relation a `%ROWTYPE` record's fields follow, in order. */
 @ZpaExperimentalApi
-sealed interface RecordRelation {
+public sealed interface RecordRelation {
     /**
      * The relation written before `%ROWTYPE`, or the one a query selects all the columns of (`SELECT *` or `SELECT x.*`
      * from that relation alone): its columns, in its order. [name] is the name as written: a table, a view or a synonym,
      * or a package cursor the analysis cannot rule out (a package the project does not have, or one it cannot place in
      * the unit's schema).
      */
-    class Named(val name: ProjectQualifiedName) : RecordRelation {
-        override fun equals(other: Any?) = other is Named && name == other.name
+    public class Named(public val name: ProjectQualifiedName) : RecordRelation {
+        override fun equals(other: Any?): Boolean = other is Named && name == other.name
 
-        override fun hashCode() = name.hashCode()
+        override fun hashCode(): Int = name.hashCode()
 
-        override fun toString() = "Named($name)"
+        override fun toString(): String = "Named($name)"
     }
 
     /** The row of a query with its own select list: no relation's columns, whatever relations it reads. */
-    object QueryColumns : RecordRelation {
-        override fun toString() = "QueryColumns"
+    public object QueryColumns : RecordRelation {
+        override fun toString(): String = "QueryColumns"
     }
 }
 
@@ -139,16 +139,16 @@ sealed interface RecordRelation {
  * fields. Oracle rejects a record whose select list repeats a name (PLS-00402), while the cursor itself compiles.
  */
 @ZpaExperimentalApi
-class RecordSelectList internal constructor(items: List<SelectListItem>) {
-    val items: List<SelectListItem> = java.util.List.copyOf(items)
+public class RecordSelectList internal constructor(items: List<SelectListItem>) {
+    public val items: List<SelectListItem> = java.util.List.copyOf(items)
 
-    val complete: Boolean get() = items.all { it.name != null }
+    public val complete: Boolean get() = items.all { it.name != null }
 
-    override fun equals(other: Any?) = other is RecordSelectList && items == other.items
+    override fun equals(other: Any?): Boolean = other is RecordSelectList && items == other.items
 
-    override fun hashCode() = items.hashCode()
+    override fun hashCode(): Int = items.hashCode()
 
-    override fun toString() = items.joinToString(", ", "[", "]") { it.name ?: "?" }
+    override fun toString(): String = items.joinToString(", ", "[", "]") { it.name ?: "?" }
 }
 
 /**
@@ -156,17 +156,17 @@ class RecordSelectList internal constructor(items: List<SelectListItem>) {
  * its spelling), null when not known, and the [declaration] [FieldBinding.Field] gives for it.
  */
 @ZpaExperimentalApi
-class SelectListItem internal constructor(val name: String?, val declaration: FieldDeclaration) {
-    override fun equals(other: Any?) = other is SelectListItem && name == other.name && declaration == other.declaration
+public class SelectListItem internal constructor(public val name: String?, public val declaration: FieldDeclaration) {
+    override fun equals(other: Any?): Boolean = other is SelectListItem && name == other.name && declaration == other.declaration
 
-    override fun hashCode() = (name?.hashCode() ?: 0) * 31 + declaration.hashCode()
+    override fun hashCode(): Int = (name?.hashCode() ?: 0) * 31 + declaration.hashCode()
 
-    override fun toString() = "${name ?: "?"}=$declaration"
+    override fun toString(): String = "${name ?: "?"}=$declaration"
 }
 
 /** Where a record's type comes from. */
 @ZpaExperimentalApi
-enum class RecordOrigin {
+public enum class RecordOrigin {
     /** `%ROWTYPE` of a table, view or cursor, or the record of a cursor `FOR` loop. */
     ROWTYPE,
 
@@ -176,7 +176,7 @@ enum class RecordOrigin {
 
 /** The kind of a collection type. */
 @ZpaExperimentalApi
-enum class CollectionKind {
+public enum class CollectionKind {
     /** `TABLE OF … INDEX BY …`. */
     ASSOCIATIVE_ARRAY,
 

@@ -19,56 +19,56 @@ import com.felipebz.zpa.squid.PlSqlAstWalker
 import java.util.*
 
 @OptIn(ZpaExperimentalApi::class)
-open class PlSqlVisitor {
+public open class PlSqlVisitor {
 
-    lateinit var context: PlSqlVisitorContext
-    lateinit var activeRule: ZpaActiveRule
+    public lateinit var context: PlSqlVisitorContext
+    public lateinit var activeRule: ZpaActiveRule
       internal set
 
     private val astNodeTypesToVisit = mutableSetOf<AstNodeType>()
     private val syntaxSubscriptions = IdentityHashMap<AstNodeType, IdentityHashMap<SyntaxViewKind<*>, SyntaxViewSubscription<*>>>()
 
-    fun subscribedKinds(): Set<AstNodeType> = astNodeTypesToVisit
+    public fun subscribedKinds(): Set<AstNodeType> = astNodeTypesToVisit
 
-    open fun startScan() {
+    public open fun startScan() {
         // default implementation does nothing
     }
 
-    open fun init() {
+    public open fun init() {
         // default implementation does nothing
     }
 
-    open fun visitFile(node: AstNode) {
+    public open fun visitFile(node: AstNode) {
         // default implementation does nothing
     }
 
-    open fun leaveFile(node: AstNode) {
+    public open fun leaveFile(node: AstNode) {
         // default implementation does nothing
     }
 
-    open fun visitNode(node: AstNode) {
+    public open fun visitNode(node: AstNode) {
         // default implementation does nothing
     }
 
-    open fun visitToken(token: Token) {
+    public open fun visitToken(token: Token) {
         // default implementation does nothing
     }
 
-    open fun visitComment(trivia: Trivia, content: String) {
+    public open fun visitComment(trivia: Trivia, content: String) {
         // default implementation does nothing
     }
 
-    open fun leaveNode(node: AstNode) {
+    public open fun leaveNode(node: AstNode) {
         // default implementation does nothing
     }
 
-    fun subscribeTo(vararg astNodeTypes: AstNodeType) {
+    public fun subscribeTo(vararg astNodeTypes: AstNodeType) {
         astNodeTypesToVisit.addAll(astNodeTypes)
     }
 
     /** Subscribes to a typed view of the corresponding syntax construct. */
     @ZpaExperimentalApi
-    fun <T : SyntaxView> subscribeTo(
+    public fun <T : SyntaxView> subscribeTo(
         kind: SyntaxViewKind<T>,
         consumer: SyntaxViewConsumer<in T>
     ) {
@@ -86,7 +86,7 @@ open class PlSqlVisitor {
         syntaxSubscriptions[node.type]?.values?.forEach { it.dispatch(node) }
     }
 
-    fun scanFile(context: PlSqlVisitorContext) {
+    public fun scanFile(context: PlSqlVisitorContext) {
         val walker = PlSqlAstWalker(setOf(this))
         walker.walk(context)
     }

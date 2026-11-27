@@ -16,7 +16,7 @@ import com.felipebz.zpa.api.semantics.UsageEvidence
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
-class UnusedCursorCheck : AbstractBaseCheck() {
+public class UnusedCursorCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CURSOR_DECLARATION)

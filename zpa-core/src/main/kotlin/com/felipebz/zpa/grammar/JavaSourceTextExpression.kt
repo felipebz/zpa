@@ -10,7 +10,7 @@ import com.felipebz.flr.internal.matchers.Matcher
 import com.felipebz.flr.internal.vm.Machine
 import com.felipebz.flr.internal.vm.NativeExpression
 
-object JavaSourceTextExpression : NativeExpression(), Matcher {
+public object JavaSourceTextExpression : NativeExpression(), Matcher {
     override fun execute(machine: Machine) {
         var offset = 0
         while (offset < machine.length) {

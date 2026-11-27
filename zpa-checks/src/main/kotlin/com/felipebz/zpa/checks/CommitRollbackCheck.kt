@@ -16,7 +16,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("30min")
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
 @ActivatedByDefault
-class CommitRollbackCheck : AbstractBaseCheck() {
+public class CommitRollbackCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.COMMIT_STATEMENT, PlSqlGrammar.ROLLBACK_STATEMENT)

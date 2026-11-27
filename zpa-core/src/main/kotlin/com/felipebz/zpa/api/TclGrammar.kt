@@ -17,7 +17,7 @@ import com.felipebz.zpa.api.PlSqlTokenType.INTEGER_LITERAL
 import com.felipebz.zpa.api.PlSqlTokenType.STRING_LITERAL
 import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
-enum class TclGrammar : GrammarRuleKey {
+public enum class TclGrammar : GrammarRuleKey {
 
     TRANSACTION_NAME,
 
@@ -30,8 +30,8 @@ enum class TclGrammar : GrammarRuleKey {
     LOCK_TABLE_EXPRESSION,
     TCL_COMMAND;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             b.rule(COMMIT_EXPRESSION).define(
                     COMMIT,
                     b.optional(WORK),

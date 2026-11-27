@@ -14,7 +14,7 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class VariableInitializationWithFunctionCallCheck : AbstractBaseCheck() {
+public class VariableInitializationWithFunctionCallCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.DEFAULT_VALUE_ASSIGNMENT)

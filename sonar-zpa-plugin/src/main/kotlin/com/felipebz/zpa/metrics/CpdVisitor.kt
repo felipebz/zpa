@@ -13,7 +13,7 @@ import org.sonar.api.batch.fs.InputFile
 import org.sonar.api.batch.sensor.SensorContext
 import org.sonar.api.batch.sensor.cpd.NewCpdTokens
 
-class CpdVisitor(context: SensorContext, inputFile: InputFile) : PlSqlCheck() {
+internal class CpdVisitor(context: SensorContext, inputFile: InputFile) : PlSqlCheck() {
 
     private val newCpdTokens: NewCpdTokens = context.newCpdTokens().onFile(inputFile)
 

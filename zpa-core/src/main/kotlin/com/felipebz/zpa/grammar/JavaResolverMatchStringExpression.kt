@@ -11,7 +11,7 @@ import com.felipebz.flr.internal.vm.Machine
 import com.felipebz.flr.internal.vm.NativeExpression
 import com.felipebz.zpa.api.PlSqlPunctuator
 
-object JavaResolverMatchStringExpression : NativeExpression(), Matcher {
+public object JavaResolverMatchStringExpression : NativeExpression(), Matcher {
     override fun execute(machine: Machine) {
         if (machine.length > 0) {
             val token = machine.tokenAt(0)

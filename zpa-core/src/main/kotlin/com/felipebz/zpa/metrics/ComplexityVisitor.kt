@@ -10,9 +10,9 @@ import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.checks.PlSqlCheck
 
-open class ComplexityVisitor : PlSqlCheck() {
+public open class ComplexityVisitor : PlSqlCheck() {
 
-    var complexity: Int = 0
+    public var complexity: Int = 0
         private set
 
     override fun init() {

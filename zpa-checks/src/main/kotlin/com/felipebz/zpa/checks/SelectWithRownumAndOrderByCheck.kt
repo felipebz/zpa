@@ -14,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("20min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
-class SelectWithRownumAndOrderByCheck : AbstractBaseCheck() {
+public class SelectWithRownumAndOrderByCheck : AbstractBaseCheck() {
 
     override fun init() {
         subscribeTo(DmlGrammar.SELECT_EXPRESSION)

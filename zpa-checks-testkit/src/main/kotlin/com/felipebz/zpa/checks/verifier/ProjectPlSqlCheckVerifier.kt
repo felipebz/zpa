@@ -21,16 +21,16 @@ import java.nio.file.Path
  * [verify] are prepared before any of them is scanned. Expectations are written as for [PlSqlCheckVerifier]; the
  * details a fixture writes (message, columns, cost, secondary locations) are checked.
  */
-class ProjectPlSqlCheckVerifier private constructor() {
+public class ProjectPlSqlCheckVerifier private constructor() {
 
-    companion object {
+    public companion object {
         /**
          * [conditionalCompilation] applies to the preparation and to the scan alike. With [errorRecovery] off, a source
          * that does not parse fails.
          */
         @JvmStatic
         @JvmOverloads
-        fun verify(
+        public fun verify(
             sources: Collection<ProjectTestSource>,
             check: PlSqlCheck,
             metadata: FormsMetadata? = null,

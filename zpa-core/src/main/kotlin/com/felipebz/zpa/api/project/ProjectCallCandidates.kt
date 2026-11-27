@@ -18,9 +18,9 @@ import com.felipebz.zpa.project.ProjectCallUncertainty as InternalCallUncertaint
  * runtime-unmodifiable.
  */
 @ZpaExperimentalApi
-class ProjectCallCandidates private constructor(
-    val status: Status,
-    val target: ProjectCallTarget,
+public class ProjectCallCandidates private constructor(
+    public val status: Status,
+    public val target: ProjectCallTarget,
     candidates: List<ProjectSubprogramView>,
     uncertainties: Collection<ProjectCallUncertainty>,
     packageSpecifications: List<ProjectDeclarationView>,
@@ -32,7 +32,7 @@ class ProjectCallCandidates private constructor(
      * In precedence order: NOT_PREPARED, INCOMPLETE_INDEX, AMBIGUOUS_TARGET, PARTIAL_DECLARATIONS,
      * SYNONYM_TARGET_NOT_IN_PROJECT, UNKNOWN_PACKAGE, NOT_FOUND_IN_PROJECT, FOUND.
      */
-    enum class Status {
+    public enum class Status {
         FOUND,
         NOT_FOUND_IN_PROJECT,
         UNKNOWN_PACKAGE,
@@ -54,23 +54,23 @@ class ProjectCallCandidates private constructor(
      * The synonyms the target's first segment was read through, in order, when the snapshot follows synonyms
      * ([ProjectSnapshot.preferring] with metadata); empty when no synonym takes it. Runtime-unmodifiable.
      */
-    val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
+    public val synonyms: List<ProjectExternalSynonym> = immutableList(synonyms)
 
     /** `[owner, name]` of the object the [synonyms] end at; empty when they end at a database link or a cycle. */
-    val synonymTarget: Optional<ProjectQualifiedName> = Optional.ofNullable(synonymTarget)
+    public val synonymTarget: Optional<ProjectQualifiedName> = Optional.ofNullable(synonymTarget)
 
     /** Package SPECIFICATION and STANDALONE procedures/functions in index order, never deduplicated or ranked. */
-    val candidates: List<ProjectSubprogramView> = immutableList(candidates)
+    public val candidates: List<ProjectSubprogramView> = immutableList(candidates)
 
-    val uncertainties: Set<ProjectCallUncertainty> =
+    public val uncertainties: Set<ProjectCallUncertainty> =
         Collections.unmodifiableSet(EnumSet.noneOf(ProjectCallUncertainty::class.java).apply { addAll(uncertainties) })
 
     /** Retained specifications of every package interpretation considered, in index order. */
-    val packageSpecifications: List<ProjectDeclarationView> =
+    public val packageSpecifications: List<ProjectDeclarationView> =
         immutableList(packageSpecifications)
 
     /** Nonempty exactly for [Status.INCOMPLETE_INDEX]. */
-    val failures: List<ProjectPreparationFailure> = immutableList(failures)
+    public val failures: List<ProjectPreparationFailure> = immutableList(failures)
 
     init {
         require(this.failures.isEmpty() != (status == Status.INCOMPLETE_INDEX)) {

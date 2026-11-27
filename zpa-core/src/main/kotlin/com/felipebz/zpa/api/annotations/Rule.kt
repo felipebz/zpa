@@ -7,7 +7,7 @@ package com.felipebz.zpa.api.annotations
 
 @Retention
 @Target(AnnotationTarget.CLASS, AnnotationTarget.FILE)
-annotation class Rule(val key: String = "",
+public annotation class Rule(val key: String = "",
                       val name: String = "",
                       val description: String = "",
                       val priority: Priority = Priority.MAJOR,

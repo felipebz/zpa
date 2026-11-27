@@ -5,7 +5,7 @@
 
 package com.felipebz.zpa.utils.log
 
-class ZpaLogger(private val logger: java.util.logging.Logger) : Logger {
+public class ZpaLogger(private val logger: java.util.logging.Logger) : Logger {
 
     private fun format(msg: String, args: Array<out Any?>): String {
         var result = msg

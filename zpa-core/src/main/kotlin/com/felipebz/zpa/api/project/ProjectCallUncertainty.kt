@@ -9,7 +9,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
 /** Why a call target cannot be settled from the project; several may hold at once. */
 @ZpaExperimentalApi
-enum class ProjectCallUncertainty {
+public enum class ProjectCallUncertainty {
     /**
      * More than one namespace interpretation of the written name has project evidence. A standalone callable whose
      * heading names it but whose signature was not retained is evidence too, without being a candidate.

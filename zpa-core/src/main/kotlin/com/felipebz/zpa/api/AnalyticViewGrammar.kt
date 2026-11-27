@@ -17,7 +17,7 @@ import com.felipebz.zpa.sslr.PlSqlGrammarBuilder
 
 internal val ANALYTIC_VIEW_MEASURE_CONTEXT: ContextKey<Boolean> = ContextKey()
 
-enum class AnalyticViewGrammar : GrammarRuleKey {
+public enum class AnalyticViewGrammar : GrammarRuleKey {
     HIERARCHY_REFERENCE,
     HIERARCHIES_CLAUSE,
     FILTER_FACT_CLAUSE,
@@ -43,8 +43,8 @@ enum class AnalyticViewGrammar : GrammarRuleKey {
     AV_RANK_EXPRESSION,
     AV_RANK_CLAUSE;
 
-    companion object {
-        fun buildOn(b: PlSqlGrammarBuilder) {
+    public companion object {
+        public fun buildOn(b: PlSqlGrammarBuilder) {
             val qualifiedName = b.sequence(IDENTIFIER_NAME, b.optional(DOT, IDENTIFIER_NAME))
 
             b.rule(HIERARCHY_REFERENCE).define(qualifiedName)

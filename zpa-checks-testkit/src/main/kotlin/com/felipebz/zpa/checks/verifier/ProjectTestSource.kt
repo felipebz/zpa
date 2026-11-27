@@ -6,7 +6,7 @@
 package com.felipebz.zpa.checks.verifier
 
 /** A source file participating in a project-aware check verification. */
-class ProjectTestSource(
-    val fileName: String,
-    val contents: String
+public class ProjectTestSource(
+    public val fileName: String,
+    public val contents: String
 )
