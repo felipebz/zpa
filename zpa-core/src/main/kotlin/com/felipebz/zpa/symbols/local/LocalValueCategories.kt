@@ -257,6 +257,8 @@ internal class LocalValueCategories(
             formsBuiltIn(reference, analysis)?.let { return elements(it, lists.drop(1), region) }
             val written = QualifiedName(listOf(reference.name) + reference.segments.map { it.name })
             walk.constructorResult(written, region)?.let { return elements(it, lists.drop(1), region) }
+            // A constructor or a static method of an object type of the metadata.
+            walk.externalTypeCall(written, region)?.let { return elements(it, lists.drop(1), region) }
         }
         val value = nameEvidence(reference, steps, reference.segments.size)
         if (value.terminal != LocalTypeEvidence.Terminal.UNKNOWN || value.incomplete != null || reference.segments.isEmpty()) return elements(value, lists, region)

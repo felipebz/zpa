@@ -712,13 +712,21 @@ internal class LocalTypeWalk(
 
     /**
      * Evidence of the result of a call of [name] that nothing local takes, when the project describes [name] as an object
-     * type: its constructor, user-defined or the default one, builds a value of that type. Null otherwise.
+     * type (its constructor, user-defined or the default one) or as a collection type, standalone or of a package (a
+     * nested table or a varray built from its elements, or an associative array from an empty qualified expression):
+     * the call builds a value of that type. Null otherwise.
      */
     fun constructorResult(name: QualifiedName, region: LocalRegionId): LocalTypeEvidence? {
         val snapshot = snapshot?.takeIf { prepared } ?: return null
         val described = snapshot.describeExternalType(ProjectQualifiedName.wrap(name), packageOwner(region), metadata, compilationSchema(region))
-        val type = described.source.declaration.orElse(null) as? ProjectStandaloneTypeView ?: return null
-        if (described.source.status != ProjectTypeDescription.Status.DECLARED_TYPE || type.shape.orElse(null) != PublicTypeShape.OBJECT) return null
+        if (described.source.status != ProjectTypeDescription.Status.DECLARED_TYPE) return null
+        val type = described.source.declaration.orElse(null) as? ProjectShapedTypeView ?: return null
+        val constructs = when (type.shape.orElse(null)) {
+            PublicTypeShape.OBJECT -> type is ProjectStandaloneTypeView
+            PublicTypeShape.COLLECTION -> true
+            else -> false
+        }
+        if (!constructs) return null
         return LocalTypeEvidence(ProjectArgumentType.described(described, null), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, described)
     }
 

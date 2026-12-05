@@ -158,6 +158,16 @@ class ExternalObjectTypeCallTest {
     }
 
     @Test
+    fun theConstructorOfACollectionTypeOfTheMetadataChoosesTheOverload() {
+        val listKit = "create package pk_list as\n" +
+            "  function chk(a sys.odcivarchar2list) return number;\n" +
+            "  function chk(a varchar2) return number;\n" +
+            "end;\n/\n"
+        val user = "create procedure run_list is\n  n number;\nbegin\n  n := pk_list.chk(sys.odcivarchar2list('a'));\nend;\n/\n"
+        assertThat(answers(listKit, user, "pk_list.chk", withList)).containsExactly("4:RESOLVED (a sys.odcivarchar2list)")
+    }
+
+    @Test
     fun aCastToAnObjectTypeIsAValueOfIt() {
         val user = "create procedure run_cast is\n" +
             "  n number;\n" +

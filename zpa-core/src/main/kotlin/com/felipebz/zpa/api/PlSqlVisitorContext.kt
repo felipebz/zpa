@@ -427,8 +427,9 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * element or a call result (`v(i).f`, `f(1).g.h`, `o.m().a`), and each of its member items after the first child:
      * the value of the chain up to that item; and in PL/SQL a call (the `METHOD_CALL`, `f(1)` or `pk.t_list()`): the
      * value it gives. The element is typed by its collection's element type, one step per argument list; a call must
-     * bind one function or method, and a call nothing else takes that names an object type is its constructor, whose
-     * result is that type. A call that binds no single candidate is unknown: Oracle rejects it, or the
+     * bind one function or method, and a call nothing else takes that names an object type or a collection type of the
+     * project (a nested table, a varray, or an associative array, which takes an empty qualified expression) is its
+     * constructor, whose result is that type. A call that binds no single candidate is unknown: Oracle rejects it, or the
      * candidates differ only by argument types, which this analysis does not compare.
      * Subtypes and `%TYPE` anchors are followed; a declaration in another file is described by the prepared project.
      * [ValueCategory.Unknown] is never a proof of any category.
