@@ -17,6 +17,7 @@ import com.felipebz.zpa.api.semantics.*
 import com.felipebz.zpa.metadata.FormsHostVariableReference
 import com.felipebz.zpa.metadata.FormsHostVariables
 import com.felipebz.zpa.metadata.FormsMetadata
+import com.felipebz.zpa.metadata.FormsBuiltIns
 import com.felipebz.zpa.project.*
 import com.felipebz.zpa.symbols.callArguments
 import java.util.*
@@ -81,6 +82,7 @@ internal class LocalValueCategories(
             val walked = walked(receiver) ?: return null
             return walked.evidence[name]?.let { walked.region to it }
         }
+        if (name.type === PlSqlGrammar.METHOD_CALL) return callValue(name)
         val written = writtenSegments(name) ?: return null
         val index = referencesByStart[name.token.line, name.token.column]
         if (index < 0) return null
@@ -252,8 +254,9 @@ internal class LocalValueCategories(
         }
         // An object type's constructor, user-defined or the default one: nothing local takes the name.
         if (LocalReferenceOutcomes.isAbsent(steps.first())) {
-            walk.constructorResult(QualifiedName(listOf(reference.name) + reference.segments.map { it.name }), region)
-                ?.let { return elements(it, lists.drop(1), region) }
+            formsBuiltIn(reference, analysis)?.let { return elements(it, lists.drop(1), region) }
+            val written = QualifiedName(listOf(reference.name) + reference.segments.map { it.name })
+            walk.constructorResult(written, region)?.let { return elements(it, lists.drop(1), region) }
         }
         val value = nameEvidence(reference, steps, reference.segments.size)
         if (value.terminal != LocalTypeEvidence.Terminal.UNKNOWN || value.incomplete != null || reference.segments.isEmpty()) return elements(value, lists, region)
@@ -262,6 +265,29 @@ internal class LocalValueCategories(
         val types = analysis?.actuals?.map { it.evidence.argumentType }
         val result = walk.methodResult(receiver, reference.segments.last().name, callArguments(lists.first()), types, region)
         return elements(result, lists.drop(1), region)
+    }
+
+    /**
+     * A call of an Oracle Forms built-in in PL/SQL, when the scan has Forms metadata and the project has no declaration of
+     * the name: its documented result type ([FormsBuiltIns]).
+     */
+    private fun formsBuiltIn(reference: LocalReference, analysis: LocalCallAnalysis?): LocalTypeEvidence? {
+        if (forms == null || reference.segments.isNotEmpty() || reference.sql != null) return null
+        if (analysis != null && !FormsBuiltIns.notInProject(analysis.typed?.structural?.status)) return null
+        val type = FormsBuiltIns.result(reference.name, called = true) ?: return null
+        return LocalTypeEvidence(ProjectArgumentType.builtIn(type), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
+    }
+
+    /** A call in PL/SQL with no member after it (`f(1)`, `pk.t_list()`): the value [head] gives, as for a receiver. */
+    private fun callValue(call: AstNode): Pair<LocalRegionId, LocalTypeEvidence>? {
+        if (call.parentOrNull?.type === PlSqlGrammar.METHOD_CALL && call.parent.firstChild === call) return null
+        val (callee, lists) = callParts(call)
+        if (callee.type !== PlSqlGrammar.VARIABLE_NAME && callee.type !== PlSqlGrammar.MEMBER_EXPRESSION) return null
+        val index = referencesByStart[callee.token.line, callee.token.column]
+        if (index < 0) return null
+        val reference = facts.references[index]
+        if (!walksHead(reference, callee, index, inSql = false)) return null
+        return reference.region to head(reference, facts.resolutions[index].map(::fieldStep), lists, reference.region)
     }
 
     /** A call item `.m(…)…` or `.f(i)…` after [before]: a method's result, or an element of a collection member. */

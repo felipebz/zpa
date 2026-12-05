@@ -425,10 +425,11 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * `pkg.v`, `r.f` or `block.v`, read as a value in PL/SQL or SQL, or called (`v(i)` names the collection `v`). In
      * PL/SQL, and in the `VALUES` of a single-table `INSERT`, also an `OBJECT_REFERENCE`, a member written after an
      * element or a call result (`v(i).f`, `f(1).g.h`, `o.m().a`), and each of its member items after the first child:
-     * the value of the chain up to that item. The element is typed by its collection's element type, one step per
-     * argument list; a call must bind one function or method, and a call nothing else takes that names an object type
-     * is its constructor, whose result is that type. A call that binds no single candidate is unknown: Oracle rejects
-     * it, or the candidates differ only by argument types, which this analysis does not compare.
+     * the value of the chain up to that item; and in PL/SQL a call (the `METHOD_CALL`, `f(1)` or `pk.t_list()`): the
+     * value it gives. The element is typed by its collection's element type, one step per argument list; a call must
+     * bind one function or method, and a call nothing else takes that names an object type is its constructor, whose
+     * result is that type. A call that binds no single candidate is unknown: Oracle rejects it, or the
+     * candidates differ only by argument types, which this analysis does not compare.
      * Subtypes and `%TYPE` anchors are followed; a declaration in another file is described by the prepared project.
      * [ValueCategory.Unknown] is never a proof of any category.
      *
@@ -438,6 +439,12 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * and a system variable a character string when Forms documents it as one. The same type is the evidence of such a
      * host variable written as a call actual, for [callBinding]. Without metadata, or without a data type Forms
      * documents for a reference, the host variable is not typed.
+     *
+     * With Oracle Forms metadata, a call in PL/SQL of a Forms built-in with one documented result type is a value of
+     * that type, when no declaration of the file or of the project takes the name: `NAME_IN` and the `GET_…_PROPERTY`
+     * built-ins of items, blocks, the form and the application a character string, `SHOW_ALERT` a number, `FORM_SUCCESS`,
+     * `FORM_FAILURE`, `FORM_FATAL`, `ID_NULL` and `CHECKBOX_CHECKED` a boolean. The same type is the evidence of such a
+     * call written as a call actual, for [callBinding].
      */
     @ZpaExperimentalApi
     public fun valueCategory(name: AstNode): ValueCategory =

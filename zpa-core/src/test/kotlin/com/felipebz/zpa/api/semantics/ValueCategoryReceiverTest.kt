@@ -139,8 +139,8 @@ class ValueCategoryReceiverTest {
     fun eachItemAnswersTheChainUpToIt() {
         val items = ArrayList<String>()
         assigned(prepared(sources), items = items)
-        // The first child (`p.f(1)`) is not such a node.
-        assertThat(items).contains("24:i.d=Scalar(DATETIME)", "24:p.f(1)=Unavailable(NOT_A_COVERED_NAME)", "27:a=Scalar(NUMERIC)")
+        // The first child (`p.f(1)`) is a call: its value, the function's result.
+        assertThat(items).contains("24:i.d=Scalar(DATETIME)", "24:p.f(1)=Record(RECORD_TYPE)", "27:a=Scalar(NUMERIC)")
     }
 
     @Test
