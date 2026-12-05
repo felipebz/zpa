@@ -1231,7 +1231,11 @@ public enum class PlSqlGrammar : GrammarRuleKey {
             b.rule(VECTOR_DISTANCE_OPERATOR).define(
                     b.firstOf(VECTOR_COSINE_DISTANCE, VECTOR_EUCLIDEAN_DISTANCE, VECTOR_NEGATIVE_DOT_PRODUCT))
 
-            b.rule(CONCATENATION_EXPRESSION).define(ADDITIVE_EXPRESSION, b.zeroOrMore(CONCATENATION_OPERATOR, ADDITIVE_EXPRESSION)).skipIfOneChild()
+            // Binary `+`, `-` and `||` have the same precedence and group from left to right: once a `||` appears, the
+            // rest of the run stays in this node, with its operators in order (`a || b + c` is `(a || b) + c`).
+            b.rule(CONCATENATION_EXPRESSION).define(
+                    ADDITIVE_EXPRESSION,
+                    b.zeroOrMore(b.firstOf(CONCATENATION_OPERATOR, PLUS, MINUS), MULTIPLICATIVE_EXPRESSION)).skipIfOneChild()
 
             b.rule(VECTOR_DISTANCE_EXPRESSION).define(
                     CONCATENATION_EXPRESSION, b.zeroOrMore(VECTOR_DISTANCE_OPERATOR, CONCATENATION_EXPRESSION)).skipIfOneChild()

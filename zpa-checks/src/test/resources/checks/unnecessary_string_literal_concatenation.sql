@@ -33,4 +33,7 @@ begin
        'b';
   v := 'a'
        || 'b';
+  -- `(v || 1) + 'a'` is a sum: `'a' || 'b'` does not concatenate the literals.
+  v := v || 1 + 'a' || 'b';
+  v := 'a' || 'b' + 1; -- Noncompliant
 end;

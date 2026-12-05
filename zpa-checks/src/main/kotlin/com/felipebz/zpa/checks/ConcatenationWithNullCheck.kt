@@ -20,8 +20,11 @@ public class ConcatenationWithNullCheck : AbstractBaseCheck() {
     }
 
     override fun visitNode(node: AstNode) {
-        for (child in node.children) {
-            if (CheckUtils.isNullLiteralOrEmptyString(child)) {
+        val children = node.children
+        for ((index, child) in children.withIndex()) {
+            // An operand after `+` or `-` is added or subtracted, not concatenated: `a || b + null`.
+            val concatenated = index == 0 || children[index - 1].type === PlSqlGrammar.CONCATENATION_OPERATOR
+            if (concatenated && CheckUtils.isNullLiteralOrEmptyString(child)) {
                 addIssue(child, getLocalizedMessage())
             }
         }

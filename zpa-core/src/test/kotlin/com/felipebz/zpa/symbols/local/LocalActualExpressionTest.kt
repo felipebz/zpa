@@ -89,4 +89,14 @@ class LocalActualExpressionTest {
         assertThat(selected("  v_text clob;\n  v_qty number;", "v_text || v_qty")).isEqualTo("AMBIGUOUS")
         assertThat(selected("", "'a' || pk_unknown.v_some")).isEqualTo("AMBIGUOUS")
     }
+
+    @Test
+    fun concatenationAndAdditionAreTypedFromLeftToRight() {
+        // `('1' || 2) + 3`: the character value is converted to a number.
+        assertThat(selected("", "'1' || 2 + 3")).isEqualTo("number")
+        assertThat(selected("", "1 + 2 || 'a'")).isEqualTo("varchar2")
+        assertThat(selected("", "'x' || 2 * 3")).isEqualTo("varchar2")
+        assertThat(selected("", "'1' + 3")).isEqualTo("number")
+        assertThat(selected("", "1 || 2 + 3 || 4")).isEqualTo("varchar2")
+    }
 }

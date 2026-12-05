@@ -150,24 +150,26 @@ internal object StandardFunctions {
     /**
      * `a + b`, `a - b`, `a * b`, `a / b` and `a MOD b` ([operators] between the [operands], left to right): a number,
      * PLS_INTEGER when every operand is one and no `/` or `MOD` is applied; a date plus or minus a number is a date,
-     * a date minus a date a number. Null for anything else.
+     * a date minus a date a number. Without a date, a character operand is converted to a number (`'1' + 3` is a
+     * NUMBER). Null for anything else.
      */
     fun arithmetic(operands: List<ProjectArgumentType>, operators: List<String>): String? {
         if (operands.any { it.familyOrNull == null }) return null
-        var result = typeOf(operands.first()) ?: return null
-        for (i in operators.indices) result = step(result, operands[i + 1], operators[i]) ?: return null
+        val characterAsNumber = operands.none { it.familyOrNull == DATETIME }
+        var result = typeOf(operands.first(), characterAsNumber) ?: return null
+        for (i in operators.indices) result = step(result, typeOf(operands[i + 1], characterAsNumber) ?: return null, operators[i]) ?: return null
         return result
     }
 
-    private fun typeOf(value: ProjectArgumentType): String? = when {
+    private fun typeOf(value: ProjectArgumentType, characterAsNumber: Boolean): String? = when {
         value.familyOrNull == NUMERIC && value.rank == OverloadRank.PLS_INTEGER -> "PLS_INTEGER"
         value.familyOrNull == NUMERIC && value.rank == OverloadRank.NUMBER -> "NUMBER"
         value.familyOrNull == DATETIME && value.rank == OverloadRank.DATE -> "DATE"
+        characterAsNumber && value.familyOrNull == CHARACTER -> "NUMBER"
         else -> null
     }
 
-    private fun step(left: String, right: ProjectArgumentType, operator: String): String? {
-        val other = typeOf(right) ?: return null
+    private fun step(left: String, other: String, operator: String): String? {
         val numbers = setOf("NUMBER", "PLS_INTEGER")
         return when {
             left in numbers && other in numbers -> if (left == "PLS_INTEGER" && other == "PLS_INTEGER" && operator in setOf("+", "-", "*")) "PLS_INTEGER" else "NUMBER"

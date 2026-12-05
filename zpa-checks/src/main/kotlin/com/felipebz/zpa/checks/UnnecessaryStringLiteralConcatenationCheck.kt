@@ -39,6 +39,8 @@ public class UnnecessaryStringLiteralConcatenationCheck : AbstractBaseCheck() {
     }
 
     private fun findLiteralRun(children: List<AstNode>, startIndex: Int): LiteralRun? {
+        // After `+` or `-`, the left side of `||` is the whole sum, not the literal before it: `a || b + 'x' || 'y'`.
+        if (startIndex > 0 && children[startIndex - 1].type !== PlSqlGrammar.CONCATENATION_OPERATOR) return null
         if (startIndex + 2 >= children.size ||
             !isEligiblePair(children[startIndex], children[startIndex + 1], children[startIndex + 2])) {
             return null

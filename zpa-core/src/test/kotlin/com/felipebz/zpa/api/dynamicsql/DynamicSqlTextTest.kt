@@ -107,6 +107,13 @@ class DynamicSqlTextTest {
         assertThat(text.expression!!.type).isEqualTo(PlSqlGrammar.CONCATENATION_EXPRESSION)
     }
 
+    @Test
+    fun aConcatenationThatAlsoAddsIsNoText() {
+        // `(('select ' || n) + 1) || ' from dual'` is a number concatenated with text: its parts spell no SQL text.
+        assertThat(text("'select ' || n + 1 || ' from dual'")).isNull()
+        assertThat(built("'select ' || (n + 1) || ' from dual'")).isEqualTo("select ZPA$1 from dual")
+    }
+
     // Holes.
 
     @Test

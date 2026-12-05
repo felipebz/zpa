@@ -11,6 +11,7 @@ import com.felipebz.flr.api.Token
 import com.felipebz.flr.api.Trivia
 import com.felipebz.zpa.api.PlSqlFile
 import com.felipebz.zpa.api.PlSqlGrammar
+import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
 import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
@@ -91,9 +92,12 @@ internal class DynamicSqlSupport(
         lateinit var hole: DynamicSqlHole
     }
 
-    /** The operands of a concatenation, with parenthesized expressions unwrapped and nested concatenations flattened. */
+    /**
+     * The operands of a concatenation, with parenthesized expressions unwrapped and nested concatenations flattened. A
+     * concatenation that also adds or subtracts is one operand: `a || b + c` is the number `(a || b) + c`.
+     */
     private fun operands(node: AstNode): List<AstNode> = when {
-        node.type === PlSqlGrammar.CONCATENATION_EXPRESSION ->
+        node.type === PlSqlGrammar.CONCATENATION_EXPRESSION && node.children.all { it.type !== PlSqlPunctuator.PLUS && it.type !== PlSqlPunctuator.MINUS } ->
             node.children.filter { it.type !== PlSqlGrammar.CONCATENATION_OPERATOR }.flatMap(::operands)
         node.type === PlSqlGrammar.BRACKED_EXPRESSION && node.children.size == 3 -> operands(node.children[1])
         else -> listOf(node)

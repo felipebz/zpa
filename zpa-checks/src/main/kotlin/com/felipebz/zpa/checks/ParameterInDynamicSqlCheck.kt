@@ -67,9 +67,9 @@ public class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
         }
     }
 
-    /** The operands of the concatenation [value], through parentheses. */
+    /** The operands of the concatenation [value], through parentheses; a concatenation that also adds or subtracts is one. */
     private fun operands(value: AstNode): List<AstNode> = when {
-        value.type === PlSqlGrammar.CONCATENATION_EXPRESSION ->
+        value.type === PlSqlGrammar.CONCATENATION_EXPRESSION && value.children.all { it.type !== PlSqlPunctuator.PLUS && it.type !== PlSqlPunctuator.MINUS } ->
             value.children.filter { it.type !== PlSqlGrammar.CONCATENATION_OPERATOR }.flatMap(::operands)
         value.type === PlSqlGrammar.BRACKED_EXPRESSION && value.numberOfChildren == 3 -> operands(value.children[1])
         else -> listOf(value)

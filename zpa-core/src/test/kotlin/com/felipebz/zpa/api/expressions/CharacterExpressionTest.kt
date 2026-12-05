@@ -5,6 +5,7 @@
 
 package com.felipebz.zpa.api.expressions
 
+import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.tests.Assertions.assertThat
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -121,5 +122,41 @@ class CharacterExpressionTest : RuleTest() {
         assertThatAst(node.children.map { it.tokenOriginalValue }).containsExactly("chr", "(", "196", "using", "nchar_cs", ")")
         assertThatAst(p.parse("chr(196)").getDescendants(SingleRowSqlFunctionsGrammar.CHR_USING_EXPRESSION)).isEmpty()
         assertThatAst(p.parse("nchr(187)").getDescendants(SingleRowSqlFunctionsGrammar.CHR_USING_EXPRESSION)).isEmpty()
+    }
+
+    private fun shape(node: AstNode): String =
+        if (node.type === PlSqlGrammar.CONCATENATION_EXPRESSION || node.type === PlSqlGrammar.ADDITIVE_EXPRESSION || node.type === PlSqlGrammar.MULTIPLICATIVE_EXPRESSION) {
+            "${node.type}[" + node.children.joinToString(", ", transform = ::shape) + "]"
+        } else {
+            node.tokens.joinToString("") { it.originalValue }
+        }
+
+    private fun shape(text: String) =
+        shape(p.parse(text).getFirstDescendant(PlSqlGrammar.CONCATENATION_EXPRESSION, PlSqlGrammar.ADDITIVE_EXPRESSION))
+
+    @Test
+    fun concatenationAndAdditionShareOnePrecedenceFromLeftToRight() {
+        assertThatAst(shape("'a' || 1 + 2")).isEqualTo("CONCATENATION_EXPRESSION['a', ||, 1, +, 2]")
+        assertThatAst(shape("'1' || 2 + 3")).isEqualTo("CONCATENATION_EXPRESSION['1', ||, 2, +, 3]")
+        assertThatAst(shape("1 + 2 || 'a'")).isEqualTo("CONCATENATION_EXPRESSION[ADDITIVE_EXPRESSION[1, +, 2], ||, 'a']")
+        assertThatAst(shape("10 - 2 || 3")).isEqualTo("CONCATENATION_EXPRESSION[ADDITIVE_EXPRESSION[10, -, 2], ||, 3]")
+        assertThatAst(shape("'x' || 2 * 3")).isEqualTo("CONCATENATION_EXPRESSION['x', ||, MULTIPLICATIVE_EXPRESSION[2, *, 3]]")
+        assertThatAst(shape("1 || 2 + 3 || 4 - 5")).isEqualTo("CONCATENATION_EXPRESSION[1, ||, 2, +, 3, ||, 4, -, 5]")
+        // A unary sign keeps its higher precedence.
+        assertThatAst(shape("'a' || - 1")).isEqualTo("CONCATENATION_EXPRESSION['a', ||, -1]")
+    }
+
+    @Test
+    fun aRunOfOnlyConcatenationsOrOnlyAdditionsKeepsItsNode() {
+        assertThatAst(shape("a || b || c")).isEqualTo("CONCATENATION_EXPRESSION[a, ||, b, ||, c]")
+        assertThatAst(shape("a + b - c")).isEqualTo("ADDITIVE_EXPRESSION[a, +, b, -, c]")
+        assertThatAst(p.parse("a + b").getDescendants(PlSqlGrammar.CONCATENATION_EXPRESSION)).isEmpty()
+    }
+
+    @Test
+    fun concatenationAndAdditionShareOnePrecedenceInPlSql() {
+        setRootRule(PlSqlGrammar.FILE_INPUT)
+        assertThatAst(shape("declare v varchar2(10); begin v := 'a' || 1 + 2; end;"))
+            .isEqualTo("CONCATENATION_EXPRESSION['a', ||, 1, +, 2]")
     }
 }

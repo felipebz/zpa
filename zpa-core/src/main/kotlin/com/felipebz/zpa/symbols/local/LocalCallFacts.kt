@@ -192,10 +192,7 @@ internal object LocalCallCollector {
         if (expression.type === PlSqlGrammar.BRACKED_EXPRESSION && expression.children.size == 3) return expression(label, expression.children[1])
         if (expression.type === PlSqlGrammar.LITERAL) return LocalActual(label, literal(expression), 0, 0)
         if (expression.type in PREDICATES) return LocalActual(label, null, 0, 0, form = LocalActualForm.Predicate)
-        if (expression.type === PlSqlGrammar.CONCATENATION_EXPRESSION) {
-            val operands = expression.children.filter { it.type !== PlSqlGrammar.CONCATENATION_OPERATOR }.map { expression(null, it) }
-            return LocalActual(label, null, 0, 0, form = LocalActualForm.Concatenation(operands))
-        }
+        if (expression.type === PlSqlGrammar.CONCATENATION_EXPRESSION) return LocalActual(label, null, 0, 0, form = concatenation(expression))
         treatType(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Treat(it)) }
         constructed(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Constructor(it)) }
         // `NEW json(…)` is parsed as `NEW` and the JSON function, the same call.
@@ -217,6 +214,31 @@ internal object LocalCallCollector {
         LocalSyntax.hostVariable(expression)?.let { (qualifier, name) -> return LocalActual(label, null, 0, 0, form = LocalActualForm.HostVariable(qualifier, name)) }
         val name = name(expression) ?: return LocalActual(label, null, 0, 0)
         return LocalActual(label, null, name.token.line, name.token.column)
+    }
+
+    /**
+     * A `CONCATENATION_EXPRESSION`, read from left to right: each run of `||`, or of `+` and `-`, takes the value of what
+     * precedes it as its first operand (`a || b + c` is `(a || b) + c`).
+     */
+    private fun concatenation(expression: AstNode): LocalActualForm {
+        val children = expression.children
+        var current = expression(null, children[0])
+        var form: LocalActualForm? = null
+        var index = 1
+        while (index + 1 < children.size) {
+            val concatenates = children[index].type === PlSqlGrammar.CONCATENATION_OPERATOR
+            val operands = arrayListOf(current)
+            val operators = ArrayList<String>()
+            while (index + 1 < children.size && (children[index].type === PlSqlGrammar.CONCATENATION_OPERATOR) == concatenates) {
+                operators += children[index].tokenValue
+                operands += expression(null, children[index + 1])
+                index += 2
+            }
+            val run = if (concatenates) LocalActualForm.Concatenation(operands) else LocalActualForm.Arithmetic(operands, operators)
+            form = run
+            current = LocalActual(null, null, 0, 0, form = run)
+        }
+        return checkNotNull(form)
     }
 
     /** A signed value, an arithmetic expression, `CAST`, `CASE`, `EXTRACT` or `TRIM` as an actual; null for anything else. */
