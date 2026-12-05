@@ -942,4 +942,16 @@ class ColumnBindingTest {
             "11:c=ambiguous source C, source C"
         )
     }
+
+    @Test
+    fun aColumnNamedLikeAKeywordOfATableOfTheSources() {
+        val text = "create table crate_ref (id number, ref varchar2(20));\n" +
+            procedure("select r.ref into v from crate_ref r;", "select ref into v from crate_ref;", "insert into crate_ref (id, ref) values (1, 'x');")
+        assertThat(answers(text, withMetadata = false).filter { !it.contains("INTO_TARGET") }).containsExactly(
+            "9:r.ref=column SHOP.CRATE_REF.REF",
+            "10:ref=column SHOP.CRATE_REF.REF",
+            "11:id=column SHOP.CRATE_REF.ID",
+            "11:ref=column SHOP.CRATE_REF.REF"
+        )
+    }
 }

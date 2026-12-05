@@ -88,7 +88,21 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         return parts
     }
 
-    private fun isConstraint(index: Int) = word(index) in OUT_OF_LINE
+    /**
+     * Whether the item at [index] is an out-of-line constraint, a supplemental log group or a period. `UNIQUE` and
+     * `CHECK` are reserved words; Oracle also takes the other words that start one as a column name (`ref varchar2(20)`,
+     * `primary number`), which the words after them tell apart.
+     */
+    private fun isConstraint(index: Int): Boolean = when (word(index)) {
+        "UNIQUE", "CHECK" -> true
+        "PRIMARY", "FOREIGN" -> word(index + 1) == "KEY"
+        "REF" -> word(index + 1) == "("
+        "SCOPE", "PERIOD" -> word(index + 1) == "FOR"
+        "SUPPLEMENTAL" -> word(index + 1) == "LOG"
+        // After the constraint's name.
+        "CONSTRAINT" -> word(index + 2) in NAMED_CONSTRAINTS
+        else -> false
+    }
 
     /**
      * The upper-cased text of the token at [index] when it can be a keyword or punctuation; empty for a quoted
@@ -187,7 +201,7 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
             "ADD" -> if (next in PARTITIONS || next == "SUPPLEMENTAL") null
                 else if (addsOnlyConstraints(index)) TableChange.ADDS_CONSTRAINTS else TableChange.ADDS
             "MODIFY", "DROP" -> when (next) {
-                in CONSTRAINT_TARGETS -> TableChange.CONSTRAINTS
+                in CONSTRAINT_TARGETS -> if ((next == "PRIMARY" || next == "FOREIGN") && word(index + 2) != "KEY") TableChange.COLUMNS else TableChange.CONSTRAINTS
                 in PARTITIONS -> null
                 else -> TableChange.COLUMNS
             }
@@ -210,14 +224,14 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
      */
     private fun addsOnlyConstraints(index: Int): Boolean {
         val next = index + 1
-        if (word(next) in CONSTRAINT_TARGETS) return true
+        if (word(next) in CONSTRAINT_TARGETS) return isConstraint(next)
         if (word(next) != "(") return false
         val items = items(next, stream.matching(next))
-        return items.isNotEmpty() && items.all { word(it.first) in CONSTRAINT_TARGETS }
+        return items.isNotEmpty() && items.all { word(it.first) in CONSTRAINT_TARGETS && isConstraint(it.first) }
     }
 
     private companion object {
-        val OUT_OF_LINE = setOf("CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK", "SUPPLEMENTAL", "SCOPE", "REF", "PERIOD")
+        val NAMED_CONSTRAINTS = setOf("PRIMARY", "UNIQUE", "FOREIGN", "CHECK")
         val COLUMN_CLAUSES = setOf(
             "DEFAULT", "NOT", "NULL", "CONSTRAINT", "PRIMARY", "UNIQUE", "REFERENCES", "CHECK", "GENERATED", "AS", "INVISIBLE",
             "VISIBLE", "ENCRYPT", "COLLATE", "SORT", "VIRTUAL", "DOMAIN", "ANNOTATIONS", "RESERVABLE"

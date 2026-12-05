@@ -66,6 +66,13 @@ class CreateTableTest : RuleTest() {
     }
 
     @Test
+    fun keywordsOracleTakesAsColumnNamesAreColumns() {
+        val table = p.parse("create table t (ref number(5), scope varchar2(3), period date, supplemental number, primary number, foreign number, constraint number)")
+        assertThatAst(table.getDescendants(DdlGrammar.TABLE_COLUMN_DEFINITION).map { it.firstChild.tokenOriginalValue })
+            .containsExactly("ref", "scope", "period", "supplemental", "primary", "foreign", "constraint")
+    }
+
+    @Test
     fun rejectsIncompleteSharedRefConstraints() {
         assertThat(p).notMatches("create table t (dept ref obj_type, scope for (dept))")
         assertThat(p).notMatches("create table t (dept ref obj_type, ref(dept))")

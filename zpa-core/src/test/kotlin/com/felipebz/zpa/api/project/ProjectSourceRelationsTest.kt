@@ -130,4 +130,31 @@ class ProjectSourceRelationsTest {
         assertThat(snapshot.findColumn(depot, id("crate_hist"), id("id"), ProjectExternalMetadata.none()).column.get().nullable).contains(false)
         assertThat(snapshot.findColumn(depot, id("crate_hist"), id("label"), ProjectExternalMetadata.none()).status).isEqualTo(Status.COLUMN_NOT_FOUND)
     }
+
+    @Test
+    fun aColumnNamedLikeAKeywordIsAColumnOfTheTable() {
+        val snapshot = snapshot("create table crate_ref (id number, ref varchar2(20));\n")
+        val relation = snapshot.sourceRelations.single()
+        assertThat(relation.columns.map { it.name.identifier.lookupName }).containsExactly("ID", "REF")
+        assertThat(relation.isColumnsComplete).isTrue()
+        val column = snapshot.findColumn(depot, id("crate_ref"), id("ref"), ProjectExternalMetadata.none())
+        assertThat(column.status).isEqualTo(Status.FOUND)
+        assertThat(column.column.get().datatype.get().name).isEqualTo("VARCHAR2(20)")
+    }
+
+    @Test
+    fun theKeywordsOracleTakesAsColumnNamesAreColumnsBesideTheConstraintsTheyStart() {
+        val snapshot = snapshot(
+            "create table crate_words (ref number(5), scope varchar2(3), period date, supplemental number, primary number, " +
+                "foreign number, constraint number, constraint crate_words_pk primary key (ref), period for valid_p);\n" +
+                "create table crate_more (id number);\n" +
+                "alter table crate_more add primary varchar2(5);\n"
+        )
+        val words = snapshot.findRelation(depot, id("crate_words"), ProjectExternalMetadata.none()).relation.get()
+        assertThat(words.columns.map { it.name.identifier.lookupName })
+            .containsExactly("REF", "SCOPE", "PERIOD", "SUPPLEMENTAL", "PRIMARY", "FOREIGN", "CONSTRAINT")
+        assertThat(snapshot.findColumn(depot, id("crate_words"), id("ref"), ProjectExternalMetadata.none()).column.get().nullable).contains(false)
+        // The column ALTER TABLE adds is not known: the table's columns are no longer complete.
+        assertThat(snapshot.findColumn(depot, id("crate_more"), id("primary"), ProjectExternalMetadata.none()).status).isEqualTo(Status.NOT_COVERED)
+    }
 }
