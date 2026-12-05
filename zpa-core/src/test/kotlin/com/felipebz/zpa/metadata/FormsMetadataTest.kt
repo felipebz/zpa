@@ -68,7 +68,7 @@ class FormsMetadataTest {
         assertThat(type("system", "tab_new_page")).isNull()
         assertThat(type("system", "trigger_node")).isNull()
         assertThat(listOf("CHAR", "LONG", "NCHAR", "NUMBER", "DATE", "DATETIME", "ALPHA", "INT", "MONEY", "RINT", "RMONEY", "RNUMBER", "EDATE", "JDATE", "TIME", "REF").map(FormsHostVariables::of))
-            .containsExactly("VARCHAR2", "VARCHAR2", "NVARCHAR2", "NUMBER", "DATE", "DATE", null, null, null, null, null, null, null, null, null, null)
+            .containsExactly("VARCHAR2", "VARCHAR2", "NVARCHAR2", "NUMBER", "DATE", "DATE", null, null, null, null, null, null, null, null, "NUMBER", null)
     }
 
 

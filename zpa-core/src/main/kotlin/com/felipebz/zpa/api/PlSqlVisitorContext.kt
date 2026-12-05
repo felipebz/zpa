@@ -434,7 +434,7 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      *
      * With Oracle Forms metadata ([formsMetadata]), a host variable written `:qualifier.name` (the `MEMBER_EXPRESSION`)
      * is a [ValueCategory.Scalar]: an item of a block or a parameter of the form by the data type the metadata states
-     * for it (CHAR and LONG character, NUMBER numeric, DATE and DATETIME datetime), a global always a character string,
+     * for it (CHAR and LONG character, NUMBER and TIME numeric, DATE and DATETIME datetime), a global always a character string,
      * and a system variable a character string when Forms documents it as one. The same type is the evidence of such a
      * host variable written as a call actual, for [callBinding]. Without metadata, or without a data type Forms
      * documents for a reference, the host variable is not typed.

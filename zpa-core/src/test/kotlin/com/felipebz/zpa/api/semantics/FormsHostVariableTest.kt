@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.checks.PlSqlCheck
 import com.felipebz.zpa.metadata.FormsMetadata
+import com.felipebz.zpa.metadata.Block
+import com.felipebz.zpa.metadata.FormsItem
 import com.felipebz.zpa.parser.PlSqlParser
 import com.felipebz.zpa.project.FileId
 import com.felipebz.zpa.project.ProjectAnalysisContext
@@ -39,9 +41,9 @@ class FormsHostVariableTest {
 
     private val spec = "create package pk_ord as\n  procedure load(p number);\n  procedure load(p varchar2);\nend;\n/\n"
 
-    private fun analyze(text: String, forms: FormsMetadata?, query: PlSqlVisitorContext.(AstNode) -> List<String>): List<String> {
+    private fun analyze(text: String, forms: FormsMetadata?, specs: String = spec, query: PlSqlVisitorContext.(AstNode) -> List<String>): List<String> {
         val project = ProjectAnalysisContext.prepared(
-            ProjectIndexPreparation().prepare(listOf("pk_ord.pks" to spec, "u.sql" to text).map { (id, t) -> ProjectSource(FileId(id)) { t } }, concurrent = false)
+            ProjectIndexPreparation().prepare(listOf("pk_ord.pks" to specs, "u.sql" to text).map { (id, t) -> ProjectSource(FileId(id)) { t } }, concurrent = false)
         )
         val root = PlSqlParser.create(PlSqlConfiguration(StandardCharsets.UTF_8, false)).parse(text)
         val rows = ArrayList<String>()
@@ -137,5 +139,23 @@ class FormsHostVariableTest {
             "6::orders.status -> AMBIGUOUS"
         )
         assertThat(calls(text, null)).allMatch { it.endsWith("-> AMBIGUOUS") }
+    }
+
+    private val shifts = FormsMetadata().apply { blocks = listOf(Block("SHIFT", listOf(FormsItem("START_TIME", "TIME")))) }
+
+    private val slotSpec = "create package pk_slot as\n  procedure add_value(p_col varchar2, p_val varchar2);\n" +
+        "  procedure add_value(p_col varchar2, p_val number);\n  procedure add_value(p_col varchar2, p_val date);\nend;\n/\n"
+
+    @Test
+    fun anItemOfTypeTimeIsANumber() {
+        val text = "begin\n  pk_slot.add_value('START', :shift.start_time);\nend;\n/\n"
+        assertThat(categories(text, shifts)).containsExactly("2::shift.start_time=Scalar(NUMERIC)")
+        val bound = analyze(text, shifts, slotSpec) { root ->
+            root.getDescendants(PlSqlGrammar.METHOD_CALL).map { call ->
+                val typed = (callBinding(call.firstChild) as CallBinding.Project).resolution
+                typed.status.toString() + typed.selected.map { " " + it.declaration.parameters[1].typeRef.name }.orElse("")
+            }
+        }
+        assertThat(bound).containsExactly("RESOLVED number")
     }
 }
