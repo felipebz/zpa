@@ -279,28 +279,67 @@ internal class LocalColumnBindings(
     }
 
     /**
-     * `q.col`, `schema.t.col`: the column of the first source, from the innermost scope out, whose qualifier matches and
-     * that is not known to lack it; null when no qualifier matches. A source whose columns are not known takes it with
-     * what the rest of the walk reads were it to lack the column, else [lackingIn] or its own missing column.
+     * `q.col`, `schema.t.col`: the column of the sources the qualifier names, a group at a time ([qualifierGroups]); in a
+     * group, the one source that is not known to lack it, several being ORA-00918; null when no qualifier matches. A
+     * group whose sources are all known to lack the column passes the name to the next one. A source whose columns are
+     * not known takes it with what the rest of the walk reads were it to lack the column, else [lackingIn] or its own
+     * missing column.
      */
-    private fun qualified(name: AstNode, start: AstNode?, names: List<OracleIdentifier>, lackingIn: Capture.Lacking? = null): Capture? {
+    private fun qualified(name: AstNode, start: AstNode?, names: List<OracleIdentifier>): Capture? =
+        qualified(names, qualifierGroups(name, start, names), 0, null)
+
+    private fun qualified(names: List<OracleIdentifier>, groups: List<List<Named>>, from: Int, lackingIn: Capture.Lacking?): Capture? {
         var lacking: Capture.Lacking? = lackingIn
+        for (index in from until groups.size) {
+            val captures = groups[index].map { capture(it.source, names, it.index) }
+            val found = captures.filterIsInstance<Capture.Found>()
+            when (found.size) {
+                0 -> if (lacking == null) lacking = captures.first() as Capture.Lacking
+                1 -> {
+                    val single = found.single()
+                    val own = single.unverified as? Capture.Lacking ?: return single
+                    val ifLacking = lacking ?: own
+                    return Capture.Found(single.binding, qualified(names, groups, index + 1, ifLacking) ?: ifLacking)
+                }
+                else -> {
+                    val candidates = found.map { it.binding }
+                    return Capture.Found(
+                        if (found.all { it.unverified == null }) ColumnBinding.Ambiguous(candidates)
+                        else ColumnBinding.Unknown(EnumSet.of(ColumnUncertainty.SOURCE_COLUMNS_UNKNOWN), candidates)
+                    )
+                }
+            }
+        }
+        return lacking
+    }
+
+    /** A source a qualifier names, with the segment of the name that follows the qualifier. */
+    private class Named(val source: Source, val index: Int)
+
+    /**
+     * The sources a qualifier names, from the innermost scope out, in the groups Oracle reads one after the other. In an
+     * `ON` of a join of the scope, the sources that join adds come first, then the other sources written before the
+     * `ON`; a source written after it is not visible there. Elsewhere, every source of the scope with that qualifier.
+     */
+    private fun qualifierGroups(name: AstNode, start: AstNode?, names: List<OracleIdentifier>): List<List<Named>> {
+        val groups = ArrayList<List<Named>>()
         var scope: AstNode? = start
         while (scope != null) {
-            for (source in sourcesFor(scope, name, qualified = true)) {
-                val index = qualifierIndex(source, names, name) ?: continue
-                val capture = capture(source, names, index)
-                if (capture is Capture.Lacking) {
-                    if (lacking == null) lacking = capture
-                    break
-                }
-                val own = (capture as Capture.Found).unverified as? Capture.Lacking ?: return capture
-                val ifLacking = lacking ?: own
-                return Capture.Found(capture.binding, qualified(name, enclosing(scope), names, ifLacking) ?: ifLacking)
+            val named = sourcesFor(scope, name, qualified = true).mapNotNull { source -> qualifierIndex(source, names, name)?.let { Named(source, it) } }
+            val owner = scope
+            val on = generateSequence(name.getFirstAncestorOrNull(DmlGrammar.ON_OR_USING_EXPRESSION)) { it.getFirstAncestorOrNull(DmlGrammar.ON_OR_USING_EXPRESSION) }
+                .firstOrNull { owner(it) === owner }
+            if (on == null) {
+                if (named.isNotEmpty()) groups += named
+            } else {
+                val (joined, other) = named.partition { isBelow(it.source.source.node, on.parent) }
+                val visible = other.filter { before(it.source.source.node.token.line, it.source.source.node.token.column, on.token.line, on.token.column) }
+                if (joined.isNotEmpty()) groups += joined
+                if (visible.isNotEmpty()) groups += visible
             }
             scope = enclosing(scope)
         }
-        return lacking
+        return groups
     }
 
     /** The column of [source] at segment [index] of [names], or the source itself for `t.*`. */
@@ -458,12 +497,15 @@ internal class LocalColumnBindings(
         return columnOf(target, column, has(target, column))
     }
 
-    /** The `t` of `t.*`: the source it names. */
+    /** The `t` of `t.*`: the source it names; several sources of that name are ORA-00918. */
     private fun starQualifier(name: AstNode, start: AstNode): ColumnBinding {
         val names = segments(name) ?: return unavailable()
-        val source = sourcesOf(start).firstOrNull { qualifierIndex(it, names + STAR, name) != null }
-            ?: return ColumnBinding.PlSqlName(PlSqlNameReason.QUALIFIER_NOT_A_SOURCE)
-        return ColumnBinding.Source(source.source)
+        val sources = sourcesOf(start).filter { qualifierIndex(it, names + STAR, name) != null }
+        return when (sources.size) {
+            0 -> ColumnBinding.PlSqlName(PlSqlNameReason.QUALIFIER_NOT_A_SOURCE)
+            1 -> ColumnBinding.Source(sources.single().source)
+            else -> ColumnBinding.Ambiguous(sources.map { ColumnBinding.Source(it.source) })
+        }
     }
 
     /** The argument of `REF(x)` or `VALUE(x)` that is the alias of a source of an enclosing scope: Oracle takes only an alias there. */

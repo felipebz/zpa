@@ -868,4 +868,78 @@ class ColumnBindingTest {
             "9:v=plsql INTO_TARGET"
         )
     }
+
+    private val crates = ProjectExternalMetadata.builder("test").completeSchema("SHOP")
+        .relation(ProjectExternalRelation.of("SHOP", "CRATE", true, columns("ID", "KIND_ID")))
+        .relation(ProjectExternalRelation.of("SHOP", "CRATE_KIND", true, columns("ID", "NAME")))
+        .relation(ProjectExternalRelation.of("SHOP", "CRATE_BIN", true, columns("CRATE_ID", "SLOT")))
+        .relation(ProjectExternalRelation.of("SHOP", "CRATE_TAG", true, columns("ID", "SLOT", "LABEL")))
+        .build()
+
+    private fun qualifiedByC(vararg statements: String) =
+        answers(procedure(*statements), meta = crates).filter { it.substringAfter(':').let { name -> name.startsWith("c.") || name.startsWith("c=") } }
+
+    @Test
+    fun aRepeatedAliasInTheOnOfAJoinReadsTheJoinedSource() {
+        assertThat(qualifiedByC(
+            "select count(*) into v from crate a left join crate_kind c on c.id = a.kind_id join crate_bin c on c.crate_id = a.id;"
+        )).containsExactly(
+            "8:c.id=column SHOP.CRATE_KIND.ID",
+            "8:c.crate_id=column SHOP.CRATE_BIN.CRATE_ID"
+        )
+    }
+
+    @Test
+    fun aRepeatedAliasInTheOnOfAJoinReadsAnEarlierSourceTheJoinedOneLacks() {
+        assertThat(qualifiedByC(
+            "select count(*) into v from crate a left join crate_kind c on c.id = a.kind_id join crate_bin c on c.name is not null;"
+        )).containsExactly(
+            "8:c.id=column SHOP.CRATE_KIND.ID",
+            "8:c.name=column SHOP.CRATE_KIND.NAME"
+        )
+    }
+
+    @Test
+    fun aRepeatedAliasOutsideTheOnReadsTheOneSourceWithTheColumn() {
+        assertThat(qualifiedByC(
+            "select c.slot into v from crate a left join crate_kind c on c.id = a.kind_id join crate_bin c on c.crate_id = a.id where c.name = 'k';"
+        )).containsExactly(
+            "8:c.slot=column SHOP.CRATE_BIN.SLOT",
+            "8:c.id=column SHOP.CRATE_KIND.ID",
+            "8:c.crate_id=column SHOP.CRATE_BIN.CRATE_ID",
+            "8:c.name=column SHOP.CRATE_KIND.NAME"
+        )
+    }
+
+    @Test
+    fun anAliasOfASubqueryHidesTheSameAliasOutsideForTheColumnsItsSourceHas() {
+        assertThat(qualifiedByC(
+            "select count(*) into v from crate c where exists (select 1 from crate_bin c where c.crate_id = 1 and c.kind_id = 10);"
+        )).containsExactly(
+            "8:c.crate_id=column SHOP.CRATE_BIN.CRATE_ID",
+            // crate_bin lacks it: the alias of the outer query takes it.
+            "8:c.kind_id=column SHOP.CRATE.KIND_ID"
+        )
+    }
+
+    @Test
+    fun aRepeatedAliasWhoseSourcesBothHaveTheColumn() {
+        assertThat(qualifiedByC(
+            "select c.id into v from crate a left join crate_kind c on c.id = a.kind_id join crate_tag c on c.id = a.id where c.label = 'x';",
+            "select count(*) into v from crate_tag c join crate_kind c on 1 = 1 join crate_bin c on c.id = 10;",
+            "select count(*) into v from crate_kind c, crate_bin c where c.rowid is not null and c.slot = 1;",
+            "select c.* into v from crate_kind c, crate_bin c;"
+        )).containsExactly(
+            "8:c.id=ambiguous column SHOP.CRATE_KIND.ID, column SHOP.CRATE_TAG.ID",
+            "8:c.id=column SHOP.CRATE_KIND.ID",
+            // The joined source comes first.
+            "8:c.id=column SHOP.CRATE_TAG.ID",
+            "8:c.label=column SHOP.CRATE_TAG.LABEL",
+            // crate_bin lacks it, and both sources joined before have it.
+            "9:c.id=ambiguous column SHOP.CRATE_TAG.ID, column SHOP.CRATE_KIND.ID",
+            "10:c.rowid=ambiguous Pseudocolumn, Pseudocolumn",
+            "10:c.slot=column SHOP.CRATE_BIN.SLOT",
+            "11:c=ambiguous source C, source C"
+        )
+    }
 }

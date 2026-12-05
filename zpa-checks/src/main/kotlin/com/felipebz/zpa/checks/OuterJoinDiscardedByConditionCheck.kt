@@ -46,29 +46,10 @@ public class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
                 is ColumnBinding.QueryColumn -> binding.source
                 else -> continue
             }
-            if (source.node.getFirstAncestorOrNull(DmlGrammar.QUERY_BLOCK) !== block || repeatedAlias(
-                    source,
-                    block
-                ) || !nullable(source)
-            ) continue
+            if (source.node.getFirstAncestorOrNull(DmlGrammar.QUERY_BLOCK) !== block || !nullable(source)) continue
             addIssue(condition, getLocalizedMessage(), written(source))
             return
         }
-    }
-
-    /**
-     * Whether another source of [block] has the alias of [source]. Oracle reads such a qualifier as the source nearest
-     * to where it is written, which the binding does not tell apart: the condition is left alone.
-     */
-    private fun repeatedAlias(source: ColumnSource, block: AstNode): Boolean {
-        val alias = source.alias ?: return false
-        val from = block.getFirstChildOrNull(DmlGrammar.FROM_CLAUSE) ?: return false
-        return from.getDescendants(DmlGrammar.ALIAS).count {
-            it.getFirstAncestorOrNull(DmlGrammar.QUERY_BLOCK) === block && it.lastToken.value.equals(
-                alias,
-                ignoreCase = true
-            )
-        } > 1
     }
 
     private fun written(source: ColumnSource): String {
