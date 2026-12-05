@@ -5,15 +5,11 @@
 
 package com.felipebz.zpa.symbols.local
 
+import com.felipebz.flr.api.AstNode
+import com.felipebz.zpa.api.*
 import com.felipebz.zpa.api.project.DatatypeFamilies
 import com.felipebz.zpa.api.project.OverloadRank
-import com.felipebz.flr.api.AstNode
-import com.felipebz.zpa.api.ConditionsGrammar
-import com.felipebz.zpa.api.PlSqlGrammar
-import com.felipebz.zpa.api.SingleRowSqlFunctionsGrammar
-import com.felipebz.zpa.api.PlSqlKeyword
-import com.felipebz.zpa.api.PlSqlPunctuator
-import com.felipebz.zpa.api.PlSqlTokenType
+import com.felipebz.zpa.metadata.FormsHostVariableReference
 import com.felipebz.zpa.project.OracleIdentifier
 import com.felipebz.zpa.project.QualifiedName
 
@@ -80,7 +76,7 @@ internal sealed interface LocalActualForm {
     class CursorAttribute(val rowCount: Boolean) : LocalActualForm
 
     /** A Forms host variable `:qualifier.name`. */
-    class HostVariable(val qualifier: OracleIdentifier, val name: OracleIdentifier) : LocalActualForm
+    class HostVariable(val reference: FormsHostVariableReference) : LocalActualForm
 
     /** `NEW t(…)`: the constructor of the object type [type], the same call as `t(…)`. */
     class Constructor(val type: QualifiedName) : LocalActualForm
@@ -211,7 +207,7 @@ internal object LocalCallCollector {
         }
         operation(label, expression)?.let { return it }
         cursorAttribute(expression)?.let { return LocalActual(label, null, 0, 0, form = it) }
-        LocalSyntax.hostVariable(expression)?.let { (qualifier, name) -> return LocalActual(label, null, 0, 0, form = LocalActualForm.HostVariable(qualifier, name)) }
+        FormsHostVariableReference.of(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.HostVariable(it)) }
         val name = name(expression) ?: return LocalActual(label, null, 0, 0)
         return LocalActual(label, null, name.token.line, name.token.column)
     }

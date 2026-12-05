@@ -14,6 +14,7 @@ import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
 import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.project.ProjectTypeShape
 import com.felipebz.zpa.api.semantics.*
+import com.felipebz.zpa.metadata.FormsHostVariableReference
 import com.felipebz.zpa.metadata.FormsHostVariables
 import com.felipebz.zpa.metadata.FormsMetadata
 import com.felipebz.zpa.project.*
@@ -53,8 +54,8 @@ internal class LocalValueCategories(
 
     /** A Forms host variable `:qualifier.name` whose type the [forms] metadata gives; null for any other node, or no type. */
     private fun hostVariable(name: AstNode): ValueCategory? {
-        val (qualifier, member) = LocalSyntax.hostVariable(name) ?: return null
-        val type = forms?.let { FormsHostVariables.type(it, qualifier.lookupName, member.lookupName) } ?: return null
+        val reference = FormsHostVariableReference.of(name) ?: return null
+        val type = forms?.let { FormsHostVariables.type(it, reference) } ?: return null
         return ProjectArgumentType.builtIn(type).familyOrNull?.let { ValueCategory.Scalar(scalarFamily(it)) }
     }
 

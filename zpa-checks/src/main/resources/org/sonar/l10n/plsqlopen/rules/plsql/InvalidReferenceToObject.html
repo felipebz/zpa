@@ -5,10 +5,30 @@ from the form, compiles and fails only when the code runs.
 </p>
 
 <p>
-This rule reports a name written as a string literal that the form does not have, compared case-insensitively. An item
-is named with its block, as <code>'block.item'</code>. Names built at run time are not checked. The rule runs only
-when Oracle Forms metadata is given: the <code>sonar.zpa.forms.metadata</code> property in SonarQube, or the
-<code>--forms-metadata</code> option of zpa-cli. The checked built-ins are:
+The same happens to a host variable in the query of a record group. Forms compiles the PL/SQL of triggers and program
+units, where <code>:block.item</code> must name an item of the form, but it keeps the query of a record group as text
+and runs it only when the group is populated. A <code>:block.item</code> there that names a missing block or item
+compiles, and the list of values that uses the group fails only at run time.
+</p>
+
+<p>
+This rule reports, compared case-insensitively:
+</p>
+
+<ul>
+<li>a name written as a string literal in one of the built-ins below that the form does not have. An item is named with
+its block, as <code>'block.item'</code>. Names built at run time are not checked;</li>
+<li>a host variable <code>:block.item</code> whose block is not in the form, or whose block has no item of that name;</li>
+<li>a host variable <code>:parameter.name</code> that names no parameter of the form, when the metadata lists some
+parameters.</li>
+</ul>
+
+<p>
+<code>:global.name</code>, <code>:system.name</code>, a host variable without a qualifier, and the correlation names of
+a database trigger (<code>:new</code>, <code>:old</code>, <code>:parent</code> and the names its
+<code>REFERENCING</code> clause gives them) are not checked. The rule runs only when Oracle Forms metadata is given:
+the <code>sonar.zpa.forms.metadata</code> property in SonarQube, or the <code>--forms-metadata</code> option of zpa-cli.
+The checked built-ins are:
 </p>
 
 <ul>
@@ -36,10 +56,25 @@ begin
 end;
 </pre>
 
+Or, in the query of a record group:
+
+<pre data-diff-id="2" data-diff-type="noncompliant">
+-- The form has the block CRATE with the items CODE and SHELF_ID.
+select code, label
+  from shelf_slot
+ where shelf_id = :crate.shelf_no -- Noncompliant
+</pre>
+
 <h2>Compliant Solution</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
 begin
   go_item('crate.code');
 end;
+</pre>
+
+<pre data-diff-id="2" data-diff-type="compliant">
+select code, label
+  from shelf_slot
+ where shelf_id = :crate.shelf_id
 </pre>

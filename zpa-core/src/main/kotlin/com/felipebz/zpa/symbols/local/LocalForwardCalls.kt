@@ -489,7 +489,7 @@ internal class LocalForwardCalls(
         is LocalActualForm.Signed -> signed(evidence(form.operand, region, sql))
         // Oracle rejects an attribute of anything but a cursor (PLS-00324), and no declaration takes an attribute's name.
         is LocalActualForm.CursorAttribute -> builtIn(if (form.rowCount) "NUMBER" else "BOOLEAN")
-        is LocalActualForm.HostVariable -> forms?.let { FormsHostVariables.type(it, form.qualifier.lookupName, form.name.lookupName) }?.let(::builtIn)
+        is LocalActualForm.HostVariable -> forms?.let { FormsHostVariables.type(it, form.reference) }?.let(::builtIn)
             ?: LocalTypeEvidence.unknown("a host variable the Forms metadata does not type")
         is LocalActualForm.Constructor -> walk.constructorResult(form.type, region) ?: walk.externalTypeCall(form.type, region)
             ?: LocalTypeEvidence.unknown("not an object type the project describes")

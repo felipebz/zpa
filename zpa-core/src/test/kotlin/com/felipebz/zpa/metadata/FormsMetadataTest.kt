@@ -5,9 +5,13 @@
 
 package com.felipebz.zpa.metadata
 
+import com.felipebz.zpa.api.PlSqlGrammar
+import com.felipebz.zpa.parser.PlSqlParser
+import com.felipebz.zpa.squid.PlSqlConfiguration
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.fail
 import org.junit.jupiter.api.Test
+import java.nio.charset.StandardCharsets
 
 class FormsMetadataTest {
 
@@ -46,7 +50,9 @@ class FormsMetadataTest {
     @Test
     fun theTypeAReferenceHas() {
         val metadata = FormsMetadata.loadFromFile("src/test/resources/metadata/typed_metadata.json")!!
-        fun type(qualifier: String, name: String) = FormsHostVariables.type(metadata, qualifier, name)
+        val parser = PlSqlParser.create(PlSqlConfiguration(StandardCharsets.UTF_8)).apply { setRootRule(grammar.rule(PlSqlGrammar.EXPRESSION)) }
+        fun type(qualifier: String, name: String) =
+            FormsHostVariables.type(metadata, FormsHostVariableReference.of(parser.parse(":$qualifier.$name").getFirstDescendant(PlSqlGrammar.MEMBER_EXPRESSION))!!)
         // The block and item names are not case-sensitive.
         assertThat(type("ORDERS", "Order_Id")).isEqualTo("NUMBER")
         assertThat(type("orders", "placed_on")).isEqualTo("DATE")

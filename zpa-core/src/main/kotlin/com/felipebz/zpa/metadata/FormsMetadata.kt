@@ -12,6 +12,22 @@ import com.felipebz.zpa.utils.log.Loggers
 import java.io.File
 import java.io.FileNotFoundException
 import java.io.IOException
+import java.util.*
+
+/** What a host variable written `:qualifier.name` names in a form, as [FormsMetadata.hostVariable] looks it up. */
+public sealed interface FormsHostVariable {
+    /** `:global.name`: a global variable, which any code may create at run time. */
+    public data object Global : FormsHostVariable
+
+    /** `:system.name`: a system variable of Forms. */
+    public class System(public val name: String) : FormsHostVariable
+
+    /** `:parameter.name`: the parameters of that name; empty when the metadata lists none of that name. */
+    public class Parameter(public val parameters: List<FormsParameter>) : FormsHostVariable
+
+    /** `:block.item`: the blocks named by the qualifier, and the items of that name in them. */
+    public class Item(public val blocks: List<Block>, public val items: List<FormsItem>) : FormsHostVariable
+}
 
 /**
  * An item of a block: its [name], and, when the metadata states them, the [dataType] Forms Builder writes for it
@@ -70,6 +86,24 @@ public class FormsMetadata {
 
     /** The parameters of the form; empty when the metadata lists none. */
     public var parameters: List<FormsParameter> = listOf<FormsParameter>()
+
+    /**
+     * What the host variable [reference] names in the form, by the lookup names of its qualifier and name. Names compare
+     * without regard to case; a name the metadata repeats matches each entry.
+     */
+    public fun hostVariable(reference: FormsHostVariableReference): FormsHostVariable {
+        val qualifier = reference.qualifier.lookupName
+        val name = reference.name.lookupName
+        return when (qualifier.uppercase(Locale.ROOT)) {
+            "GLOBAL" -> FormsHostVariable.Global
+            "SYSTEM" -> FormsHostVariable.System(name)
+            "PARAMETER" -> FormsHostVariable.Parameter(parameters.filter { it.name.equals(name, ignoreCase = true) })
+            else -> {
+                val matched = blocks.filter { it.name.equals(qualifier, ignoreCase = true) }
+                FormsHostVariable.Item(matched, matched.flatMap { block -> block.itemDefinitions.filter { it.name.equals(name, ignoreCase = true) } })
+            }
+        }
+    }
 
     public companion object {
         private val LOG = Loggers.getLogger(FormsMetadata::class.java)

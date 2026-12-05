@@ -30,12 +30,11 @@ internal object FormsHostVariables {
      * The type of `:qualifier.name`: an item of a block or a parameter of the form by its Forms data type; a global is a
      * character string, as is each system variable Forms documents as one.
      */
-    fun type(metadata: FormsMetadata, qualifier: String, name: String): String? = when (qualifier.uppercase(Locale.ROOT)) {
-        "GLOBAL" -> CHARACTER
-        "SYSTEM" -> CHARACTER.takeIf { name.uppercase(Locale.ROOT) in CHARACTER_SYSTEM_VARIABLES }
-        "PARAMETER" -> metadata.parameters.singleOrNull { it.name.equals(name, ignoreCase = true) }?.dataType?.let(::of)
-        else -> metadata.blocks.singleOrNull { it.name.equals(qualifier, ignoreCase = true) }
-            ?.itemDefinitions?.singleOrNull { it.name.equals(name, ignoreCase = true) }?.dataType?.let(::of)
+    fun type(metadata: FormsMetadata, reference: FormsHostVariableReference): String? = when (val variable = metadata.hostVariable(reference)) {
+        FormsHostVariable.Global -> CHARACTER
+        is FormsHostVariable.System -> CHARACTER.takeIf { variable.name.uppercase(Locale.ROOT) in CHARACTER_SYSTEM_VARIABLES }
+        is FormsHostVariable.Parameter -> variable.parameters.singleOrNull()?.dataType?.let(::of)
+        is FormsHostVariable.Item -> variable.items.singleOrNull()?.takeIf { variable.blocks.size == 1 }?.dataType?.let(::of)
     }
 
     /**

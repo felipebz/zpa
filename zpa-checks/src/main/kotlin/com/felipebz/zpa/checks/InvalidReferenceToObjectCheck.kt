@@ -10,6 +10,9 @@ import com.felipebz.zpa.FormsMetadataAwareCheck
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.annotations.*
 import com.felipebz.zpa.api.matchers.MethodMatcher
+import com.felipebz.zpa.metadata.FormsHostVariable
+import com.felipebz.zpa.metadata.FormsHostVariableReference
+import com.felipebz.zpa.project.OracleIdentifier
 import com.felipebz.zpa.typeIs
 
 @Rule(priority = Priority.MAJOR, tags = [Tags.BUG], category = RuleCategory.LOGIC_ERROR)
@@ -62,10 +65,14 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
     )
 
     override fun init() {
-        subscribeTo(PlSqlGrammar.METHOD_CALL)
+        subscribeTo(PlSqlGrammar.METHOD_CALL, PlSqlGrammar.MEMBER_EXPRESSION)
     }
 
     override fun visitNode(node: AstNode) {
+        if (node.type === PlSqlGrammar.MEMBER_EXPRESSION) {
+            checkHostVariable(node)
+            return
+        }
         val verifier = verifiers.firstOrNull { v -> v.matcher.matches(node) }
 
         if (verifier != null) {
@@ -90,6 +97,40 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
 
             }
 
+        }
+    }
+
+    /**
+     * `:block.item` or `:parameter.name` the form does not have. Forms compiles the PL/SQL of triggers and program units,
+     * where such a reference fails ("bad bind variable"), but keeps the query of a record group as text and runs it only
+     * when the group is populated. A form may not list its parameters: only a list with some is checked.
+     */
+    private fun checkHostVariable(node: AstNode) {
+        val metadata = context.formsMetadata ?: return
+        val reference = FormsHostVariableReference.of(node) ?: return
+        if (isTriggerCorrelationName(node, reference.qualifier)) return
+        val qualifier = reference.qualifier.originalSpelling.removeSurrounding("\"")
+        val name = reference.name.originalSpelling.removeSurrounding("\"")
+        val written = node.tokens.joinToString("") { it.originalValue }
+        when (val variable = metadata.hostVariable(reference)) {
+            is FormsHostVariable.Item -> when {
+                variable.blocks.isEmpty() -> addIssue(node, getLocalizedMessage("missingBlockMessage"), qualifier, name, written)
+                variable.items.isEmpty() -> addIssue(node, getLocalizedMessage("missingItemMessage"), qualifier, name, written)
+            }
+            is FormsHostVariable.Parameter ->
+                if (variable.parameters.isEmpty() && metadata.parameters.isNotEmpty()) {
+                    addIssue(node, getLocalizedMessage("missingParameterMessage"), qualifier, name, written)
+                }
+            FormsHostVariable.Global, is FormsHostVariable.System -> Unit
+        }
+    }
+
+    /** In a database trigger, `:new`, `:old`, `:parent` and the names its `REFERENCING` clause gives them. */
+    private fun isTriggerCorrelationName(node: AstNode, qualifier: OracleIdentifier): Boolean {
+        val trigger = node.getFirstAncestorOrNull(PlSqlGrammar.CREATE_TRIGGER) ?: return false
+        if (qualifier.lookupName in CORRELATION_NAMES) return true
+        return trigger.getDescendants(PlSqlGrammar.REFERENCING_CLAUSE).any { clause ->
+            clause.getChildren(PlSqlGrammar.IDENTIFIER_NAME).any { OracleIdentifier.fromSource(it.tokenOriginalValue).lookupName == qualifier.lookupName }
         }
     }
 
@@ -134,6 +175,10 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
         return if (argument.typeIs(PlSqlGrammar.LITERAL)) {
             argument.hasDirectChildren(PlSqlGrammar.CHARACTER_LITERAL)
         } else false
+    }
+
+    private companion object {
+        val CORRELATION_NAMES = setOf("NEW", "OLD", "PARENT")
     }
 
 }

@@ -5,11 +5,31 @@ renomeado ou removido do form, compila e só falha quando o código é executado
 </p>
 
 <p>
-Esta regra reporta um nome escrito como literal de string que o form não tem, comparado sem diferenciar maiúsculas de
-minúsculas. Um item é nomeado com o seu bloco, como <code>'bloco.item'</code>. Nomes montados em tempo de execução não
-são verificados. A regra só é executada quando os metadados do Oracle Forms são informados: a propriedade
-<code>sonar.zpa.forms.metadata</code> no SonarQube, ou a opção <code>--forms-metadata</code> do zpa-cli. Os built-ins
-verificados são:
+O mesmo acontece com uma variável de host na consulta de um record group. O Forms compila o PL/SQL de triggers e
+program units, onde <code>:bloco.item</code> precisa nomear um item do form, mas guarda a consulta de um record group
+como texto e só a executa quando o grupo é populado. Um <code>:bloco.item</code> ali que nomeia um bloco ou item
+inexistente compila, e a lista de valores que usa o grupo só falha em tempo de execução.
+</p>
+
+<p>
+Esta regra reporta, comparando sem diferenciar maiúsculas de minúsculas:
+</p>
+
+<ul>
+<li>um nome escrito como literal de string em um dos built-ins abaixo que o form não tem. Um item é nomeado com o seu
+bloco, como <code>'bloco.item'</code>. Nomes montados em tempo de execução não são verificados;</li>
+<li>uma variável de host <code>:bloco.item</code> cujo bloco não existe no form, ou cujo bloco não tem um item com esse
+nome;</li>
+<li>uma variável de host <code>:parameter.nome</code> que não nomeia nenhum parâmetro do form, quando os metadados
+listam algum parâmetro.</li>
+</ul>
+
+<p>
+<code>:global.nome</code>, <code>:system.nome</code>, uma variável de host sem qualificador e os nomes de correlação
+de um trigger de banco (<code>:new</code>, <code>:old</code>, <code>:parent</code> e os nomes que a cláusula
+<code>REFERENCING</code> dá a eles) não são verificados. A regra só é executada quando os metadados do Oracle Forms são
+informados: a propriedade <code>sonar.zpa.forms.metadata</code> no SonarQube, ou a opção <code>--forms-metadata</code>
+do zpa-cli. Os built-ins verificados são:
 </p>
 
 <ul>
@@ -37,10 +57,25 @@ begin
 end;
 </pre>
 
+Ou, na consulta de um record group:
+
+<pre data-diff-id="2" data-diff-type="noncompliant">
+-- O form tem o bloco CRATE com os itens CODE e SHELF_ID.
+select code, label
+  from shelf_slot
+ where shelf_id = :crate.shelf_no -- Noncompliant
+</pre>
+
 <h2>Solução conforme</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
 begin
   go_item('crate.code');
 end;
+</pre>
+
+<pre data-diff-id="2" data-diff-type="compliant">
+select code, label
+  from shelf_slot
+ where shelf_id = :crate.shelf_id
 </pre>
