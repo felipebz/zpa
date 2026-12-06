@@ -522,8 +522,9 @@ public class ProjectSnapshot private constructor(
 
     /**
      * The binding of a call of the method [name], through [receiver], on the object type [type], with the public views
-     * of the type and of each candidate method ([methodCall]). A call through a set that is not complete is
-     * [ProjectMethodCallResolution.Status.UNDECIDED], whatever its candidates. Null when [methodCall] is.
+     * of the type and each candidate method ([methodCall]). A member method through a type name binds `SELF` as its
+     * first formal. A call through an incomplete set is [ProjectMethodCallResolution.Status.UNDECIDED]. Null when
+     * [methodCall] is.
      */
     @JvmSynthetic
     internal fun methodCallBinding(
@@ -554,8 +555,7 @@ public class ProjectSnapshot private constructor(
         }
         val status = if (!call.complete && call.status != ProjectMethodCall.Status.INVALID_NOTATION) ProjectMethodCallResolution.Status.UNDECIDED
         else ProjectMethodCallResolution.Status.valueOf(call.status.name)
-        val selects = status == ProjectMethodCallResolution.Status.RESOLVED || status == ProjectMethodCallResolution.Status.STATIC_ON_INSTANCE ||
-            status == ProjectMethodCallResolution.Status.MEMBER_ON_TYPE
+        val selects = status == ProjectMethodCallResolution.Status.RESOLVED || status == ProjectMethodCallResolution.Status.STATIC_ON_INSTANCE
         return ProjectMethodCallResolution(status, receiver, declared, candidates.values.toList(), call.selected?.takeIf { selects }?.let(candidates::get), call.complete)
     }
 

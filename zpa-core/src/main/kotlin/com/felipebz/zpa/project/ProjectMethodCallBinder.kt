@@ -24,8 +24,9 @@ internal enum class ProjectMethodReceiver {
 }
 
 /**
- * One candidate of a method call: a method of the set, or the attribute-value constructor ([method] null), with its
- * parameters (an explicit `SELF` excluded) and the structural binding of the call's actuals.
+ * One candidate of a method call: a method of the set, or the attribute-value constructor ([method] null), with the
+ * formals used for this receiver call and the structural binding of the call's actuals. For a member through a type
+ * name, those formals begin with `SELF`.
  */
 internal class ProjectMethodCallCandidate(
     val type: StandaloneTypeDeclaration,
@@ -48,7 +49,7 @@ internal class ProjectMethodCall(
     val receiver: ProjectMethodReceiver,
     val kind: ProjectCallKind,
     candidates: List<ProjectMethodCallCandidate>,
-    /** Present for [Status.RESOLVED], [Status.STATIC_ON_INSTANCE] and [Status.MEMBER_ON_TYPE]: the candidate Oracle selects. */
+    /** Present for [Status.RESOLVED] and [Status.STATIC_ON_INSTANCE]. */
     val selected: ProjectMethodCallCandidate?,
     /** False when a list the candidates come from is incomplete: a hidden overload may exist. */
     val complete: Boolean
@@ -80,9 +81,6 @@ internal class ProjectMethodCall(
         /** The one applicable candidate is a static method called through a value (PLS-00587). A rejection. */
         STATIC_ON_INSTANCE,
 
-        /** The one applicable candidate is a member method called through the type name (PLS-00306). A rejection. */
-        MEMBER_ON_TYPE,
-
         /** The set is incomplete and the call does not bind exactly one candidate: nothing is proven. */
         UNDECIDED,
 
@@ -93,15 +91,15 @@ internal class ProjectMethodCall(
     val candidates: List<ProjectMethodCallCandidate> = immutableList(candidates)
 
     val isRejection: Boolean
-        get() = status == Status.WRONG_KIND || status == Status.STATIC_ON_INSTANCE || status == Status.MEMBER_ON_TYPE
+        get() = status == Status.WRONG_KIND || status == Status.STATIC_ON_INSTANCE
 
     override fun toString() = "$receiver $kind $status" + (selected?.let { " $it" } ?: "") + (if (complete) "" else " (incomplete)")
 }
 
 /**
- * Binds an object method call to one candidate with the structural rules of package calls (kind, arity, named notation,
- * defaults), then, when several candidates apply, with the actuals' datatypes when the caller gives a way to compare
- * them. For a member method `SELF` is the receiver, never an actual.
+ * Binds an object method call using the structural rules of package calls (kind, arity, named notation, defaults), then,
+ * when several candidates apply, their actuals' datatypes. A call through a type name considers static methods with
+ * their declared formals and member methods with `SELF` as their first formal.
  */
 internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecordMemberResolver) {
 
@@ -109,9 +107,8 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
      * A call of the method set [methods] through a value, `SELF` or the type name. When several candidates of a
      * complete set apply, [byDatatypes] picks among them the one Oracle binds by the actuals' datatypes, or none.
      * Through a value or `SELF`, Oracle chooses among member and static methods alike, then rejects a static one
-     * (PLS-00587); through the type name it chooses among the static methods that fit, and rejects the call when only
-     * a member method fits. When [incompatible] proves an actual incompatible with every fitting method of a complete
-     * set, the call binds none of them.
+     * (PLS-00587); through a type name, static and member methods compete, with a member method's `SELF` first.
+     * When [incompatible] proves an actual incompatible with every fitting method of a complete set, the call binds none.
      */
     fun bind(
         methods: ProjectRecordMemberResolution.Method,
@@ -125,9 +122,12 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
         if (arguments.notation != ProjectCallArguments.Notation.VALID) {
             return ProjectMethodCall(ProjectMethodCall.Status.INVALID_NOTATION, receiver, kind, emptyList(), null, methods.complete)
         }
-        val candidates = methods.overloads.map { candidate(it.declaringType, it.method, it.method.parameters, it.method.callKind(), kind, arguments) }
+        val candidates = methods.overloads.map { overload ->
+            val parameters = bindingParameters(overload, receiver)
+            candidate(overload.declaringType, overload.method, parameters, overload.method.callKind(), kind, arguments)
+        }
         val fits = candidates.filter { it.applicability == ProjectCallCandidate.Applicability.APPLICABLE }
-        val fitting = if (receiver == ProjectMethodReceiver.TYPE_NAME) fits.filter { it.method!!.methodKind == ProjectMethodKind.STATIC }.ifEmpty { fits } else fits
+        val fitting = fits
         // Fitting overloads of several types: the nearest type's win only when no datatype tells them apart; otherwise
         // Oracle chooses by datatype. The set lists the nearest type first.
         val applicable = if (fitting.distinctBy { System.identityHashCode(it.type) }.size > 1 && !indistinguishable(fitting)) fitting
@@ -139,8 +139,6 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
             noneCompatible -> ProjectMethodCall.Status.NO_COMPATIBLE_CANDIDATE
             single != null && single.method!!.methodKind == ProjectMethodKind.STATIC && receiver != ProjectMethodReceiver.TYPE_NAME ->
                 if (methods.complete) ProjectMethodCall.Status.STATIC_ON_INSTANCE else ProjectMethodCall.Status.UNDECIDED
-            single != null && single.method!!.methodKind != ProjectMethodKind.STATIC && receiver == ProjectMethodReceiver.TYPE_NAME ->
-                if (methods.complete) ProjectMethodCall.Status.MEMBER_ON_TYPE else ProjectMethodCall.Status.UNDECIDED
             single != null -> ProjectMethodCall.Status.RESOLVED
             !methods.complete -> ProjectMethodCall.Status.UNDECIDED
             applicable.size > 1 -> several(applicable)
@@ -187,6 +185,24 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
         return ProjectMethodCall(status, receiver, kind, candidates, selected, complete)
     }
 
+    private fun bindingParameters(candidate: ProjectMethodCandidate, receiver: ProjectMethodReceiver): List<ProjectParameter> {
+        val method = candidate.method
+        if (receiver != ProjectMethodReceiver.TYPE_NAME || method.methodKind == ProjectMethodKind.STATIC) return method.parameters
+        val self = method.selfParameter?.copy(
+            ordinal = 1,
+            typeRef = NamedTypeRef(candidate.declaringType.name, method.selfParameter.sourceRange)
+        ) ?: ProjectParameter(
+            OracleIdentifier.fromSource("SELF"),
+            1,
+            if (method.isFunction) ParameterMode.IN else ParameterMode.IN_OUT,
+            false,
+            NamedTypeRef(candidate.declaringType.name, method.sourceRange),
+            false,
+            method.sourceRange
+        )
+        return listOf(self) + method.parameters.map { it.copy(ordinal = it.ordinal + 1) }
+    }
+
     private fun candidate(
         type: StandaloneTypeDeclaration,
         method: ProjectTypeMethod?,
@@ -222,6 +238,6 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
 
     private fun ProjectTypeMethod.callKind() = if (isFunction) ProjectCallKind.FUNCTION else ProjectCallKind.PROCEDURE
 
-    private fun ProjectMethodCall.Status.selects() = this == ProjectMethodCall.Status.RESOLVED ||
-        this == ProjectMethodCall.Status.STATIC_ON_INSTANCE || this == ProjectMethodCall.Status.MEMBER_ON_TYPE
+    private fun ProjectMethodCall.Status.selects() =
+        this == ProjectMethodCall.Status.RESOLVED || this == ProjectMethodCall.Status.STATIC_ON_INSTANCE
 }

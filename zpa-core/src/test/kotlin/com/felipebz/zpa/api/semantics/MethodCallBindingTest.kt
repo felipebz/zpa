@@ -137,6 +137,100 @@ class MethodCallBindingTest {
         create or replace package fr2 is procedure run(p_box box_t); end;
         /
     """.trimIndent()
+    private val typeNameTypes = """
+        create type method_base_t as object (n number,
+          member procedure tag(p number),
+          member procedure tag(p varchar2, q number),
+          member procedure only_base(p number),
+          member function who return varchar2,
+          member function opt(a number default null, b number default null) return number,
+          member function size_of return number,
+          member procedure setn(p number),
+          static function make(p number) return method_base_t
+        ) not final;
+        /
+        create type method_sub_t under method_base_t (
+          member procedure tag(p varchar2),
+          overriding member function who return varchar2
+        );
+        /
+        create type group_base_t as object (n number, member procedure measure(p number)) not final;
+        /
+        create type group_sub_t under group_base_t (member procedure measure(p pls_integer));
+        /
+        create type lvl_base_t as object (
+          n number, member function m(p number, q varchar2) return varchar2
+        ) not final;
+        /
+        create type lvl_sub_t under lvl_base_t (
+          member function m(p pls_integer, q date) return varchar2
+        );
+        /
+        create type method_other_t as object (n number);
+        /
+        create type mix_t as object (
+          n number,
+          static procedure s(p number),
+          member procedure s(p varchar2),
+          static procedure k(o mix_t, q number),
+          member procedure k(q number),
+          member function e(self in mix_t, p number) return number
+        );
+        /
+    """.trimIndent()
+
+    private val typeNameCaller = """
+        create procedure type_name_calls is
+          l_base method_base_t;
+          l_sub method_sub_t;
+          l_other method_other_t;
+          l_mix mix_t;
+          l_group group_sub_t;
+          l_level lvl_sub_t;
+          l_v varchar2(30);
+          l_s varchar2(30);
+          n number;
+        begin
+          method_base_t.tag(l_base,1);
+          method_base_t.tag(l_base,'x',1);
+          method_base_t.tag(self=>l_base,p=>1);
+          method_base_t.tag(p=>1,self=>l_base);
+          method_base_t.tag(l_base,p=>1);
+          method_base_t.tag(l_sub,1);
+          n:=method_sub_t.who(l_base);
+          method_sub_t.only_base(l_base,1);
+          method_sub_t.tag(l_sub,1);
+          method_sub_t.tag(l_sub,'7');
+          method_base_t.tag(l_sub,'7');
+          n:=method_base_t.who(l_sub);
+          method_base_t.tag(l_other,1);
+          method_base_t.tag(1,2);
+          method_base_t.tag(null,1);
+          n:=method_base_t.who();
+          n:=method_base_t.size_of(l_base);
+          n:=method_base_t.opt(method_base_t.make(1));
+          method_base_t.setn(l_base,5);
+          method_base_t.setn(method_base_t(1),5);
+          mix_t.s(1);
+          mix_t.s(l_mix,'x');
+          mix_t.s('x');
+          mix_t.k(l_mix,1);
+          l_mix.k(l_mix,1);
+          n:=mix_t.e(l_mix,1);
+          n:=mix_t.e(1,l_mix);
+          group_sub_t.measure(l_group,n);
+          l_s:=l_level.m(1,l_v);
+          l_s:=l_level.m(n,l_v);
+          l_s:=l_level.m(1,sysdate);
+          l_s:=l_level.m(1,outside_pkg.f);
+          l_s:=lvl_sub_t.m(l_level,1,outside_pkg.f);
+          for r in (select code from outside_table) loop
+            l_s:=l_level.m(1,r.code);
+          end loop;
+        end;
+        /
+    """.trimIndent()
+
 
     private val caller = """
         create or replace package body fr2 is
@@ -188,12 +282,16 @@ class MethodCallBindingTest {
         /
     """.trimIndent()
 
-    /** `call -> binding` for each call statement and assignment source of [file], read with the four files prepared together. */
+    /** `call -> binding` for each call statement and assignment source of [file], read with all project sources prepared together. */
     private fun bindings(file: String): List<String> = callBindings(file).map { (call, binding) -> "$call -> ${describe(binding)}" }
+
+    private fun methodResolutions(file: String): Map<String, ProjectMethodCallResolution> =
+        callBindings(file).associate { (call, binding) -> call to (binding as CallBinding.Method).resolution }
 
     private fun sources() = mapOf(
         "crate.sql" to crate, "box.sql" to box, "shared.sql" to shared, "caller.sql" to caller,
-        "wing.sql" to wing, "pane_spec.sql" to paneSpec, "pane_body.sql" to paneBody
+        "wing.sql" to wing, "pane_spec.sql" to paneSpec, "pane_body.sql" to paneBody,
+        "type_name_types.sql" to typeNameTypes, "type_name_caller.sql" to typeNameCaller
     )
 
     private fun prepared(files: Map<String, String>): ProjectAnalysisContext {
@@ -308,14 +406,98 @@ class MethodCallBindingTest {
     }
 
     @Test
-    fun aStaticMethodOnAnInstanceAndAMemberMethodThroughTheTypeNameAreRejected() {
-        // Through the type name only static methods count; an inherited one through the subtype's name runs.
+    fun aStaticMethodOnAnInstanceIsRejectedAndATypeNameCallNeedsItsSelfActual() {
         assertThat(caller("l_box.make(1)", "box_t.make(1)", "box_t.tag(1)")).containsExactly(
             "l_box.make(1) -> VALUE STATIC_ON_INSTANCE on box_t STATIC procedure crate_t.make(NAMED number)",
             "box_t.make(1) -> TYPE_NAME RESOLVED on box_t STATIC procedure crate_t.make(NAMED number)",
-            "box_t.tag(1) -> TYPE_NAME MEMBER_ON_TYPE on box_t MEMBER procedure box_t.tag(NAMED number)"
+            "box_t.tag(1) -> TYPE_NAME NO_APPLICABLE_CANDIDATE on box_t [MEMBER procedure box_t.tag(NAMED number), MEMBER procedure crate_t.tag(NAMED varchar2)]"
         )
     }
+
+    @Test
+    fun typeNameCallsBindSelfAndOnlyTheNamedTypesMethodChain() {
+        val resolutions = methodResolutions("type_name_caller.sql")
+        fun resolution(call: String) = resolutions.getValue(call)
+        fun selected(call: String, expected: String) {
+            val result = resolution(call)
+            assertThat(result.status).describedAs(call).isEqualTo(ProjectMethodCallResolution.Status.RESOLVED)
+            assertThat(candidate(result.selected.orElseThrow())).describedAs(call).isEqualTo(expected)
+        }
+        fun status(call: String, expected: ProjectMethodCallResolution.Status) {
+            assertThat(resolution(call).status).describedAs(call).isEqualTo(expected)
+            assertThat(resolution(call).selected).describedAs(call).isEmpty
+        }
+
+        selected("method_base_t.tag(l_base,1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_base_t.tag(l_base,'x',1)", "MEMBER procedure method_base_t.tag(NAMED varchar2, NAMED number)")
+        selected("method_base_t.tag(self=>l_base,p=>1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_base_t.tag(p=>1,self=>l_base)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_base_t.tag(l_base,p=>1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_base_t.tag(l_sub,1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        status("method_sub_t.who(l_base)", ProjectMethodCallResolution.Status.NO_COMPATIBLE_CANDIDATE)
+        selected("method_sub_t.only_base(l_base,1)", "MEMBER procedure method_base_t.only_base(NAMED number)")
+        selected("method_sub_t.tag(l_sub,1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_sub_t.tag(l_sub,'7')", "MEMBER procedure method_sub_t.tag(NAMED varchar2)")
+        selected("method_base_t.tag(l_sub,'7')", "MEMBER procedure method_base_t.tag(NAMED number)")
+        selected("method_base_t.who(l_sub)", "MEMBER function method_base_t.who()")
+        status("method_base_t.tag(l_other,1)", ProjectMethodCallResolution.Status.NO_COMPATIBLE_CANDIDATE)
+        status("method_base_t.tag(1,2)", ProjectMethodCallResolution.Status.NO_COMPATIBLE_CANDIDATE)
+        selected("method_base_t.tag(null,1)", "MEMBER procedure method_base_t.tag(NAMED number)")
+        status("method_base_t.who()", ProjectMethodCallResolution.Status.NO_APPLICABLE_CANDIDATE)
+        selected("method_base_t.size_of(l_base)", "MEMBER function method_base_t.size_of()")
+        selected("method_base_t.opt(method_base_t.make(1))", "MEMBER function method_base_t.opt(NAMED number, NAMED number)")
+        selected("method_base_t.setn(l_base,5)", "MEMBER procedure method_base_t.setn(NAMED number)")
+        selected("method_base_t.setn(method_base_t(1),5)", "MEMBER procedure method_base_t.setn(NAMED number)")
+        selected("group_sub_t.measure(l_group,n)", "MEMBER procedure group_sub_t.measure(NAMED pls_integer)")
+    }
+
+    @Test
+    fun onlyKnownActualsCanDecideBetweenInheritanceLevels() {
+        val resolutions = methodResolutions("type_name_caller.sql")
+        val base = "MEMBER function lvl_base_t.m(NAMED number, NAMED varchar2)"
+        val sub = "MEMBER function lvl_sub_t.m(NAMED pls_integer, NAMED date)"
+        for ((call, target) in mapOf("l_level.m(1,l_v)" to base, "l_level.m(n,l_v)" to base, "l_level.m(1,sysdate)" to sub)) {
+            val result = resolutions.getValue(call)
+            assertThat(result.status).describedAs(call).isEqualTo(ProjectMethodCallResolution.Status.RESOLVED)
+            assertThat(candidate(result.selected.orElseThrow())).describedAs(call).isEqualTo(target)
+        }
+        for (call in listOf("l_level.m(1,outside_pkg.f)", "lvl_sub_t.m(l_level,1,outside_pkg.f)", "l_level.m(1,r.code)")) {
+            val result = resolutions.getValue(call)
+            assertThat(result.status).describedAs(call).isEqualTo(ProjectMethodCallResolution.Status.SEVERAL_APPLICABLE)
+            assertThat(result.selected).describedAs(call).isEmpty
+            assertThat(result.candidates.map(::candidate)).containsExactlyInAnyOrder(base, sub)
+        }
+    }
+
+    @Test
+    fun staticAndMemberMethodsCompeteThroughATypeNameButNotThroughAValue() {
+        val resolutions = methodResolutions("type_name_caller.sql")
+        fun resolution(call: String) = resolutions.getValue(call)
+        fun selected(call: String, expected: String) {
+            val result = resolution(call)
+            assertThat(result.status).describedAs(call).isEqualTo(ProjectMethodCallResolution.Status.RESOLVED)
+            assertThat(candidate(result.selected.orElseThrow())).describedAs(call).isEqualTo(expected)
+        }
+
+        selected("mix_t.s(1)", "STATIC procedure mix_t.s(NAMED number)")
+        selected("mix_t.s(l_mix,'x')", "MEMBER procedure mix_t.s(NAMED varchar2)")
+        selected("mix_t.s('x')", "STATIC procedure mix_t.s(NAMED number)")
+        val ambiguous = resolution("mix_t.k(l_mix,1)")
+        assertThat(ambiguous.status).isEqualTo(ProjectMethodCallResolution.Status.AMBIGUOUS)
+        assertThat(ambiguous.selected).isEmpty
+        assertThat(ambiguous.candidates.map(::candidate)).containsExactly(
+            "STATIC procedure mix_t.k(NAMED mix_t, NAMED number)",
+            "MEMBER procedure mix_t.k(NAMED number)"
+        )
+        val valueCall = resolution("l_mix.k(l_mix,1)")
+        assertThat(valueCall.status).isEqualTo(ProjectMethodCallResolution.Status.STATIC_ON_INSTANCE)
+        assertThat(candidate(valueCall.selected.orElseThrow())).isEqualTo("STATIC procedure mix_t.k(NAMED mix_t, NAMED number)")
+        selected("mix_t.e(l_mix,1)", "MEMBER function mix_t.e(NAMED number)")
+        val incompatible = resolution("mix_t.e(1,l_mix)")
+        assertThat(incompatible.status).isEqualTo(ProjectMethodCallResolution.Status.NO_COMPATIBLE_CANDIDATE)
+        assertThat(incompatible.selected).isEmpty
+    }
+
 
     @Test
     fun actualsThatDoNotTellAndAnIncompleteSetLeaveTheCallUndecided() {
@@ -408,9 +590,8 @@ class MethodCallBindingTest {
     }
 
     @Test
-    fun throughTheTypeNameOnlyStaticMethodsAreConsidered() {
-        // Oracle runs the static s(number) for st_t.s('x') (the actual fails converting); the member s(varchar2) is
-        // not considered.
+    fun aStaticMethodCanWinWhenAMemberMethodNeedsItsSelfActual() {
+        // Oracle binds the static s(number) for st_t.s('x'); the member s(varchar2) also needs its SELF actual.
         assertThat(caller("st_t.s('x')")).containsExactly(
             "st_t.s('x') -> TYPE_NAME RESOLVED on st_t STATIC procedure st_t.s(NAMED number)"
         )

@@ -74,9 +74,6 @@ public class ProjectMethodCallResolution internal constructor(
         /** The method the call binds is a static method, called through a value or `SELF`: Oracle rejects the call (PLS-00587). */
         STATIC_ON_INSTANCE,
 
-        /** The method the call binds is a member method, called through the type name: Oracle rejects the call. */
-        MEMBER_ON_TYPE,
-
         /** The set is incomplete and the call does not bind exactly one method: nothing is proven. */
         UNDECIDED,
 
@@ -98,7 +95,7 @@ public class ProjectMethodCallResolution internal constructor(
          */
         ALONE,
 
-        /** `t.m(…)`: the type name; only static methods are considered. */
+        /** `t.m(…)`: the type name; static and member methods compete, with a member's `SELF` as its first formal. */
         TYPE_NAME
     }
 
@@ -118,7 +115,7 @@ public class ProjectMethodCallResolution internal constructor(
 
     public val candidates: List<Candidate> = immutableList(candidates)
 
-    /** The method the call binds: present for [Status.RESOLVED], [Status.STATIC_ON_INSTANCE] and [Status.MEMBER_ON_TYPE]. */
+    /** Present for [Status.RESOLVED] and [Status.STATIC_ON_INSTANCE]. */
     public val selected: Optional<Candidate> get() = Optional.ofNullable(selectedCandidate)
 
     override fun equals(other: Any?): Boolean = other is ProjectMethodCallResolution && status == other.status &&

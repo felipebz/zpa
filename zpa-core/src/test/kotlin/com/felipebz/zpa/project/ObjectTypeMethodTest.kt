@@ -73,6 +73,40 @@ class ObjectTypeMethodTest {
     }
 
     @Test
+    fun aTypeNameMemberCallBindsSelfWithTheDeclaringTypeAndDeclaredMode() {
+        val context = prepare("receiver.sql" to """
+            CREATE TYPE receiver_t AS OBJECT (
+              MEMBER PROCEDURE change(SELF IN OUT receiver_t, amount NUMBER),
+              MEMBER FUNCTION read_value(SELF IN receiver_t, amount NUMBER) RETURN NUMBER,
+              MEMBER FUNCTION size_of RETURN NUMBER
+            );
+        """.trimIndent())
+        val type = type(context, "receiver_t")
+        val resolver = ProjectRecordMemberResolver(context)
+        val binder = ProjectMethodCallBinder(resolver)
+        fun candidate(name: String, kind: ProjectCallKind, actualCount: Int = 2): ProjectMethodCallCandidate {
+            val methods = resolver.resolve(type, OracleIdentifier.fromSource(name)) as ProjectRecordMemberResolution.Method
+            val actuals = ProjectCallArguments.of(List(actualCount) { ProjectCallArgument.positional() })
+            val call = binder.bind(methods, ProjectMethodReceiver.TYPE_NAME, kind, actuals)
+            assertThat(call.status).isEqualTo(ProjectMethodCall.Status.RESOLVED)
+            return checkNotNull(call.selected)
+        }
+
+        val procedure = candidate("change", ProjectCallKind.PROCEDURE)
+        assertThat(procedure.parameters.map { "${it.name} ${it.mode} ${it.typeRef.name}" }).containsExactly(
+            "SELF IN_OUT receiver_t", "amount IN NUMBER"
+        )
+        val explicitSelfFunction = candidate("read_value", ProjectCallKind.FUNCTION)
+        assertThat(explicitSelfFunction.parameters.map { "${it.name} ${it.mode} ${it.typeRef.name}" }).containsExactly(
+            "SELF IN receiver_t", "amount IN NUMBER"
+        )
+        val implicitSelfFunction = candidate("size_of", ProjectCallKind.FUNCTION, 1)
+        assertThat(implicitSelfFunction.parameters.map { "${it.name} ${it.mode} ${it.typeRef.name}" }).containsExactly(
+            "SELF IN receiver_t"
+        )
+    }
+
+    @Test
     fun overridesReplaceAndNewOverloadsExtendTheInheritedSet() {
         val context = prepare(
             "sup.sql" to "CREATE TYPE sup AS OBJECT (x NUMBER, MEMBER FUNCTION f RETURN NUMBER, MEMBER FUNCTION g RETURN NUMBER, " +

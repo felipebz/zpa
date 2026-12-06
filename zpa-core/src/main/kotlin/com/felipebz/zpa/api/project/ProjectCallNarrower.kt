@@ -200,7 +200,7 @@ internal object ProjectCallNarrower {
     ): Int? {
         val typed = TypedFormals.of(snapshot, argumentTypes, formals, metadata, currentSchema)
         val (actuals, evidence, outcomes, hierarchy) = typed
-        val retained = nearestInGroups(typed.compatible, actuals, evidence, levels)
+        val retained = nearestInGroups(typed.compatible, typed, levels)
         if (retained.size == 1) return retained.single()
         if (retained.size < 2) return null
         return decide(retained, actuals, hierarchy, { evidence[it] }) { candidate, index -> outcomes[candidate][index] }
@@ -245,14 +245,15 @@ internal object ProjectCallNarrower {
         }
     }
 
-    /** [retained] restricted to the nearest level's candidates whose formals are each of its actual's group, when such candidates span several levels. */
-    private fun nearestInGroups(retained: List<Int>, actuals: List<Evidence>, formals: List<List<Evidence?>>, levels: List<Int>): List<Int> {
+    private fun nearestInGroups(retained: List<Int>, typed: TypedFormals, levels: List<Int>): List<Int> {
+        val (actuals, formals, outcomes) = typed
         if (retained.distinctBy(levels::get).size < 2) return retained
+        if (actuals.none { it.rank != null }) return retained
         val inGroups = retained.filter { candidate ->
             actuals.indices.all { index ->
-                val actual = actuals[index].rank
-                val formal = formals[candidate].getOrNull(index)?.rank
-                actual != null && formal != null && actual.group == formal.group
+                val group = actuals[index].rank?.group
+                if (group == null) outcomes[candidate][index].first == Outcome.COMPATIBLE
+                else formals[candidate][index]?.rank?.group == group
             }
         }
         val nearest = inGroups.minOfOrNull(levels::get) ?: return retained
