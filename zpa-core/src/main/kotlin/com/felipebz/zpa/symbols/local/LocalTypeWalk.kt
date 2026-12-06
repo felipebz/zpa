@@ -689,6 +689,34 @@ internal class LocalTypeWalk(
     }
 
     /**
+     * The binding of a call of the method [name] through [receiver], whose declared type [evidence] gives
+     * ([ProjectSnapshot.methodCallBinding]), several applicable methods narrowed by [argumentTypes]. Null unless that
+     * type is an object type the project holds and has methods of that name: a type of the metadata, an Oracle-supplied
+     * one, a local type or an undecided value gets none.
+     */
+    fun methodCall(
+        evidence: LocalTypeEvidence,
+        name: OracleIdentifier,
+        receiver: ProjectMethodCallResolution.Receiver,
+        kind: com.felipebz.zpa.project.ProjectCallKind,
+        arguments: InternalCallArguments,
+        argumentTypes: List<ProjectArgumentType>,
+        region: LocalRegionId
+    ): ProjectMethodCallResolution? {
+        val snapshot = snapshot?.takeIf { prepared } ?: return null
+        val type = objectType(evidence) ?: return null
+        return snapshot.methodCallBinding(type.id, name, receiver, kind, ProjectMethodCallActuals(arguments, argumentTypes), metadata, compilationSchema(region))
+    }
+
+    /** Whether the member [name] of the value [evidence] gives is a method set of an object type the project holds. */
+    fun isProjectMethod(evidence: LocalTypeEvidence, name: OracleIdentifier): Boolean =
+        objectType(evidence) != null && projectMember(evidence, name) is ProjectRecordMemberResolution.Method
+
+    private fun objectType(evidence: LocalTypeEvidence): ProjectStandaloneTypeView? =
+        evidence.description?.source?.takeIf { evidence.terminal == LocalTypeEvidence.Terminal.PROJECT && it.status == ProjectTypeDescription.Status.DECLARED_TYPE }
+            ?.declaration?.orElse(null) as? ProjectStandaloneTypeView
+
+    /**
      * The project's description of the element of [collection], a collection type the project describes, read from
      * [region]: a package type's element is looked up with its package as owner. Null without a project or an element.
      */

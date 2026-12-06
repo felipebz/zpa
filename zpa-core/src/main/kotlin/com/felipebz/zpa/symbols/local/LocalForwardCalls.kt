@@ -77,7 +77,12 @@ internal class LocalCallAnalysis(
      * Present when the whole name resolves to a local overload set of subprograms (not object type methods), or to one
      * provisionally ([LocalCallResolution.Status.INCOMPLETE]).
      */
-    val local: LocalCallResolution?
+    val local: LocalCallResolution?,
+    /**
+     * Present when the call binds the methods of an object type the project holds, through a value, `SELF` or the type
+     * name; for a local method set only when the file's set is incomplete and the project's is complete.
+     */
+    val method: ProjectMethodCallResolution? = null
 ) {
     val actuals: List<LocalActualEvidence> = immutableList(actuals)
 
@@ -141,10 +146,10 @@ internal class LocalForwardCalls(
             Ctx.CALL_EXPRESSION -> ProjectCallKind.FUNCTION
             // A SQL built-in takes an unqualified name written with arguments, whatever the file declares.
             Ctx.SQL_CALL -> if (reference.segments.isEmpty() && SqlBuiltinFunctions.mayTake(reference.name)) null else ProjectCallKind.FUNCTION
-            // A name without parentheses: a call of a local function, or of a project function when the project shows a
-            // function and no value of that name.
+            // A name without parentheses: a call of a local function, of a project function when the project shows a
+            // function and no value of that name, or of a method of a value of a project object type.
             Ctx.VALUE -> if (localCallee(reference) != null || reference.segments.isNotEmpty() &&
-                LocalReferenceOutcomes.isAbsent(outcomes.first(reference)) && isProjectFunction(target(reference), reference.region)
+                (LocalReferenceOutcomes.isAbsent(outcomes.first(reference)) && isProjectFunction(target(reference), reference.region) || namesMethod(reference))
             ) ProjectCallKind.FUNCTION else null
             // Every SQL value position, the `VALUES` of a single-table `INSERT` included.
             Ctx.SQL_VALUE, Ctx.INSERT_VALUE -> if (sqlFunctionWithoutParentheses(reference)) ProjectCallKind.FUNCTION else null
@@ -268,10 +273,79 @@ internal class LocalForwardCalls(
             // Undecided only because a column may take the name: the project's call, for when the statement's columns
             // prove that none does.
             val undecided = if (local == null && outcome == LocalCallOutcome.INCOMPLETE && reference.lastSegmentContext == Ctx.SQL_VALUE) typed else null
-            return LocalCallAnalysis(reference, target, kind, first, outcome, actuals, undecided, local)
+            return LocalCallAnalysis(reference, target, kind, first, outcome, actuals, undecided, local, method(reference, first, kind, actuals, notation, local))
         }
-        return LocalCallAnalysis(reference, target, kind, first, outcome, actuals, typed, null)
+        // A name the project resolves to no subprogram: a method through the type name or a package value.
+        val method = if (typed.structural.status in NO_SUBPROGRAM) method(reference, first, kind, actuals, notation, null) else null
+        return LocalCallAnalysis(reference, target, kind, first, outcome, actuals, typed, null, method)
     }
+
+    /**
+     * The binding of a method call written in PL/SQL to the methods of an object type the project holds, when the name
+     * gives its receiver ([receiver]); null for any other call, and for a receiver of a type the project does not hold.
+     * The [local] method set of a type body holds the methods the file declares: the project's binding replaces it only
+     * when the project's set is complete and the file's is incomplete or lacks methods of it, those of a supertype in
+     * another file.
+     */
+    private fun method(
+        reference: LocalReference,
+        first: LocalResolution,
+        kind: ProjectCallKind,
+        actuals: List<LocalActualEvidence>,
+        notation: ProjectCallArguments,
+        local: LocalCallResolution?
+    ): ProjectMethodCallResolution? {
+        if (reference.lastSegmentContext in SQL_CONTEXTS) return null
+        val (receiver, evidence) = receiver(reference, first) ?: return null
+        val name = reference.segments.lastOrNull()?.name ?: reference.name
+        val binding = walk.methodCall(evidence, name, receiver, kind.internal(), notation.internal, actuals.map { it.evidence.argumentType }, reference.region)
+        if (local == null || binding == null) return binding
+        val missing = local.status == LocalCallResolution.Status.INCOMPLETE ||
+            binding.receiver == ProjectMethodCallResolution.Receiver.SELF && local.candidates.size < binding.candidates.size
+        return binding.takeIf { it.isComplete && missing }
+    }
+
+    /**
+     * How the name of a call gives its receiver, with the evidence of the receiver's declared type: `self.m` in a
+     * member method of a type body is through `SELF`, which binds the methods of the type and of its supertypes; `m`
+     * written alone is `ALONE`, which binds the body's own type's methods only; `t.m` and `s.t.m` naming a type the
+     * project holds are through the type name; and `v.….m` is through the value a local, a parameter, a package value
+     * or `SELF` gives, members along the way followed. Null for any other name, or when a static method is the caller
+     * of `m`.
+     */
+    private fun receiver(reference: LocalReference, first: LocalResolution): Pair<ProjectMethodCallResolution.Receiver, LocalTypeEvidence>? {
+        val region = reference.region
+        val members = reference.segments.dropLast(1).map { it.name }
+        val decided = covered(first)
+        val self = decided is LocalResolution.ImplicitSelf ||
+            decided is LocalResolution.Bound && model.declaration(decided.declaration).let { it.kind == LocalDeclarationKind.PARAMETER && it.name == LocalResolver.SELF }
+        return when {
+            reference.segments.isEmpty() || self && members.isEmpty() -> {
+                if (LocalTypeScope.method(model, LocalResolver.chain(model, region))?.isStatic != false) return null
+                if (reference.segments.isEmpty() && !isMethodSet(provisional(first)) && !LocalReferenceOutcomes.isSpecificationMember(first)) return null
+                val receiver = if (reference.segments.isEmpty()) ProjectMethodCallResolution.Receiver.ALONE else ProjectMethodCallResolution.Receiver.SELF
+                walk.enclosingType(region)?.let { receiver to it }
+            }
+            self -> walk.enclosingType(region)?.let { ProjectMethodCallResolution.Receiver.VALUE to walk.members(it, members, region) }
+            decided is LocalResolution.Bound || decided is LocalResolution.Field ->
+                ProjectMethodCallResolution.Receiver.VALUE to walk.members(walk.outcome(decided), members, region)
+            LocalReferenceOutcomes.isAbsent(first) -> {
+                val owner = QualifiedName(listOf(reference.name) + members)
+                walk.schemaTypeValue(owner, region)?.takeIf { members.size <= 1 }?.let { ProjectMethodCallResolution.Receiver.TYPE_NAME to it }
+                    ?: (ProjectMethodCallResolution.Receiver.VALUE to walk.projectChain(owner, region))
+            }
+            else -> null
+        }
+    }
+
+    /** A qualified name without parentheses whose last segment is a method of the receiver the rest of the name gives. */
+    private fun namesMethod(reference: LocalReference): Boolean {
+        val (_, evidence) = receiver(reference, outcomes.first(reference)) ?: return false
+        return walk.isProjectMethod(evidence, reference.segments.last().name)
+    }
+
+    private fun isMethodSet(outcome: LocalResolution) =
+        outcome is LocalResolution.OverloadSet && outcome.declarations.all { (model.declaration(it).details as LocalSubprogram).methodKind != null }
 
     /** The outcome of a call written in PL/SQL, and whether it names a member of the specification in another file. */
     private fun plsqlDecision(reference: LocalReference, first: LocalResolution, call: LocalCall?): Pair<LocalCallOutcome, Boolean> {
@@ -605,6 +679,7 @@ internal class LocalForwardCalls(
     private companion object {
         /** The positions of a call written in SQL, with arguments or without parentheses. */
         val SQL_CONTEXTS = setOf(Ctx.SQL_CALL, Ctx.SQL_VALUE, Ctx.INSERT_VALUE)
+        val NO_SUBPROGRAM = setOf(ProjectCallResolution.Status.NOT_FOUND_IN_PROJECT, ProjectCallResolution.Status.UNKNOWN_PACKAGE)
 
         /** The type of each built-in. */
         val BUILT_IN_VALUES = mapOf(

@@ -14,10 +14,10 @@ import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
 import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.project.ProjectTypeShape
 import com.felipebz.zpa.api.semantics.*
+import com.felipebz.zpa.metadata.FormsBuiltIns
 import com.felipebz.zpa.metadata.FormsHostVariableReference
 import com.felipebz.zpa.metadata.FormsHostVariables
 import com.felipebz.zpa.metadata.FormsMetadata
-import com.felipebz.zpa.metadata.FormsBuiltIns
 import com.felipebz.zpa.project.*
 import com.felipebz.zpa.symbols.callArguments
 import java.util.*
@@ -132,6 +132,31 @@ internal class LocalValueCategories(
         else callee.children.filter { it.type === PlSqlGrammar.VARIABLE_NAME || it.type === PlSqlGrammar.IDENTIFIER_NAME }
         val position = written.indexOfFirst { it === segment || it === segment.parentOrNull }.takeIf { it >= 0 } ?: return null
         return walked.region to walk.members(evidence, names(callee).take(position), walked.region)
+    }
+
+    /**
+     * The binding of the method [name] names as an item after an element or a call result in PL/SQL (`v(i).m(…)`,
+     * `self.items(i).m`, `f(1).m(…)`), through the value before it ([LocalTypeWalk.methodCall]); without parentheses only
+     * when the value's type has such a method. Null for any other node, a receiver the walk does not type, or a value of
+     * a type the project does not hold.
+     */
+    fun itemMethod(name: AstNode): ProjectMethodCallResolution? {
+        if (name.type !== PlSqlGrammar.VARIABLE_NAME) return null
+        val call = name.parentOrNull?.takeIf { it.type === PlSqlGrammar.METHOD_CALL && it.firstChild === name }
+        val item = call ?: name
+        val receiver = item.parentOrNull?.takeIf { it.type === PlSqlGrammar.OBJECT_REFERENCE && it.firstChild !== item } ?: return null
+        val head = callParts(receiver.firstChild).first
+        if (facts.references.getOrNull(referencesByStart[head.token.line, head.token.column])?.sql != null) return null
+        val walked = walked(receiver) ?: return null
+        val before = receiver.children.subList(0, receiver.children.indexOf(item)).lastOrNull { it.type !== PlSqlPunctuator.DOT } ?: return null
+        val value = walked.evidence[before] ?: return null
+        val method = names(name).single()
+        if (call == null && !walk.isProjectMethod(value, method)) return null
+        val procedure = receiver.parentOrNull?.type === PlSqlGrammar.CALL_STATEMENT && receiver.lastChild === item
+        val kind = if (procedure) com.felipebz.zpa.project.ProjectCallKind.PROCEDURE else com.felipebz.zpa.project.ProjectCallKind.FUNCTION
+        val arguments = call?.getFirstChild(PlSqlGrammar.ARGUMENTS)?.let(::callArguments) ?: com.felipebz.zpa.project.ProjectCallArguments.of(emptyList())
+        val types = if (call == null) emptyList() else facts.itemActualTypes[name.token.line to name.token.column] ?: return null
+        return walk.methodCall(value, method, ProjectMethodCallResolution.Receiver.VALUE, kind, arguments, types, walked.region)
     }
 
     private val calls by lazy { facts.calls.associateBy { it.reference.range.startLine to it.reference.range.startColumn } }

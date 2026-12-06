@@ -91,6 +91,34 @@ internal object ProjectSnapshotDeclarations {
         override val attributes: List<ProjectRecordFieldView> =
             immutableList(fact.attributes.map { BackedRecordFieldView(it) })
         override val attributesComplete: Boolean = fact.attributesComplete && !fact.conditional
+        override val methods: List<ProjectTypeMethodView> =
+            immutableList(fact.methods.mapIndexed { ordinal, method -> BackedTypeMethodView(id, ordinal, method) })
+    }
+
+    private class BackedTypeMethodView(
+        override val declaringType: ProjectDeclarationId,
+        override val ordinal: Int,
+        private val method: ProjectTypeMethod
+    ) : ProjectTypeMethodView {
+        override val name: ProjectIdentifier get() = ProjectIdentifier.wrap(method.name)
+        override val methodKind: ProjectTypeMethodKind
+            get() = when (method.methodKind) {
+                ProjectMethodKind.MEMBER -> ProjectTypeMethodKind.MEMBER
+                ProjectMethodKind.STATIC -> ProjectTypeMethodKind.STATIC
+                ProjectMethodKind.CONSTRUCTOR -> ProjectTypeMethodKind.CONSTRUCTOR
+                ProjectMethodKind.MAP -> ProjectTypeMethodKind.MAP
+                ProjectMethodKind.ORDER -> ProjectTypeMethodKind.ORDER
+            }
+        override val isFunction: Boolean get() = method.isFunction
+        override val parameters: List<ProjectParameterView> = method.parameters.toParameterViews()
+        override val returnType: Optional<ProjectTypeReference> get() = method.returnType.toPublicReference()
+        override val sourceRange: ProjectSourceRange get() = method.sourceRange.toPublic()
+
+        override fun equals(other: Any?): Boolean = other is ProjectTypeMethodView && declaringType == other.declaringType && ordinal == other.ordinal
+
+        override fun hashCode(): Int = declaringType.hashCode() * 31 + ordinal
+
+        override fun toString() = "$methodKind $name#$ordinal [$declaringType]"
     }
 
     private class BackedPackageTypeView(id: ProjectDeclarationId, private val typeFact: PackageTypeDeclaration) :

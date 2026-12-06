@@ -13,6 +13,9 @@ internal enum class ProjectMethodReceiver {
     /** `self.m(…)`: the implicit or a written `SELF`. */
     SELF,
 
+    /** `m(…)` written alone in a type body: the methods of the body's own type only. */
+    ALONE,
+
     /** `t.s(…)`: the type name. */
     TYPE_NAME,
 
@@ -68,6 +71,9 @@ internal class ProjectMethodCall(
         /** No candidate applies. Only with a complete set. */
         NO_APPLICABLE_CANDIDATE,
 
+        /** The candidates that fit the call structurally each have an actual proven incompatible with its formal (PLS-00306). Only with a complete set. */
+        NO_COMPATIBLE_CANDIDATE,
+
         /** Every candidate is of the other kind: a procedure used as a function, or the reverse (PLS-00222, PLS-00221). */
         WRONG_KIND,
 
@@ -103,29 +109,34 @@ internal class ProjectMethodCallBinder(private val memberResolver: ProjectRecord
      * A call of the method set [methods] through a value, `SELF` or the type name. When several candidates of a
      * complete set apply, [byDatatypes] picks among them the one Oracle binds by the actuals' datatypes, or none.
      * Through a value or `SELF`, Oracle chooses among member and static methods alike, then rejects a static one
-     * (PLS-00587); through the type name it considers static methods only, which this binding does not model, so that
-     * call is not narrowed.
+     * (PLS-00587); through the type name it chooses among the static methods that fit, and rejects the call when only
+     * a member method fits. When [incompatible] proves an actual incompatible with every fitting method of a complete
+     * set, the call binds none of them.
      */
     fun bind(
         methods: ProjectRecordMemberResolution.Method,
         receiver: ProjectMethodReceiver,
         kind: ProjectCallKind,
         arguments: ProjectCallArguments,
-        byDatatypes: ((List<ProjectMethodCallCandidate>) -> ProjectMethodCallCandidate?)? = null
+        byDatatypes: ((List<ProjectMethodCallCandidate>) -> ProjectMethodCallCandidate?)? = null,
+        incompatible: ((List<ProjectMethodCallCandidate>) -> Boolean)? = null
     ): ProjectMethodCall {
         require(receiver != ProjectMethodReceiver.CONSTRUCTOR)
         if (arguments.notation != ProjectCallArguments.Notation.VALID) {
             return ProjectMethodCall(ProjectMethodCall.Status.INVALID_NOTATION, receiver, kind, emptyList(), null, methods.complete)
         }
         val candidates = methods.overloads.map { candidate(it.declaringType, it.method, it.method.parameters, it.method.callKind(), kind, arguments) }
-        val fitting = candidates.filter { it.applicability == ProjectCallCandidate.Applicability.APPLICABLE }
+        val fits = candidates.filter { it.applicability == ProjectCallCandidate.Applicability.APPLICABLE }
+        val fitting = if (receiver == ProjectMethodReceiver.TYPE_NAME) fits.filter { it.method!!.methodKind == ProjectMethodKind.STATIC }.ifEmpty { fits } else fits
         // Fitting overloads of several types: the nearest type's win only when no datatype tells them apart; otherwise
         // Oracle chooses by datatype. The set lists the nearest type first.
         val applicable = if (fitting.distinctBy { System.identityHashCode(it.type) }.size > 1 && !indistinguishable(fitting)) fitting
         else fitting.filter { it.type === fitting.firstOrNull()?.type }
-        val single = applicable.singleOrNull() ?: byDatatypes?.takeIf { applicable.size > 1 && methods.complete && receiver != ProjectMethodReceiver.TYPE_NAME && !indistinguishable(applicable) }
+        val noneCompatible = methods.complete && fitting.isNotEmpty() && incompatible?.invoke(fitting) == true
+        val single = if (noneCompatible) null else applicable.singleOrNull() ?: byDatatypes?.takeIf { applicable.size > 1 && methods.complete && !indistinguishable(applicable) }
             ?.let { choose -> withoutOverridden(applicable).let { it.singleOrNull() ?: choose(it) } }
         val status = when {
+            noneCompatible -> ProjectMethodCall.Status.NO_COMPATIBLE_CANDIDATE
             single != null && single.method!!.methodKind == ProjectMethodKind.STATIC && receiver != ProjectMethodReceiver.TYPE_NAME ->
                 if (methods.complete) ProjectMethodCall.Status.STATIC_ON_INSTANCE else ProjectMethodCall.Status.UNDECIDED
             single != null && single.method!!.methodKind != ProjectMethodKind.STATIC && receiver == ProjectMethodReceiver.TYPE_NAME ->

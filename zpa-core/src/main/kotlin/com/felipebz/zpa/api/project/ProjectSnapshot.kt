@@ -498,11 +498,9 @@ public class ProjectSnapshot private constructor(
 
     /**
      * The result of calling the method [name], with [arguments], on a value of the object type [type]: the RETURN type
-     * of the one method the call binds ([ProjectMethodCallBinder]), or the type itself for a function returning `SELF`
-     * as result. Several applicable methods are narrowed by [argumentTypes], one per actual in written order, as a
-     * package call is ([ProjectCallNarrower.selectByDatatypes]); null types leave them undecided. Null when the call
-     * binds no single method (ambiguous, several applicable, none, a procedure, an incomplete set), or [name] names no
-     * method.
+     * of the one method the call binds ([methodCall]), or the type itself for a function returning `SELF` as result.
+     * Null when the call binds no single method (ambiguous, several applicable, none, a procedure, an incomplete set),
+     * or [name] names no method.
      */
     @JvmSynthetic
     internal fun methodResultType(
@@ -513,22 +511,98 @@ public class ProjectSnapshot private constructor(
         metadata: ProjectExternalMetadata,
         currentSchema: ProjectIdentifier?
     ): ProjectMemberType? {
-        if (preparationState == ProjectPreparationState.NOT_PREPARED) return null
-        val declaration = occurrenceOf(type)?.declaration as? ProjectTypeDeclaration ?: return null
-        val members = ProjectRecordMemberResolver(callContext())
-        val methods = members.resolve(declaration, name) as? ProjectRecordMemberResolution.Method ?: return null
-        val byDatatypes = argumentTypes?.takeIf { it.size == arguments.arguments.size }?.let { types ->
-            { candidates: List<ProjectMethodCallCandidate> ->
-                val formals = candidates.map { c -> c.formalIndices.map { ProjectTypeReference.from(c.parameters[it].typeRef) } }
-                ProjectCallNarrower.selectByDatatypes(preferring(currentSchema), types, formals, metadata, currentSchema)?.let(candidates::get)
-            }
-        }
-        val call = ProjectMethodCallBinder(members).bind(methods, ProjectMethodReceiver.VALUE, InternalCallKind.FUNCTION, arguments, byDatatypes)
+        val actuals = ProjectMethodCallActuals(arguments, argumentTypes)
+        val call = methodCall(type, name, ProjectMethodReceiver.VALUE, InternalCallKind.FUNCTION, actuals, metadata, currentSchema) ?: return null
         if (call.status != ProjectMethodCall.Status.RESOLVED) return null
         val selected = call.selected ?: return null
         val method = selected.method
         if (method == null || method.returnsSelf) return ProjectMemberType(null, null, ProjectQualifiedName.wrap(selected.type.name))
         return method.returnType?.let { ProjectMemberType(ProjectTypeReference.from(it), null) }
+    }
+
+    /**
+     * The binding of a call of the method [name], through [receiver], on the object type [type], with the public views
+     * of the type and of each candidate method ([methodCall]). A call through a set that is not complete is
+     * [ProjectMethodCallResolution.Status.UNDECIDED], whatever its candidates. Null when [methodCall] is.
+     */
+    @JvmSynthetic
+    internal fun methodCallBinding(
+        type: ProjectDeclarationId,
+        name: OracleIdentifier,
+        receiver: ProjectMethodCallResolution.Receiver,
+        kind: InternalCallKind,
+        actuals: ProjectMethodCallActuals,
+        metadata: ProjectExternalMetadata,
+        currentSchema: ProjectIdentifier?
+    ): ProjectMethodCallResolution? {
+        val internalReceiver = when (receiver) {
+            ProjectMethodCallResolution.Receiver.VALUE -> ProjectMethodReceiver.VALUE
+            ProjectMethodCallResolution.Receiver.SELF -> ProjectMethodReceiver.SELF
+            ProjectMethodCallResolution.Receiver.ALONE -> ProjectMethodReceiver.ALONE
+            ProjectMethodCallResolution.Receiver.TYPE_NAME -> ProjectMethodReceiver.TYPE_NAME
+        }
+        val call = methodCall(type, name, internalReceiver, kind, actuals, metadata, currentSchema) ?: return null
+        val declared = viewsOf(listOfNotNull(occurrenceOf(type))).single() as ProjectStandaloneTypeView
+        val typeViews = IdentityHashMap<StandaloneTypeDeclaration, ProjectStandaloneTypeView>()
+        val candidates = call.candidates.associateWith { candidate ->
+            val view = typeViews.getOrPut(candidate.type) {
+                val occurrence = ProjectSnapshotDeclarations.occurrencesFor(preparationResult.index, candidate.type.fileId.value).first { it.declaration === candidate.type }
+                viewsOf(listOf(occurrence)).single() as ProjectStandaloneTypeView
+            }
+            val applicability = ProjectCallCandidate.Applicability.valueOf(candidate.applicability.name)
+            ProjectMethodCallResolution.Candidate(view, view.methods[candidate.type.methods.indexOfFirst { it === candidate.method }], applicability)
+        }
+        val status = if (!call.complete && call.status != ProjectMethodCall.Status.INVALID_NOTATION) ProjectMethodCallResolution.Status.UNDECIDED
+        else ProjectMethodCallResolution.Status.valueOf(call.status.name)
+        val selects = status == ProjectMethodCallResolution.Status.RESOLVED || status == ProjectMethodCallResolution.Status.STATIC_ON_INSTANCE ||
+            status == ProjectMethodCallResolution.Status.MEMBER_ON_TYPE
+        return ProjectMethodCallResolution(status, receiver, declared, candidates.values.toList(), call.selected?.takeIf { selects }?.let(candidates::get), call.complete)
+    }
+
+    /**
+     * A call of the method [name] through [receiver] on the object type [type], bound by [ProjectMethodCallBinder].
+     * Several applicable methods are narrowed by the types of the [actuals], one per actual in written order, as a
+     * package call is ([ProjectCallNarrower.selectByDatatypes]), with each candidate's distance from [type] along its
+     * supertypes; null types leave them undecided. Null without a prepared project, when [type] is no object type of
+     * this snapshot, or [name] names no method of it.
+     */
+    private fun methodCall(
+        type: ProjectDeclarationId,
+        name: OracleIdentifier,
+        receiver: ProjectMethodReceiver,
+        kind: InternalCallKind,
+        actuals: ProjectMethodCallActuals,
+        metadata: ProjectExternalMetadata,
+        currentSchema: ProjectIdentifier?
+    ): ProjectMethodCall? {
+        if (preparationState == ProjectPreparationState.NOT_PREPARED) return null
+        val declaration = occurrenceOf(type)?.declaration as? StandaloneTypeDeclaration ?: return null
+        val members = ProjectRecordMemberResolver(callContext())
+        val methods = (if (receiver == ProjectMethodReceiver.ALONE) ownMethods(declaration, name, members) else members.resolve(declaration, name))
+            as? ProjectRecordMemberResolution.Method ?: return null
+        val types = actuals.types?.takeIf { it.size == actuals.arguments.arguments.size }
+        fun formals(candidates: List<ProjectMethodCallCandidate>) =
+            candidates.map { c -> c.formalIndices.map { ProjectTypeReference.from(c.parameters[it].typeRef) } }
+        val incompatible = types?.let { typed ->
+            { candidates: List<ProjectMethodCallCandidate> ->
+                ProjectCallNarrower.incompatibleWithAll(preferring(currentSchema), typed, formals(candidates), metadata, currentSchema)
+            }
+        }
+        val byDatatypes = types?.let { types ->
+            { candidates: List<ProjectMethodCallCandidate> ->
+                val formals = formals(candidates)
+                // The binder lists the nearest type's methods first: the first position of a type orders it by distance.
+                val levels = candidates.map { c -> candidates.indexOfFirst { it.type === c.type } }
+                ProjectCallNarrower.selectByDatatypes(preferring(currentSchema), types, formals, metadata, currentSchema, levels)?.let(candidates::get)
+            }
+        }
+        return ProjectMethodCallBinder(members).bind(methods, receiver, kind, actuals.arguments, byDatatypes, incompatible)
+    }
+
+    private fun ownMethods(type: StandaloneTypeDeclaration, name: OracleIdentifier, members: ProjectRecordMemberResolver): ProjectRecordMemberResolution? {
+        val own = type.methods.filter { it.name == name && it.methodKind != ProjectMethodKind.CONSTRUCTOR }.map { ProjectMethodCandidate(type, it) }
+        if (own.isEmpty()) return null
+        return ProjectRecordMemberResolution.Method(type, own, type.methodsComplete && !members.methodsAltered(type))
     }
 
     /**

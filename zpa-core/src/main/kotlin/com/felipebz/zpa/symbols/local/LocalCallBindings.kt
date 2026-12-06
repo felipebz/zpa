@@ -30,6 +30,7 @@ internal class LocalCallBindings(private val facts: LocalSemanticFacts) {
         val call = callsByStart[name.token.line to name.token.column]?.takeIf { it.reference.segments.size == written } ?: return unavailable()
         val local = call.local
         return when {
+            call.method != null -> CallBinding.Method(call.method)
             local != null -> CallBinding.Local(
                 status(local.status), local.selected?.let(facts.names::declaration), local.candidates.map { facts.names.declaration(it.declaration) }
             )

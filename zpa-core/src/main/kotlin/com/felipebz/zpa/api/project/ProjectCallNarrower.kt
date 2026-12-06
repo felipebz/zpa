@@ -8,6 +8,7 @@ package com.felipebz.zpa.api.project
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.project.ProjectBindingCompatibility.Outcome
 import com.felipebz.zpa.api.project.ProjectBindingCompatibility.UnknownReason
+import com.felipebz.zpa.api.project.ProjectCallNarrower.sameFormals
 import com.felipebz.zpa.project.*
 
 /**
@@ -184,24 +185,78 @@ internal object ProjectCallNarrower {
      * written order), the index of the one Oracle binds by the actuals' [argumentTypes], compared and preferred as in
      * [narrow]: the only candidate no actual is proven incompatible with, or the one [preferred] picks. Null otherwise.
      * The formals are those of an object type's methods, named at schema level: an undeclared one-segment name that is
-     * not a predefined scalar type names a schema object, and no package shadows a predefined name there.
+     * not a predefined scalar type names a schema object, and no package shadows a predefined name there. [levels]
+     * gives each candidate's distance from the receiver's type along its supertypes: among candidates of several
+     * types, Oracle binds those of the nearest type whose formals are each of its actual's type group (NUMBER and
+     * PLS_INTEGER, CHAR and VARCHAR2), whatever a farther type's formals of a preferred type in that group.
      */
     internal fun selectByDatatypes(
         snapshot: ProjectSnapshot,
         argumentTypes: List<ProjectArgumentType>,
         formals: List<List<ProjectTypeReference>>,
         metadata: ProjectExternalMetadata,
-        currentSchema: ProjectIdentifier?
+        currentSchema: ProjectIdentifier?,
+        levels: List<Int> = List(formals.size) { 0 }
     ): Int? {
-        val shadowed = shadowCheck(snapshot)
-        val actuals = argumentTypes.map { issued(snapshot, actual(it, shadowed)) }
-        val hierarchy = ObjectTypeHierarchy(snapshot, metadata)
-        val evidence = formals.map { types -> types.map { formal(snapshot, it, null, { true }, metadata, currentSchema, shadowed, hierarchy.names, currentSchema) } }
-        val outcomes = evidence.map { types -> actuals.indices.map { compare(actuals[it], types[it], hierarchy) { outcome, reason -> outcome to reason } } }
-        val retained = outcomes.indices.filter { candidate -> outcomes[candidate].none { it.first == Outcome.INCOMPATIBLE } }
+        val typed = TypedFormals.of(snapshot, argumentTypes, formals, metadata, currentSchema)
+        val (actuals, evidence, outcomes, hierarchy) = typed
+        val retained = nearestInGroups(typed.compatible, actuals, evidence, levels)
         if (retained.size == 1) return retained.single()
         if (retained.size < 2) return null
         return decide(retained, actuals, hierarchy, { evidence[it] }) { candidate, index -> outcomes[candidate][index] }
+    }
+
+    /**
+     * Whether some actual is proven incompatible with its formal in every candidate of [formals] (for each, the formal
+     * type of each actual, in written order), compared as in [narrow]: an actual of unknown type, or NULL, proves
+     * nothing. False without candidates.
+     */
+    internal fun incompatibleWithAll(
+        snapshot: ProjectSnapshot,
+        argumentTypes: List<ProjectArgumentType>,
+        formals: List<List<ProjectTypeReference>>,
+        metadata: ProjectExternalMetadata,
+        currentSchema: ProjectIdentifier?
+    ): Boolean = formals.isNotEmpty() && TypedFormals.of(snapshot, argumentTypes, formals, metadata, currentSchema).compatible.isEmpty()
+
+    private data class TypedFormals(
+        val actuals: List<Evidence>,
+        val formals: List<List<Evidence?>>,
+        val outcomes: List<List<Pair<Outcome, UnknownReason?>>>,
+        val hierarchy: ObjectTypeHierarchy
+    ) {
+        val compatible: List<Int> get() = outcomes.indices.filter { candidate -> outcomes[candidate].none { it.first == Outcome.INCOMPATIBLE } }
+
+        companion object {
+            fun of(
+                snapshot: ProjectSnapshot,
+                argumentTypes: List<ProjectArgumentType>,
+                formals: List<List<ProjectTypeReference>>,
+                metadata: ProjectExternalMetadata,
+                currentSchema: ProjectIdentifier?
+            ): TypedFormals {
+                val shadowed = shadowCheck(snapshot)
+                val actuals = argumentTypes.map { issued(snapshot, actual(it, shadowed)) }
+                val hierarchy = ObjectTypeHierarchy(snapshot, metadata)
+                val evidence = formals.map { types -> types.map { formal(snapshot, it, null, { true }, metadata, currentSchema, shadowed, hierarchy.names, currentSchema) } }
+                val outcomes = evidence.map { types -> actuals.indices.map { compare(actuals[it], types[it], hierarchy) { outcome, reason -> outcome to reason } } }
+                return TypedFormals(actuals, evidence, outcomes, hierarchy)
+            }
+        }
+    }
+
+    /** [retained] restricted to the nearest level's candidates whose formals are each of its actual's group, when such candidates span several levels. */
+    private fun nearestInGroups(retained: List<Int>, actuals: List<Evidence>, formals: List<List<Evidence?>>, levels: List<Int>): List<Int> {
+        if (retained.distinctBy(levels::get).size < 2) return retained
+        val inGroups = retained.filter { candidate ->
+            actuals.indices.all { index ->
+                val actual = actuals[index].rank
+                val formal = formals[candidate].getOrNull(index)?.rank
+                actual != null && formal != null && actual.group == formal.group
+            }
+        }
+        val nearest = inGroups.minOfOrNull(levels::get) ?: return retained
+        return inGroups.filter { levels[it] == nearest }
     }
 
     /** Whether a package member may shadow a predefined type name, answered once per scope and name. */

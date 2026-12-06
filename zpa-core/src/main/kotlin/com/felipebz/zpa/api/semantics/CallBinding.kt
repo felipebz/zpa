@@ -6,12 +6,14 @@
 package com.felipebz.zpa.api.semantics
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.ProjectMethodCallResolution
 import com.felipebz.zpa.api.project.ProjectTypedCallResolution
 
 /**
  * What the file's local analysis decided for one call: the project's resolution, narrowed by the types of the written
- * actuals, of a call whose callee is not declared in the file, or the local resolution of a call of the file's own
- * subprograms. [KeptLocal] and [Unavailable] answers are never a proof.
+ * actuals, of a call whose callee is not declared in the file, the binding of a method call to the methods of an object
+ * type the project holds, or the local resolution of a call of the file's own subprograms. [KeptLocal] and
+ * [Unavailable] answers are never a proof.
  */
 @ZpaExperimentalApi
 public sealed interface CallBinding {
@@ -43,6 +45,19 @@ public sealed interface CallBinding {
         override fun hashCode(): Int = (status.hashCode() * 31 + selected.hashCode()) * 31 + candidates.hashCode()
 
         override fun toString(): String = "Local($status${selected?.let { " $it" } ?: ""})"
+    }
+
+    /**
+     * The call names a method of an object type the project holds, through a value, `SELF` or the type name, and
+     * [resolution] binds it among that type's methods and its supertypes' with the types of the actuals. A status other
+     * than [ProjectMethodCallResolution.Status.RESOLVED] binds no method that Oracle runs.
+     */
+    public class Method(public val resolution: ProjectMethodCallResolution) : CallBinding {
+        override fun equals(other: Any?): Boolean = other is Method && resolution == other.resolution
+
+        override fun hashCode(): Int = resolution.hashCode()
+
+        override fun toString(): String = "Method($resolution)"
     }
 
     /** The call was neither sent to the project nor resolved as a call of the file's subprograms; [reason] says why. */

@@ -48,6 +48,12 @@ public interface ProjectStandaloneTypeView : ProjectShapedTypeView {
      * reflected here: see [ProjectSnapshot.isAttributeListAltered].
      */
     public val attributesComplete: Boolean
+
+    /**
+     * The methods this declaration writes, constructors included, in source order; a subtype lists its own methods
+     * only. Each one's [ProjectTypeMethodView.ordinal] is its position here.
+     */
+    public val methods: List<ProjectTypeMethodView>
 }
 
 /** Package specification TYPE declaration. */

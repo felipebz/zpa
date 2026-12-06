@@ -310,8 +310,11 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * - of a call statement, with or without arguments (`p;`, `pkg.p(1);`);
      * - of a call in a PL/SQL expression, the first child of its `METHOD_CALL` (`f(x)`, `pkg.f(x)`, the `f` of
      *   `f(1)(2)`); the same written form is also an element access (`v(1)`) or a constructor (`t(1)`);
-     * - of a function named without parentheses, read as a value: a function of the file, or a qualified name the
-     *   project knows as a function and not as a package variable (`pkg.f`);
+     * - of a function named without parentheses, read as a value: a function of the file, a qualified name the
+     *   project knows as a function and not as a package variable (`pkg.f`), or a method of a value of an object type
+     *   the project holds (`v.m`);
+     * - of a method item after an element or a call result in PL/SQL (`v(i).m(x)`, `f(1).m`): the `VARIABLE_NAME` of
+     *   the item;
      * - of a call written with arguments inside static SQL (a `SELECT` list, a `WHERE`, the `VALUES` of an `INSERT`, the
      *   `SET` of an `UPDATE`), the first child of its `METHOD_CALL`;
      * - of a function named without parentheses inside static SQL that no source of the statement takes
@@ -322,8 +325,18 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      *
      * A name of the file's own subprograms gives [CallBinding.Local], with the subprogram the call binds or the reason
      * it is undecided. A name whose first segment no declaration of the file takes gives [CallBinding.Project], the
-     * project's resolution narrowed by the types of the actuals. Any other call keeps [CallBinding.KeptLocal] with the
-     * reason. The cursor of `OPEN c(1)` and of `FOR r IN c(1)` is no call: [cursorBinding] answers it.
+     * project's resolution narrowed by the types of the actuals. A method of an object type the project holds gives
+     * [CallBinding.Method]: called in PL/SQL through a value (a local, a parameter, a package value, an attribute or
+     * field along the way, an element), through `SELF` in a member method (`self.m(x)`: the methods of the type and of all
+     * its supertypes), through a name written alone in a member method (`m(x)`: only the methods the body's own type
+     * declares, as Oracle looks no further, so a supertype's method is not reached and a call no method of the type
+     * takes does not resolve) or through the type name (`t.s(x)`: static methods only). Where the file holds the type's
+     * specification the file's [CallBinding.Local] answer stays; with the specification in another file, the project's
+     * set replaces it when that set is complete, for `m(x)` over the type's own methods and for `self.m(x)` over the
+     * whole chain. Any other call keeps
+     * [CallBinding.KeptLocal] with the reason: a method of a value of a type the project does not hold, an
+     * Oracle-supplied type included, is [CallKeptLocalReason.LOCAL_CAPTURE]. The cursor of `OPEN c(1)` and of
+     * `FOR r IN c(1)` is no call: [cursorBinding] answers it.
      *
      * Inside SQL, SQL's name resolution applies. A column never takes the first segment of a call, so an actual a column
      * could take has no known type and narrows nothing; one no column can take (over `DUAL` alone, or in the `VALUES` of
@@ -342,11 +355,9 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * [CallBinding.Unavailable] answers:
      * - an unqualified name a SQL built-in function may take (with arguments, or without parentheses such as `SYSDATE`
      *   and `USER`), which wins over the file's declarations in SQL, as [nameBinding] answers it;
-     * - a method called after another call or an element (`f(1).m(x)`, `v(i).m(x)`), bound only while typing a value;
+     * - a method called after another call or an element whose value the walk of [valueCategory] does not type (an
+     *   element of an attribute through `SELF`, `self.items(i).m(x)`), or in SQL;
      * - a node that names no call (a variable, a qualifier segment, a datatype), and a file that was not analyzed.
-     *
-     * A method called through a value (`o.m(x)`) is answered for the written name as it was decided, which binds no
-     * method: [CallBinding.KeptLocal] for a value of the file, the project's answer for the written name otherwise.
      */
     @ZpaExperimentalApi
     public fun callBinding(name: AstNode): CallBinding {
@@ -359,7 +370,9 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
                     ?: CallBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
             }
         }
-        return facts.callBindings.binding(name) { columnBinding(it) }
+        val binding = facts.callBindings.binding(name) { columnBinding(it) }
+        if (binding is CallBinding.Unavailable) valueCategories?.itemMethod(name)?.let { return CallBinding.Method(it) }
+        return binding
     }
 
     /**
