@@ -119,6 +119,30 @@ class FormsHostVariableTest {
     }
 
     @Test
+    fun oneScannerUsesTheMetadataOfEachFile() {
+        val source = "begin\n  :parcel.amount := 1;\nend;\n/\n"
+        val number = FormsMetadata().apply { blocks = listOf(Block("PARCEL", listOf(FormsItem("AMOUNT", "NUMBER")))) }
+        val character = FormsMetadata().apply { blocks = listOf(Block("PARCEL", listOf(FormsItem("AMOUNT", "CHAR")))) }
+        val scanner = AstScanner(emptyList(), number, false)
+
+        fun category(name: String, forms: FormsMetadata?): String {
+            var result = ""
+            val check = object : PlSqlCheck() {
+                override fun leaveFile(node: AstNode) {
+                    val host = node.getDescendants(PlSqlGrammar.MEMBER_EXPRESSION).single()
+                    result = context.valueCategory(host).toString()
+                }
+            }
+            scanner.scanFile(Source(name, source), listOf(check), FileId(name), forms)
+            return result
+        }
+
+        assertThat(category("first.sql", number)).isEqualTo("Scalar(NUMERIC)")
+        assertThat(category("second.sql", character)).isEqualTo("Scalar(CHARACTER)")
+        assertThat(category("third.sql", null)).isEqualTo("Unavailable(NOT_A_COVERED_NAME)")
+    }
+
+    @Test
     fun anItemsTypeChoosesTheOverload() {
         val text = """
             begin

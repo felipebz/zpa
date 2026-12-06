@@ -59,6 +59,10 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
     public fun scanFile(inputFile: PlSqlFile, extraVisitors: List<PlSqlVisitor>, fileId: String): AstScannerResult =
         scanFile(inputFile, extraVisitors, FileId(fileId))
 
+    /** Java-friendly variant accepting metadata for this file, including null to disable Forms metadata. */
+    public fun scanFile(inputFile: PlSqlFile, extraVisitors: List<PlSqlVisitor>, fileId: String, formsMetadata: FormsMetadata?): AstScannerResult =
+        scanFile(inputFile, extraVisitors, FileId(fileId), formsMetadata)
+
     /**
      * Parses [inputFile] and walks it with the semantic visitors, the rule checks given to the constructor that apply to
      * the file's type, the metrics visitors and [extraVisitors].
@@ -75,8 +79,16 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
         inputFile: PlSqlFile,
         extraVisitors: List<PlSqlVisitor> = emptyList(),
         fileId: FileId = FileId(inputFile.path().toString())
+    ): AstScannerResult = scanFile(inputFile, extraVisitors, fileId, formsMetadata)
+
+    /** Scans a file with its own Forms metadata; null means that the file has no Forms metadata. */
+    public fun scanFile(
+        inputFile: PlSqlFile,
+        extraVisitors: List<PlSqlVisitor>,
+        fileId: FileId,
+        formsMetadata: FormsMetadata?
     ): AstScannerResult {
-        val newVisitorContext = getPlSqlVisitorContext(inputFile)
+        val newVisitorContext = getPlSqlVisitorContext(inputFile, formsMetadata)
         newVisitorContext.dynamicSqlSupport =
             DynamicSqlSupport(dynamicSqlTools, semanticAnalysisPipeline, fileId, semanticScanCapabilities)
 
@@ -156,7 +168,7 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
         return scope === RuleInfo.Scope.MAIN
     }
 
-    private fun getPlSqlVisitorContext(inputFile: PlSqlFile): PlSqlVisitorContext {
+    private fun getPlSqlVisitorContext(inputFile: PlSqlFile, formsMetadata: FormsMetadata?): PlSqlVisitorContext {
         var visitorContext: PlSqlVisitorContext
         try {
             val root = parser.parse(inputFile.contents())
