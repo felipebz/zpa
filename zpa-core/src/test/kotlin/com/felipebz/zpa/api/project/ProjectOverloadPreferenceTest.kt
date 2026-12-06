@@ -159,4 +159,39 @@ class ProjectOverloadPreferenceTest {
         assertThat(narrow(functions("p_val raw", "p_val varchar2"), positional(), builtIn("RAW")).status).isEqualTo(Status.AMBIGUOUS)
         assertThat(narrow(functions("p_val raw", "p_val varchar2"), positional(), builtIn("VARCHAR2")).status).isEqualTo(Status.AMBIGUOUS)
     }
+
+    private val slots = procedures("p_col varchar2, p_val varchar2", "p_col varchar2, p_val number", "p_col varchar2, p_val date")
+
+    private fun slot(spec: String, first: ProjectArgumentType, second: String) =
+        narrow(spec, positional(2), listOf(first, ProjectArgumentType.builtIn(second)), ProjectCallKind.PROCEDURE)
+
+    @Test
+    fun anUnknownOrNullActualWhoseFormalIsTheSameEverywhereLeavesTheChoiceToTheOthers() {
+        for (first in listOf(ProjectArgumentType.unknown(), ProjectArgumentType.nullLiteral())) {
+            assertThat(slot(slots, first, "CHAR").selected).isEqualTo("p_col varchar2, p_val varchar2")
+            assertThat(slot(slots, first, "NUMBER").selected).isEqualTo("p_col varchar2, p_val number")
+            assertThat(slot(slots, first, "DATE").selected).isEqualTo("p_col varchar2, p_val date")
+        }
+    }
+
+    @Test
+    fun aFormalOfAnotherExactTypeOrAnAnchoredOneKeepsTheCallUndecided() {
+        // CHAR and VARCHAR2 can change the choice: a VARCHAR2 value and 10 bind (CHAR, NUMBER).
+        val mixed = procedures("p_col char, p_val number", "p_col varchar2, p_val varchar2")
+        assertThat(slot(mixed, ProjectArgumentType.unknown(), "NUMBER").status).isEqualTo(Status.AMBIGUOUS)
+        val anchored = "  g_col varchar2(10);\n" + procedures("p_col g_col%type, p_val varchar2", "p_col g_col%type, p_val number")
+        assertThat(slot(anchored, ProjectArgumentType.unknown(), "NUMBER").status).isEqualTo(Status.AMBIGUOUS)
+    }
+
+    @Test
+    fun theSameRuleChoosesAmongFormalsGivenByTheirTypes() {
+        val s = ProjectSnapshots.prepare(listOf(ProjectSourceInput.ofText("p.sql", "create or replace package pk_pick as\n$slots\nend;\n/\n")), false)
+        val structural = s.resolveCall(
+            ProjectCallTarget.packageMember(ProjectQualifiedName.of("pk_pick"), ProjectIdentifier.fromSource("take")),
+            ProjectCallKind.PROCEDURE, ProjectCallArguments.of(positional(2))
+        )
+        val formals = structural.candidates.map { candidate -> candidate.declaration.parameters.map { it.typeRef } }
+        val chosen = ProjectCallNarrower.selectByDatatypes(s, listOf(ProjectArgumentType.unknown(), ProjectArgumentType.builtIn("NUMBER")), formals, ProjectExternalMetadata.none(), null)
+        assertThat(chosen?.let { formals[it][1].name.toString() }).isEqualTo("number")
+    }
 }

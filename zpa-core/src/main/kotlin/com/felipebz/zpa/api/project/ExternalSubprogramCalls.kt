@@ -67,12 +67,8 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
         if (retained.size == 1) return resultOf(retained.single().subprogram)
         if (retained.isEmpty()) return null
         shared(retained.map { it.subprogram })?.let { return it }
-        val remaining = ProjectCallNarrower.bindable(retained) { c -> c.outcomes.any { it.second == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (remaining.size == 1) return resultOf(remaining.single().subprogram)
-        val proven = remaining.all { c -> c.proven && c.outcomes.all { it.first == Outcome.COMPATIBLE || it.second == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (!proven) return null
-        val selected = ProjectCallNarrower.select(evidence, remaining.map { it.formals }, hierarchy) ?: return null
-        return resultOf(remaining[selected].subprogram)
+        val selected = ProjectCallNarrower.decide(retained, evidence, hierarchy, { it.formals }, { it.proven }) { c, index -> c.outcomes[index] } ?: return null
+        return resultOf(selected.subprogram)
     }
 
     /**

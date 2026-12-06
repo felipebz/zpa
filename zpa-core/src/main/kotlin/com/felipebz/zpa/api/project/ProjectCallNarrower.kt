@@ -27,7 +27,9 @@ internal object ProjectCallNarrower {
         /** An object type, the project's or the metadata's: the side's own type. */
         val objectType: ObjectTypeRef? = null,
         /** The side is of the schema's type `json`, or of the predefined JSON type: the database version decides. */
-        val predefinedJsonAlternative: Boolean = false
+        val predefinedJsonAlternative: Boolean = false,
+        /** For a formal written as a predefined type name, without anchor: that name (`VARCHAR2`, `CHAR`, `PLS_INTEGER`). */
+        val exactType: String? = null
     ) {
         /** This side as the predefined JSON type, when that is its other reading. */
         fun predefinedJsonReading(): Evidence =
@@ -79,11 +81,7 @@ internal object ProjectCallNarrower {
     }
 
     /**
-     * Among several retained candidates, the one Oracle binds, or null. A candidate with a binding that depends on
-     * PLSQL_IMPLICIT_CONVERSION_BOOL ([bindable]) is out when another needs no such conversion; a single remaining
-     * candidate is the call whatever its other bindings. Among several, each must be proven to receive the call (each
-     * binding compatible, or depending only on that setting, which never makes its candidate the preferred one), and
-     * [select] picks.
+     * Among several retained candidates, the one Oracle binds, or null: [decide] over the candidates' bindings.
      */
     internal fun preferred(
         actuals: List<Evidence>,
@@ -92,17 +90,41 @@ internal object ProjectCallNarrower {
         hierarchy: ObjectTypeHierarchy
     ): ProjectCallCandidate? {
         val retained = evaluations.indices.filter { evaluations[it].outcome == ProjectCandidateCompatibility.Outcome.RETAINED }
+        return decide(retained, actuals, hierarchy, { formals[it] }) { index, argument ->
+            evaluations[index].bindings[argument].let { it.outcome to it.unknownReasonOrNull }
+        }?.let { evaluations[it].candidate }
+    }
+
+    /**
+     * The step every narrowing ends with, among several [retained] candidates that no actual is proven incompatible with:
+     * the one Oracle binds, or null. A candidate with a binding that depends on PLSQL_IMPLICIT_CONVERSION_BOOL
+     * ([bindable]) is out when another needs no such conversion; a single remaining candidate is the call whatever its
+     * other bindings. Among several, each must be proven to receive the call (each binding compatible, or depending only
+     * on that setting, which never makes its candidate the preferred one, or the binding of an actual [sameFormals] leaves
+     * out), and [select] picks. [formals] gives a candidate's formal of each actual, and [binding] the outcome of the
+     * actual at an index, with its reason when unknown; [certain] is false for a candidate not proven to receive the call
+     * for another reason.
+     */
+    internal fun <C> decide(
+        retained: List<C>,
+        actuals: List<Evidence>,
+        hierarchy: ObjectTypeHierarchy?,
+        formals: (C) -> List<Evidence?>,
+        certain: (C) -> Boolean = { true },
+        binding: (C, Int) -> Pair<Outcome, UnknownReason?>
+    ): C? {
         if (retained.size < 2) return null
-        val remaining = bindable(retained) { index -> evaluations[index].bindings.any { it.unknownReasonOrNull == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (remaining.size == 1) return evaluations[remaining.single()].candidate
-        val proven = remaining.all { index ->
-            evaluations[index].bindings.all {
-                it.outcome == Outcome.COMPATIBLE || it.unknownReasonOrNull == UnknownReason.ENVIRONMENT_DEPENDENT
+        val remaining = bindable(retained) { candidate -> actuals.indices.any { binding(candidate, it).second == UnknownReason.ENVIRONMENT_DEPENDENT } }
+        if (remaining.size == 1) return remaining.single()
+        val same = sameFormals(actuals, remaining.map(formals))
+        val proven = remaining.all { candidate ->
+            certain(candidate) && actuals.indices.all { index ->
+                val (outcome, reason) = binding(candidate, index)
+                outcome == Outcome.COMPATIBLE || reason == UnknownReason.ENVIRONMENT_DEPENDENT || index in same
             }
         }
         if (!proven) return null
-        val selected = select(actuals, remaining.map { formals[it] }, hierarchy) ?: return null
-        return evaluations[remaining[selected]].candidate
+        return select(actuals, remaining.map(formals), hierarchy, same)?.let(remaining::get)
     }
 
     /**
@@ -110,12 +132,13 @@ internal object ProjectCallNarrower {
      * the project declares ranking the formals of that type and its supertypes, nearest first ([hierarchy]): the same
      * type is an exact match, and does not keep the other actuals from choosing.
      */
-    internal fun select(actuals: List<Evidence>, formals: List<List<Evidence?>>, hierarchy: ObjectTypeHierarchy?): Int? {
+    internal fun select(actuals: List<Evidence>, formals: List<List<Evidence?>>, hierarchy: ObjectTypeHierarchy?, same: Set<Int> = emptySet()): Int? {
         val keys = formals.map { candidate ->
             actuals.indices.map { index ->
                 val actual = actuals[index]
                 val formal = candidate.getOrNull(index)
                 when {
+                    index in same -> SameFormal
                     actual.rank != null -> formal?.rank
                     actual.objectType != null && hierarchy != null -> formal?.objectType
                     else -> null
@@ -125,11 +148,27 @@ internal object ProjectCallNarrower {
         return OverloadRank.selectBy(actuals.size, keys) { index, key ->
             val actual = actuals[index]
             when (key) {
+                SameFormal -> 0
                 is OverloadRank -> actual.rank?.let { OverloadRank.tier(it, key) }
                 is ObjectTypeRef -> actual.objectType?.let { hierarchy?.distance(it, key) }
                 else -> null
             }
         }
+    }
+
+    /** The key of a formal that is the same in every candidate, for an actual [sameFormals] leaves out. */
+    private object SameFormal
+
+    /**
+     * The indexes of the actuals of unknown type, or NULL literals, whose formal is the same exact predefined type in
+     * every candidate of [formals]. Such an actual cannot make Oracle prefer another candidate: of exactly that type or
+     * NULL it leaves the choice to the other actuals, and when it needs a conversion Oracle may reject the call
+     * (PLS-00307). CHAR and VARCHAR2, or NUMBER and PLS_INTEGER, are not the same type here: they can change the choice.
+     */
+    private fun sameFormals(actuals: List<Evidence>, formals: List<List<Evidence?>>): Set<Int> = actuals.indices.filterTo(HashSet()) { index ->
+        val reason = actuals[index].reason
+        (reason == UnknownReason.ACTUAL_UNKNOWN || reason == UnknownReason.NULL_LITERAL) &&
+            formals.map { it.getOrNull(index)?.exactType }.let { types -> types.first() != null && types.all { it == types.first() } }
     }
 
     /**
@@ -162,11 +201,7 @@ internal object ProjectCallNarrower {
         val retained = outcomes.indices.filter { candidate -> outcomes[candidate].none { it.first == Outcome.INCOMPATIBLE } }
         if (retained.size == 1) return retained.single()
         if (retained.size < 2) return null
-        val remaining = bindable(retained) { candidate -> outcomes[candidate].any { it.second == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (remaining.size == 1) return remaining.single()
-        val proven = remaining.all { candidate -> outcomes[candidate].all { it.first == Outcome.COMPATIBLE || it.second == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (!proven) return null
-        return select(actuals, remaining.map { evidence[it] }, hierarchy)?.let(remaining::get)
+        return decide(retained, actuals, hierarchy, { evidence[it] }) { candidate, index -> outcomes[candidate][index] }
     }
 
     /** Whether a package member may shadow a predefined type name, answered once per scope and name. */
@@ -240,9 +275,11 @@ internal object ProjectCallNarrower {
         }
         val rank = builtIn?.let { OverloadRank.of(it.name, description.source.terminalReference.map { ref -> ref.writtenIdentity }.orElse(null)) }
             ?: DatatypeFamilies.externalRank(description)
+        val written = reference.name.name.segments.singleOrNull()?.takeIf { builtIn != null && !reference.anchor.isPresent && !it.quoted }
+        val exact = written?.lookupName?.takeIf { DatatypeFamilies.ofTypeName(it) != null }
         return Evidence(
             family, null, rank, DatatypeFamilies.compositeKind(description), DatatypeFamilies.declaredCompositeType(description),
-            DatatypeFamilies.objectType(description)?.let(ObjectTypeRef::Project), description.source.predefinedJsonAlternative
+            DatatypeFamilies.objectType(description)?.let(ObjectTypeRef::Project), description.source.predefinedJsonAlternative, exact
         )
     }
 

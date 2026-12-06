@@ -8,6 +8,7 @@
 package com.felipebz.zpa.symbols.local
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.DatatypeFamilies
 import com.felipebz.zpa.api.project.ObjectTypeRef
 import com.felipebz.zpa.api.project.OverloadRank
 import com.felipebz.zpa.api.project.ProjectBindingCompatibility.Outcome
@@ -34,7 +35,9 @@ internal class LocalBindingCompatibility(
     /** The formal's exact type, for Oracle's preference among compatible candidates; null when not known. */
     val formalRank: OverloadRank? = null,
     /** The formal's object type, the project's or the metadata's; its supertypes order the candidates. */
-    val formalObjectType: ObjectTypeRef? = null
+    val formalObjectType: ObjectTypeRef? = null,
+    /** The formal's predefined type name as written (`VARCHAR2`, `CHAR`), when it is one no declaration takes. */
+    val formalExactType: String? = null
 ) {
     override fun toString() = "$argumentOrdinal>$parameterOrdinal $outcome" + (reason?.let { " $it" } ?: "")
 }
@@ -157,21 +160,14 @@ internal class LocalOverloads(
         return LocalCallResolution(status, candidates, retained.singleOrNull()?.declaration?.takeIf { status == LocalCallResolution.Status.RESOLVED })
     }
 
-    /** As the project's narrowing prefers ([ProjectCallNarrower.preferred]), over the retained local candidates. */
+    /** As the project's narrowing prefers ([ProjectCallNarrower.decide]), over the retained local candidates. */
     private fun preferred(retained: List<LocalCallCandidate>, actuals: List<ProjectCallNarrower.Evidence>): LocalDeclarationId? {
-        if (retained.size < 2) return null
-        val remaining = ProjectCallNarrower.bindable(retained) { candidate -> candidate.bindings.any { it.reason == UnknownReason.ENVIRONMENT_DEPENDENT } }
-        if (remaining.size == 1) return remaining.single().declaration
-        val proven = remaining.all { candidate ->
-            candidate.bindings.all { it.outcome == Outcome.COMPATIBLE || it.reason == UnknownReason.ENVIRONMENT_DEPENDENT }
+        val formals = { candidate: LocalCallCandidate ->
+            candidate.bindings.map { ProjectCallNarrower.Evidence(it.formalFamily, it.reason, it.formalRank, objectType = it.formalObjectType, exactType = it.formalExactType) }
         }
-        if (!proven) return null
-        val formals = remaining.map { candidate ->
-            candidate.bindings.sortedBy { it.argumentOrdinal }.map {
-                ProjectCallNarrower.Evidence(it.formalFamily, it.reason, it.formalRank, objectType = it.formalObjectType)
-            }
-        }
-        return ProjectCallNarrower.select(actuals, formals, walk.objectTypes)?.let { remaining[it].declaration }
+        return ProjectCallNarrower.decide(retained, actuals, walk.objectTypes, formals) { candidate, index ->
+            candidate.bindings[index].let { it.outcome to it.reason }
+        }?.declaration
     }
 
     private fun candidate(
@@ -190,9 +186,9 @@ internal class LocalOverloads(
         val bound = ParameterListBinding.bind(declaredKind, kind, parameters, LocalParameter::name, hasDefault, arguments)
         val bindings = if (bound.applicability != Applicability.APPLICABLE) emptyList() else actuals.mapIndexed { index, actual ->
             val parameter = parameters[bound.formalIndices[index]]
-            val formal = formal(walk.written(parameter.type))
+            val formal = formal(parameter.type, walk.written(parameter.type))
             ProjectCallNarrower.compare(actual, formal, walk.objectTypes) { outcome, reason ->
-                LocalBindingCompatibility(index + 1, parameter.ordinal, outcome, actual.family, formal.family, reason, formal.rank, formal.objectType)
+                LocalBindingCompatibility(index + 1, parameter.ordinal, outcome, actual.family, formal.family, reason, formal.rank, formal.objectType, formal.exactType)
             }
         }
         return LocalCallCandidate(
@@ -208,12 +204,23 @@ internal class LocalOverloads(
         return specificationDefaults(declaration.id)
     }
 
-    /** A formal's evidence: the family of its walked type, or inconclusive (the project's reasons for a formal). */
-    private fun formal(type: LocalTypeEvidence): ProjectCallNarrower.Evidence {
+    /**
+     * A formal's evidence: the family of its walked type, or inconclusive (the project's reasons for a formal). A formal
+     * written as one unquoted predefined type name, which no declaration takes, also gives that name as its exact type.
+     */
+    private fun formal(use: LocalTypeUse?, type: LocalTypeEvidence): ProjectCallNarrower.Evidence {
         val evidence = ProjectCallNarrower.actual(type.argumentType, shadowed)
-        if (evidence.family != null) return evidence
+        if (evidence.family == null) {
+            return ProjectCallNarrower.Evidence(
+                null, if (type.argumentType.unclassified) UnknownReason.UNCLASSIFIED_TYPE else UnknownReason.FORMAL_INCONCLUSIVE
+            )
+        }
+        val written = (use?.typeRef as? NamedTypeRef)?.name?.segments?.singleOrNull()
+            ?.takeIf { !it.quoted && type.terminal == LocalTypeEvidence.Terminal.BUILT_IN && type.followed.isEmpty() }
+        val exact = written?.lookupName?.takeIf { DatatypeFamilies.ofTypeName(it) != null } ?: return evidence
         return ProjectCallNarrower.Evidence(
-            null, if (type.argumentType.unclassified) UnknownReason.UNCLASSIFIED_TYPE else UnknownReason.FORMAL_INCONCLUSIVE
+            evidence.family, evidence.reason, evidence.rank, evidence.compositeKind, evidence.declaredType, evidence.objectType,
+            evidence.predefinedJsonAlternative, exact
         )
     }
 }
