@@ -248,6 +248,10 @@ class MethodCallBindingTest {
               l_box.tag(r.code || 'x');
               l_box.tag(to_char(n));
             end loop;
+            l_box.tag(to_char(outside_pkg.f));
+            for outside_row in (select code from outside_table) loop
+              l_box.tag(to_char(outside_row.code));
+            end loop;
             for d in c_depot loop
               l_box.tag(d.code);
             end loop;
@@ -366,6 +370,14 @@ class MethodCallBindingTest {
             "l_box.tag(r.qty+1) -> VALUE RESOLVED on box_t MEMBER procedure box_t.tag(NAMED number)",
             "l_box.tag(r.code||'x') -> VALUE RESOLVED on box_t MEMBER procedure crate_t.tag(NAMED varchar2)",
             "l_box.tag(to_char(n)) -> VALUE RESOLVED on box_t MEMBER procedure crate_t.tag(NAMED varchar2)"
+        )
+    }
+
+    @Test
+    fun conversionResultSelectsTheMethodEvenWhenTheOperandIsUnknown() {
+        val calls = listOf("l_box.tag(to_char(n))", "l_box.tag(to_char(outside_pkg.f))", "l_box.tag(to_char(outside_row.code))")
+        assertThat(caller(*calls.toTypedArray())).containsExactlyElementsOf(
+            calls.map { "$it -> VALUE RESOLVED on box_t MEMBER procedure crate_t.tag(NAMED varchar2)" }
         )
     }
 

@@ -392,6 +392,15 @@ class CallBindingTest {
     }
 
     @Test
+    fun fixedReturnsAreKnownInSqlAndPlSqlWithoutOperandTypes() {
+        val unknown = "Project(AMBIGUOUS"
+        val text = "(e varchar2)"
+        assertThat(tallied(
+            "g(to_char(outside_pkg.f))", "g(to_number(outside_pkg.f))", "g(to_char())", "g(upper(outside_pkg.f))"
+        )).containsExactly(text to text, "(e number)" to "(e number)", unknown to unknown, unknown to unknown)
+    }
+
+    @Test
     fun timeZoneFieldsAndClobResults() {
         assertThat(formatted(
             "put(extract(timezone_hour from systimestamp))", "put(extract(timezone_region from systimestamp))",

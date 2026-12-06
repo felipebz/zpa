@@ -31,7 +31,7 @@ internal object StandardFunctions {
         "TO_CHAR" to "VARCHAR2", "TO_CLOB" to "CLOB", "HEXTORAW" to "RAW", "RAWTOHEX" to "VARCHAR2", "CHR" to "VARCHAR2",
         "INITCAP" to "VARCHAR2", "TRANSLATE" to "VARCHAR2", "ASCII" to "PLS_INTEGER", "SIGN" to "PLS_INTEGER",
         "MONTHS_BETWEEN" to "NUMBER", "ADD_MONTHS" to "DATE", "LAST_DAY" to "DATE", "NEXT_DAY" to "DATE", "SYS_GUID" to "RAW",
-        "EMPTY_BLOB" to "BLOB", "EMPTY_CLOB" to "CLOB"
+        "EMPTY_BLOB" to "BLOB", "EMPTY_CLOB" to "CLOB", "CARDINALITY" to "PLS_INTEGER"
     )
 
     /** VARCHAR2 for a value that converts to it, CLOB for a CLOB. */
@@ -46,7 +46,7 @@ internal object StandardFunctions {
 
     /** How many arguments each function takes; Oracle rejects another count (PLS-00306). */
     private val ARITY = mapOf(
-        "TO_NUMBER" to 1..3, "TO_DATE" to 1..3, "TO_TIMESTAMP" to 1..3, "TO_TIMESTAMP_TZ" to 1..3, "TO_CHAR" to 1..3, "TO_CLOB" to 1..1,
+        "TO_NUMBER" to 1..3, "TO_DATE" to 1..3, "TO_TIMESTAMP" to 1..3, "TO_TIMESTAMP_TZ" to 1..3, "TO_CHAR" to 1..3, "TO_CLOB" to 1..2,
         "HEXTORAW" to 1..1, "RAWTOHEX" to 1..1, "CHR" to 1..1, "INITCAP" to 1..1, "TRANSLATE" to 3..3, "ASCII" to 1..1, "SIGN" to 1..1,
         "MONTHS_BETWEEN" to 2..2, "ADD_MONTHS" to 2..2, "LAST_DAY" to 1..1, "NEXT_DAY" to 2..2, "SYS_GUID" to 0..0,
         "UPPER" to 1..1, "LOWER" to 1..1, "REPLACE" to 2..3, "TRIM" to 1..1, "LTRIM" to 1..2, "RTRIM" to 1..2, "LPAD" to 2..3,
@@ -62,10 +62,14 @@ internal object StandardFunctions {
     /** The result type of a call of the STANDARD function [name] with [arguments], written positionally, in SQL when [sql]. */
     fun result(name: String, arguments: List<ProjectArgumentType>, sql: Boolean = false): String? {
         if (arguments.size !in (ARITY[name] ?: return null)) return null
+        FIXED[name]?.let { return it }
         if (arguments.any { !it.isNull && it.familyOrNull == null }) return null
+        return fromOperands(name, arguments, sql)
+    }
+
+    private fun fromOperands(name: String, arguments: List<ProjectArgumentType>, sql: Boolean): String? {
         val first = arguments.firstOrNull()
         return when (name) {
-            in FIXED -> FIXED[name]
             in CHARACTER_OR_CLOB -> when (first?.familyOrNull) {
                 CLOB -> "CLOB"
                 in TO_CHARACTER -> "VARCHAR2"
@@ -82,8 +86,6 @@ internal object StandardFunctions {
                 in TO_CHARACTER -> "NUMBER"
                 else -> null
             }
-            // Of a nested table; the caller checks that the argument is a collection.
-            "CARDINALITY" -> "PLS_INTEGER".takeIf { first?.familyOrNull == ProjectDatatypeFamily.COMPOSITE }
             in NUMERIC_WITH_INTEGER -> when {
                 first?.familyOrNull == DATETIME && name != "ABS" && first.rank == OverloadRank.DATE -> "DATE"
                 else -> numeric(arguments, integer = true)

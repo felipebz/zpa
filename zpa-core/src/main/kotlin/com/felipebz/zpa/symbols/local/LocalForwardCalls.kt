@@ -642,7 +642,9 @@ internal class LocalForwardCalls(
             ?: return LocalTypeEvidence.unknown("a call of named actuals")
         val evidence = actuals.map { evidence(it, reference.region, sql) }
         // CARDINALITY takes a nested table only; a VARRAY or an associative array is rejected (PLS-00306).
-        if (reference.name.lookupName == "CARDINALITY" && evidence.singleOrNull()?.let(walk::isNestedTable) != true) {
+        if (reference.name.lookupName == "CARDINALITY" && evidence.singleOrNull()?.let {
+            it.argumentType.familyOrNull != null && !walk.isNestedTable(it)
+        } == true) {
             return LocalTypeEvidence.unknown("CARDINALITY of a value that is not a nested table")
         }
         val result = StandardFunctions.result(reference.name.lookupName, evidence.map { it.argumentType }, sql)

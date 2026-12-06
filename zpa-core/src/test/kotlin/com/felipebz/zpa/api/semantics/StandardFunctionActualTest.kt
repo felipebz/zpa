@@ -12,7 +12,10 @@ import com.felipebz.zpa.api.PlSqlFile
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.checks.PlSqlCheck
-import com.felipebz.zpa.api.project.*
+import com.felipebz.zpa.api.project.ProjectExternalContext
+import com.felipebz.zpa.api.project.ProjectExternalMetadata
+import com.felipebz.zpa.api.project.ProjectIdentifier
+import com.felipebz.zpa.api.project.ProjectSchemaPaths
 import com.felipebz.zpa.project.*
 import com.felipebz.zpa.squid.AstScanner
 import com.felipebz.zpa.squid.ConditionalCompilationSettings
@@ -98,12 +101,16 @@ class StandardFunctionActualTest {
         assertThat(
             answers(
                 "  n := pk_bin.chk(lengthb(nothing_here));\n" +
-                    "  n := pk_bin.chk(cardinality(nothing_here));\n" +
                     "  n := pk_bin.chk(cardinality(t));\n" +
                     "  n := pk_bin.chk(lengthb(l));\n" +
                     "  n := pk_bin.chk(empty_blob(1));"
             )
-        ).allSatisfy { assertThat(it).contains("AMBIGUOUS").contains("ACTUAL_UNKNOWN") }.hasSize(5)
+        ).allSatisfy { assertThat(it).contains("AMBIGUOUS").contains("ACTUAL_UNKNOWN") }.hasSize(4)
+    }
+
+    @Test
+    fun cardinalityHasAnIntegerResultWhenTheOperandTypeIsUnknown() {
+        assertThat(answers("  n := pk_bin.chk(cardinality(nothing_here));")).containsExactly("4:RESOLVED (a number)")
     }
 
     @Test
