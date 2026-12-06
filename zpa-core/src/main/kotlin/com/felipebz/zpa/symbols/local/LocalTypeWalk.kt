@@ -14,12 +14,14 @@ import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.semantics.ColumnBinding
+import com.felipebz.zpa.api.semantics.ColumnSourceKind
 import com.felipebz.zpa.api.semantics.NameBinding
 import com.felipebz.zpa.api.semantics.Unavailability
 import com.felipebz.zpa.project.*
 import com.felipebz.zpa.symbols.StaticArithmetic
 import com.felipebz.zpa.symbols.local.LocalDeclarationKind.*
 import java.math.BigDecimal
+import java.util.*
 import com.felipebz.zpa.api.project.ProjectTypeShape as PublicTypeShape
 import com.felipebz.zpa.project.ProjectCallArguments as InternalCallArguments
 
@@ -115,6 +117,11 @@ internal class LocalTypeWalk(
         LocalTypeWalk(text, snapshot, external, LocalReferenceOutcomes(text, null), HeldSchema(compilationSchema(region)))
 
     private val metadata = external.metadata
+    /** Expression inference supplied by the call analysis that owns this walk. */
+    var sqlExpressionType: ((AstNode, LocalRegionId) -> LocalTypeEvidence)? = null
+
+    private val typingItems = Collections.newSetFromMap(IdentityHashMap<AstNode, Boolean>())
+
 
     /** How the object types of the project and of the metadata relate, for the overloads a value of one of them may bind to. */
     val objectTypes: ObjectTypeHierarchy? by lazy(LazyThreadSafetyMode.NONE) { snapshot?.let { ObjectTypeHierarchy(it, metadata) } }
@@ -460,31 +467,71 @@ internal class LocalTypeWalk(
     }
 
     /**
-     * Field [name] of the row of a query of this file: the one select item named [name], typed when it is a column of a
-     * relation that the external metadata confirms has it, as that column's `%TYPE`. For a compound query (UNION,
-     * INTERSECT, MINUS) Oracle types the field from the item at that position in every branch ([setOperationType]).
-     * Any other item (an expression, a column of an inline view, one the metadata does not confirm) is unknown.
+     * The unique named projection of a cursor row. Names come from the first branch, but its type comes from the
+     * corresponding position in every branch, including parenthesized compound branches. An absent or ambiguous
+     * name, an unavailable select item, or an undecidable branch leaves the field's type unknown.
      */
     private fun selectField(snapshot: ProjectSnapshot, selectList: SelectList, name: OracleIdentifier, region: LocalRegionId): LocalTypeEvidence {
         val item = selectList.positionsOf(name).singleOrNull()?.let { selectList.items[it] }
             ?: return LocalTypeEvidence.unknown("$name is not one item of the select list")
         val node = selectColumn(item) ?: return LocalTypeEvidence.unknown("select item $name is not in this file")
-        val block = node.parent
-        val position = block.getChildren(DmlGrammar.SELECT_COLUMN).indexOf(node)
-        val branches = block.parent.takeIf { it.type === DmlGrammar.SELECT_EXPRESSION }?.getChildren(DmlGrammar.QUERY_BLOCK) ?: listOf(block)
-        val types = branches.map { branch ->
-            branch.getChildren(DmlGrammar.SELECT_COLUMN).getOrNull(position)?.let { itemType(snapshot, it, region) }
-                ?: LocalTypeEvidence.unknown("a branch with no select item at the position of $name")
-        }
-        return types.singleOrNull() ?: setOperationType(types)
+        return queryItemType(snapshot, node, region)
     }
 
-    /** A select item's value when it is a column of a relation the external metadata confirms has it, as that column's `%TYPE`. */
-    private fun itemType(snapshot: ProjectSnapshot, item: AstNode, region: LocalRegionId): LocalTypeEvidence =
-        columnType(snapshot, selectColumns?.binding(item.firstChild), region)
+    private fun queryItemType(snapshot: ProjectSnapshot, item: AstNode, region: LocalRegionId): LocalTypeEvidence {
+        if (!typingItems.add(item)) return LocalTypeEvidence.unknown("recursive query projection")
+        try {
+            val block = item.parent
+            val position = block.getChildren(DmlGrammar.SELECT_COLUMN).indexOf(item)
+            val branches = block.parent.takeIf { it.type === DmlGrammar.SELECT_EXPRESSION }?.getChildren(DmlGrammar.QUERY_BLOCK) ?: listOf(block)
+            val types = branches.map { branch -> branchType(snapshot, branch, position, region) }
+            return queryResultType(types.singleOrNull() ?: setOperationType(types))
+        } finally {
+            typingItems.remove(item)
+        }
+    }
+
+    private fun branchType(snapshot: ProjectSnapshot, block: AstNode, position: Int, region: LocalRegionId): LocalTypeEvidence {
+        val nested = block.getFirstChildOrNull(DmlGrammar.SELECT_EXPRESSION)
+        if (nested != null) {
+            val branches = nested.getChildren(DmlGrammar.QUERY_BLOCK)
+            if (branches.isEmpty()) return LocalTypeEvidence.unknown("query without a branch")
+            val types = branches.map { branchType(snapshot, it, position, region) }
+            return types.singleOrNull() ?: setOperationType(types)
+        }
+        val item = block.getChildren(DmlGrammar.SELECT_COLUMN).getOrNull(position)
+            ?: return LocalTypeEvidence.unknown("a branch with no select item at position $position")
+        return sqlExpressionType?.invoke(item.firstChild, region) ?: columnType(snapshot, selectColumns?.binding(item.firstChild), region)
+    }
+
+    /** The value of a scalar query with exactly one item in each branch. */
+    fun scalarQueryType(query: AstNode, region: LocalRegionId): LocalTypeEvidence {
+        val snapshot = snapshot?.takeIf { prepared } ?: return LocalTypeEvidence.unknown(NO_PREPARED_PROJECT)
+        fun singleColumn(block: AstNode): Boolean {
+            val nested = block.getFirstChildOrNull(DmlGrammar.SELECT_EXPRESSION)
+            if (nested != null) {
+                val branches = nested.getChildren(DmlGrammar.QUERY_BLOCK)
+                return branches.isNotEmpty() && branches.all(::singleColumn)
+            }
+            return block.getChildren(DmlGrammar.SELECT_COLUMN).size == 1
+        }
+        val branches = query.getChildren(DmlGrammar.QUERY_BLOCK)
+        if (branches.isEmpty() || branches.any { !singleColumn(it) }) {
+            return LocalTypeEvidence.unknown("scalar query without one select item per branch")
+        }
+        val types = branches.map { branchType(snapshot, it, 0, region) }
+        return queryResultType(types.singleOrNull() ?: setOperationType(types))
+    }
 
     private fun columnType(snapshot: ProjectSnapshot, column: ColumnBinding?, region: LocalRegionId): LocalTypeEvidence {
+        if (column is ColumnBinding.QueryColumn) {
+            val item = column.item ?: return LocalTypeEvidence.unknown("query column without a known select item")
+            return queryItemType(snapshot, item, region)
+        }
         if (column !is ColumnBinding.Column || column.exists != true) return LocalTypeEvidence.unknown("not a column the metadata confirms")
+        if (column.source.kind == ColumnSourceKind.DUAL && column.name == "DUMMY") {
+            return LocalTypeEvidence(ProjectArgumentType.builtIn("VARCHAR2"), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
+        }
         val row = column.source.relation ?: return LocalTypeEvidence.unknown("not a column of a relation")
         return rowColumn(snapshot, row, OracleIdentifier.fromSource("\"${column.name}\""), region)
             ?: LocalTypeEvidence.unknown("a column of a row the external metadata does not confirm")
@@ -497,7 +544,7 @@ internal class LocalTypeWalk(
     fun sqlColumn(name: AstNode): ColumnBinding? = selectColumns?.binding(name)
 
     /** The value of the column [column], as its `%TYPE`, when the external metadata confirms the relation has it. */
-    fun sqlColumnType(column: ColumnBinding.Column, region: LocalRegionId): LocalTypeEvidence {
+    fun sqlColumnType(column: ColumnBinding, region: LocalRegionId): LocalTypeEvidence {
         val snapshot = snapshot?.takeIf { prepared } ?: return LocalTypeEvidence.unknown(NO_PREPARED_PROJECT)
         return columnType(snapshot, column, region)
     }
@@ -505,19 +552,28 @@ internal class LocalTypeWalk(
     /**
      * The type Oracle gives a column of a compound query from its branches' types: theirs when they tell no types apart
      * for overloads (VARCHAR2 and CHAR alike); BINARY_DOUBLE over BINARY_FLOAT over NUMBER; TIMESTAMP for DATE and
-     * TIMESTAMP. Any other mix, and a branch of no known type, is unknown.
+     * TIMESTAMP. NULL branches do not constrain the result; an all-NULL set remains NULL until the outer query
+     * result is typed. Any other mix, and a branch of no known type, is unknown.
      */
     private fun setOperationType(types: List<LocalTypeEvidence>): LocalTypeEvidence {
         types.firstOrNull { it.terminal == LocalTypeEvidence.Terminal.UNKNOWN }?.let { return it }
-        val ranks = types.map { it.argumentType.rank ?: return LocalTypeEvidence.unknown("a branch whose exact type is not known") }.toSet()
+        val typed = types.filter { it.argumentType.kind != ProjectArgumentType.Kind.NULL_LITERAL }
+        if (typed.isEmpty()) return types.first()
+        val ranks = typed.map { it.argumentType.rank ?: return LocalTypeEvidence.unknown("a branch whose exact type is not known") }.toSet()
         val combined = when {
-            ranks.size == 1 -> return types.first()
+            ranks.size == 1 -> return typed.first()
             NUMERIC_SET_OPERANDS.containsAll(ranks) -> if (OverloadRank.BINARY_DOUBLE in ranks) OverloadRank.BINARY_DOUBLE else OverloadRank.BINARY_FLOAT
             ranks == setOf(OverloadRank.DATE, OverloadRank.TIMESTAMP) -> OverloadRank.TIMESTAMP
             else -> return LocalTypeEvidence.unknown("branches of the types $ranks")
         }
         return LocalTypeEvidence(ProjectArgumentType.builtIn(if (combined == OverloadRank.TIMESTAMP) "TIMESTAMP" else combined.name, combined), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
     }
+
+    /** An untyped NULL projection has Oracle's default SQL character type at the query boundary. */
+    private fun queryResultType(type: LocalTypeEvidence): LocalTypeEvidence =
+        if (type.argumentType.kind == ProjectArgumentType.Kind.NULL_LITERAL)
+            LocalTypeEvidence(ProjectArgumentType.builtIn("VARCHAR2"), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
+        else type
 
     /** The select item of this file's tree whose range holds [item]'s (the field's name, or the whole item). */
     private fun selectColumn(item: SelectItem): AstNode? {

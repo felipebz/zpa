@@ -161,9 +161,9 @@ class SqlCallBindingTest {
             "8:pk_tax.rate=Project(RESOLVED (p_code number) of 2)|NothingLocal",
             "10:pk_tax.rate=Project(RESOLVED (p_code varchar2) of 2)|Unavailable(NOT_A_COVERED_NAME)",
             "11:pk_tax.rate=Project(RESOLVED (p_code varchar2) of 2)|Unavailable(NOT_A_COVERED_NAME)",
-            // A column may take the actual: nothing narrows.
+            // An unknown column may take code; DUAL.DUMMY is VARCHAR2.
             "12:pk_tax.rate=Project(AMBIGUOUS of 2)|Unavailable(NOT_A_COVERED_NAME)",
-            "13:pk_tax.rate=Project(AMBIGUOUS of 2)|Unavailable(NOT_A_COVERED_NAME)",
+            "13:pk_tax.rate=Project(RESOLVED (p_code varchar2) of 2)|Unavailable(NOT_A_COVERED_NAME)",
             // No function p.full_name in the project: the alias takes it, the method of an object table's rows.
             "14:p.full_name=KeptLocal(SQL_RELATION)|Unavailable(NOT_A_COVERED_NAME)"
         )

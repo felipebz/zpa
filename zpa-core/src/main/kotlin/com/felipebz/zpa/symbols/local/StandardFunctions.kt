@@ -53,7 +53,7 @@ internal object StandardFunctions {
         "RPAD" to 2..3, "SUBSTR" to 2..3, "INSTR" to 2..4, "LENGTH" to 1..1, "ABS" to 1..1, "ROUND" to 1..2, "TRUNC" to 1..2,
         "CEIL" to 1..1, "FLOOR" to 1..1, "SQRT" to 1..1, "MOD" to 2..2, "POWER" to 2..2, "CONCAT" to 2..2, "NVL" to 2..2,
         "GREATEST" to 1..Int.MAX_VALUE, "LEAST" to 1..Int.MAX_VALUE, "COALESCE" to 2..Int.MAX_VALUE,
-        "LENGTHB" to 1..1, "CARDINALITY" to 1..1, "EMPTY_BLOB" to 0..0, "EMPTY_CLOB" to 0..0
+        "LENGTHB" to 1..1, "CARDINALITY" to 1..1, "EMPTY_BLOB" to 0..0, "EMPTY_CLOB" to 0..0, "DECODE" to 3..255
     )
 
     /** Whether [name] is a function this types. */
@@ -63,6 +63,7 @@ internal object StandardFunctions {
     fun result(name: String, arguments: List<ProjectArgumentType>, sql: Boolean = false): String? {
         if (arguments.size !in (ARITY[name] ?: return null)) return null
         FIXED[name]?.let { return it }
+        if (name == "DECODE") return decode(arguments)
         if (arguments.any { !it.isNull && it.familyOrNull == null }) return null
         return fromOperands(name, arguments, sql)
     }
@@ -95,6 +96,28 @@ internal object StandardFunctions {
             // The overload is chosen by the first argument.
             "NVL", "GREATEST", "LEAST" -> byFirst(arguments)
             "COALESCE" -> common(arguments, sql)
+            else -> null
+        }
+    }
+
+    /** DECODE uses its first result's type; numeric results use the precedence of the results and default. */
+    private fun decode(arguments: List<ProjectArgumentType>): String? {
+        val first = arguments[2]
+        if (first.familyOrNull == NUMERIC) {
+            val results = arguments.filterIndexed { i, _ -> i >= 2 && (i % 2 == 0 || i == arguments.lastIndex) }
+            if (results.any { !it.isNull && it.familyOrNull != NUMERIC && it.familyOrNull != CHARACTER }) return null
+            val ranks = results.filter { it.familyOrNull == NUMERIC }.map { it.rank }
+            return when {
+                ranks.any { it == null } -> null
+                OverloadRank.BINARY_DOUBLE in ranks -> "BINARY_DOUBLE"
+                OverloadRank.BINARY_FLOAT in ranks -> "BINARY_FLOAT"
+                ranks.all { it == OverloadRank.NUMBER || it == OverloadRank.PLS_INTEGER } -> "NUMBER"
+                else -> null
+            }
+        }
+        return when {
+            first.isNull || first.familyOrNull == CHARACTER -> "VARCHAR2"
+            first.familyOrNull == DATETIME && first.rank == OverloadRank.DATE -> "DATE"
             else -> null
         }
     }

@@ -101,6 +101,12 @@ internal sealed interface LocalActualForm {
 
     /** `TO_NUMBER(x …)`, `TO_DATE(x …)`, `TO_TIMESTAMP(x …)` or `TO_TIMESTAMP_TZ(x …)`: the function and its first actual. */
     class Conversion(val function: String, val source: LocalActual) : LocalActualForm
+
+    /** A SQL aggregate, with its value operand; COUNT(*) has no operand. */
+    class Aggregate(val function: String, val operand: LocalActual?, val fallback: LocalActual? = null) : LocalActualForm
+
+    /** A scalar subquery, whose single projected value determines its type. */
+    class ScalarQuery(val query: AstNode) : LocalActualForm
 }
 
 /** One written actual of a call: its notation and its form. */
@@ -183,12 +189,11 @@ internal object LocalCallCollector {
         return QualifiedName(names.map { OracleIdentifier.fromSource(it.originalValue) })
     }
 
+    fun expression(expression: AstNode): LocalActual = expression(null, expression)
+
     private fun expression(label: OracleIdentifier?, expression: AstNode): LocalActual {
-        // `(x)` is the value of `x`; with an interval qualifier after it, it is not.
-        if (expression.type === PlSqlGrammar.BRACKED_EXPRESSION && expression.children.size == 3) return expression(label, expression.children[1])
-        if (expression.type === PlSqlGrammar.LITERAL) return LocalActual(label, literal(expression), 0, 0)
-        if (expression.type in PREDICATES) return LocalActual(label, null, 0, 0, form = LocalActualForm.Predicate)
-        if (expression.type === PlSqlGrammar.CONCATENATION_EXPRESSION) return LocalActual(label, null, 0, 0, form = concatenation(expression))
+        simpleExpression(label, expression)?.let { return it }
+        aggregate(expression)?.let { return LocalActual(label, null, 0, 0, form = it) }
         treatType(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Treat(it)) }
         constructed(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Constructor(it)) }
         // `NEW json(…)` is parsed as `NEW` and the JSON function, the same call.
@@ -197,19 +202,56 @@ internal object LocalCallCollector {
             return LocalActual(label, null, 0, 0, form = LocalActualForm.JsonConstructor)
         }
         if (expression.type === PlSqlGrammar.OBJECT_REFERENCE) return LocalActual(label, null, 0, 0, form = members(expression))
-        if (expression.type === PlSqlGrammar.METHOD_CALL) {
-            val lists = expression.getChildren(PlSqlGrammar.ARGUMENTS)
-            val called = name(expression.firstChild) ?: return LocalActual(label, null, 0, 0)
-            if (lists.size == 1) return LocalActual(label, null, called.token.line, called.token.column, isCall = true)
-            if (!indexes(lists)) return LocalActual(label, null, 0, 0)
-            val call = LocalActual(null, null, called.token.line, called.token.column, isCall = true)
-            return LocalActual(label, null, 0, 0, form = LocalActualForm.Element(call, lists.size - 1))
-        }
+        if (expression.type === PlSqlGrammar.METHOD_CALL) return methodCall(label, expression)
         operation(label, expression)?.let { return it }
         cursorAttribute(expression)?.let { return LocalActual(label, null, 0, 0, form = it) }
         FormsHostVariableReference.of(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.HostVariable(it)) }
         val name = name(expression) ?: return LocalActual(label, null, 0, 0)
         return LocalActual(label, null, name.token.line, name.token.column)
+    }
+
+    /** The common aggregates, including ALL and their KEEP/OVER suffixes. */
+    private fun aggregate(node: AstNode): LocalActualForm.Aggregate? {
+        if (node.type === PlSqlGrammar.POSTFIX_EXPRESSION) {
+            if (node.children.drop(1).any { it.type !== DmlGrammar.KEEP_CLAUSE && it.type !== DmlGrammar.ANALYTIC_CLAUSE }) return null
+            return aggregate(node.firstChild)
+        }
+        if (node.type === PlSqlGrammar.AGGREGATE_ALL_EXPRESSION) {
+            val function = node.firstChild.tokenValue.uppercase()
+            if (function !in setOf("COUNT", "SUM", "AVG", "MIN", "MAX")) return null
+            val operand = node.children[3]
+            return LocalActualForm.Aggregate(function, if (operand.tokenValue == "*") null else expression(null, operand))
+        }
+        if (node.type !== PlSqlGrammar.METHOD_CALL || node.firstChild.tokens.size != 1) return null
+        val function = node.firstChild.tokenValue.uppercase()
+        if (function !in setOf("COUNT", "SUM", "AVG", "MIN", "MAX")) return null
+        val arguments = node.getChildren(PlSqlGrammar.ARGUMENTS).singleOrNull()?.getChildren(PlSqlGrammar.ARGUMENT) ?: return null
+        val argument = arguments.singleOrNull() ?: return null
+        if (argument.hasDirectChildren(PlSqlPunctuator.ASSOCIATION)) return null
+        val operand = argument.lastChild
+        return LocalActualForm.Aggregate(function, if (operand.tokenValue == "*") null else expression(null, operand), methodCall(null, node))
+    }
+
+    private fun simpleExpression(label: OracleIdentifier?, expression: AstNode): LocalActual? {
+        if (expression.type === DmlGrammar.SELECT_EXPRESSION) return LocalActual(label, null, 0, 0, form = LocalActualForm.ScalarQuery(expression))
+        if (expression.type === PlSqlGrammar.UNARY_EXPRESSION && expression.children.size == 3 &&
+            expression.children[1].type === DmlGrammar.SELECT_EXPRESSION
+        ) return LocalActual(label, null, 0, 0, form = LocalActualForm.ScalarQuery(expression.children[1]))
+        // `(x)` is the value of `x`; with an interval qualifier after it, it is not.
+        if (expression.type === PlSqlGrammar.BRACKED_EXPRESSION && expression.children.size == 3) return expression(label, expression.children[1])
+        if (expression.type === PlSqlGrammar.LITERAL) return LocalActual(label, literal(expression), 0, 0)
+        if (expression.type in PREDICATES) return LocalActual(label, null, 0, 0, form = LocalActualForm.Predicate)
+        if (expression.type === PlSqlGrammar.CONCATENATION_EXPRESSION) return LocalActual(label, null, 0, 0, form = concatenation(expression))
+        return null
+    }
+
+    private fun methodCall(label: OracleIdentifier?, expression: AstNode): LocalActual {
+        val lists = expression.getChildren(PlSqlGrammar.ARGUMENTS)
+        val called = name(expression.firstChild) ?: return LocalActual(label, null, 0, 0)
+        if (lists.size == 1) return LocalActual(label, null, called.token.line, called.token.column, isCall = true)
+        if (!indexes(lists)) return LocalActual(label, null, 0, 0)
+        val call = LocalActual(null, null, called.token.line, called.token.column, isCall = true)
+        return LocalActual(label, null, 0, 0, form = LocalActualForm.Element(call, lists.size - 1))
     }
 
     /**

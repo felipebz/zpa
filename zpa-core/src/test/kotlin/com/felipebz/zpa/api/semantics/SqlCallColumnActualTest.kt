@@ -106,8 +106,8 @@ class SqlCallColumnActualTest {
             // In SQL an integer literal is a NUMBER.
             "14:pk_ov.f_pi=RESOLVED (NUMBER)",
             "15:pk_ov.f_bd=RESOLVED (NUMBER)",
-            // A column of an inline view, and one whose relation's columns are not known.
-            "16:pk_ov.f=AMBIGUOUS",
+            // The inline view projects NUMBER; the missing relation's columns are unknown.
+            "16:pk_ov.f=RESOLVED (NUMBER)",
             "17:pk_ov.f=AMBIGUOUS"
         )
     }

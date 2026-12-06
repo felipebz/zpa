@@ -139,9 +139,9 @@ class OverloadFieldActualTest {
         "16:pk_ov.put=RESOLVED (NUMBER)",
         "17:pk_ov.put=RESOLVED (VARCHAR2)",
         "18:pk_ov.put_lob=RESOLVED (CLOB)",
-        // A select item that is not a plain column is not typed.
-        "20:pk_ov.put=AMBIGUOUS",
-        "21:pk_ov.put=AMBIGUOUS",
+        // Concatenation is typed as VARCHAR2; COUNT as NUMBER.
+        "20:pk_ov.put=RESOLVED (VARCHAR2)",
+        "21:pk_ov.put=RESOLVED (NUMBER)",
         // SUBSTR of a CHAR is a VARCHAR2, of an NCLOB a CLOB, of a number a VARCHAR2.
         "23:pk_ov.put_lob=RESOLVED (VARCHAR2)",
         "24:pk_ov.put_lob=RESOLVED (CLOB)",
@@ -175,7 +175,7 @@ class OverloadFieldActualTest {
             "17:pk_ov.put=RESOLVED (VARCHAR2)",
             "18:pk_ov.put_lob=RESOLVED (CLOB)",
             "20:pk_ov.put=AMBIGUOUS",
-            "21:pk_ov.put=AMBIGUOUS",
+            "21:pk_ov.put=RESOLVED (NUMBER)",
             "23:pk_ov.put_lob=RESOLVED (VARCHAR2)",
             "24:pk_ov.put_lob=RESOLVED (CLOB)",
             "25:pk_ov.put=RESOLVED (VARCHAR2)",

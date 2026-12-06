@@ -12,6 +12,7 @@ import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.semantics.ColumnBinding
+import com.felipebz.zpa.api.semantics.PlSqlNameReason
 import com.felipebz.zpa.metadata.FormsBuiltIns
 import com.felipebz.zpa.metadata.FormsHostVariables
 import com.felipebz.zpa.metadata.FormsMetadata
@@ -110,7 +111,9 @@ internal class LocalForwardCalls(
     /** The file's tree, where the select items of its cursors type their rows' fields, and its names of static SQL their columns. */
     private val root: AstNode? = null
 ) {
-    private val walk = LocalTypeWalk(model, snapshot, external, outcomes, root = root)
+    private val walk = LocalTypeWalk(model, snapshot, external, outcomes, root = root).also { walk ->
+        walk.sqlExpressionType = { expression, region -> evidence(LocalCallCollector.expression(expression), region, sql = true) }
+    }
     private val overloads = LocalOverloads(model, walk, ProjectCallNarrower.shadowCheck(snapshot), outcomes::specificationDefaults)
     private val callsByPosition = calls.associateBy { it.line to it.column }
     private val namesByPosition = references.filter { it.context != Ctx.TYPE && it.context != Ctx.ANCHOR_TYPE && it.context != Ctx.ANCHOR_ROWTYPE }
@@ -464,8 +467,22 @@ internal class LocalForwardCalls(
             ?: return LocalTypeEvidence.unknown("name not collected")
         if (reference.segments.any { it.isAttribute }) return LocalTypeEvidence.unknown("attribute")
         val column = sqlColumn(reference, actual)
-        if (column is ColumnBinding.Column) return walk.sqlColumnType(column, reference.region)
-        val noColumn = column is ColumnBinding.PlSqlName
+        if (column is ColumnBinding.Column || column is ColumnBinding.QueryColumn) return walk.sqlColumnType(column, reference.region)
+        if (column is ColumnBinding.PlSqlName && column.reason == PlSqlNameReason.BUILT_IN_FUNCTION &&
+            reference.segments.isEmpty() && !reference.name.quoted
+        ) BUILT_IN_VALUES[reference.name.lookupName]?.let { return builtIn(it) }
+        if (sql && actual.isCall && reference.context == Ctx.SQL_CALL && reference.segments.isEmpty() &&
+            SqlBuiltinFunctions.mayTake(reference.name)
+        ) standardFunction(reference, actual, sql)?.let { return it }
+        return resolvedEvidence(reference, actual, sql, column is ColumnBinding.PlSqlName)
+    }
+
+    private fun resolvedEvidence(
+        reference: LocalReference,
+        actual: LocalActual,
+        sql: Boolean,
+        noColumn: Boolean
+    ): LocalTypeEvidence {
         val steps = outcomes.steps(reference)
         val first = steps.first()
         if (LocalReferenceOutcomes.isSpecificationMember(first)) {
@@ -582,6 +599,27 @@ internal class LocalForwardCalls(
         is LocalActualForm.Extract -> builtIn(if (form.field == "TIMEZONE_REGION" || form.field == "TIMEZONE_ABBR") "VARCHAR2" else "NUMBER")
         is LocalActualForm.Trim -> typed(StandardFunctions.result("TRIM", listOf(evidence(form.source, region, sql).argumentType)), "a TRIM")
         is LocalActualForm.Conversion -> typed(StandardFunctions.result(form.function, listOf(evidence(form.source, region, sql).argumentType)), form.function)
+        is LocalActualForm.Aggregate -> aggregate(form, region, sql)
+        is LocalActualForm.ScalarQuery -> walk.scalarQueryType(form.query, region)
+    }
+
+    private fun aggregate(form: LocalActualForm.Aggregate, region: LocalRegionId, sql: Boolean): LocalTypeEvidence {
+        if (!sql) return form.fallback?.let { evidence(it, region) } ?: LocalTypeEvidence.unknown("a SQL aggregate")
+        if (form.function == "COUNT") return builtIn("NUMBER")
+        val operand = form.operand?.let { evidence(it, region, sql = true) }
+            ?: return LocalTypeEvidence.unknown("an aggregate without an operand")
+        if (form.function == "MIN" || form.function == "MAX") return operand
+        val type = operand.argumentType
+        return when {
+            type.kind == ProjectArgumentType.Kind.NULL_LITERAL || type.familyOrNull == ProjectDatatypeFamily.CHARACTER -> builtIn("NUMBER")
+            type.familyOrNull == ProjectDatatypeFamily.NUMERIC -> when (type.rank) {
+                OverloadRank.NUMBER, OverloadRank.PLS_INTEGER -> builtIn("NUMBER")
+                OverloadRank.BINARY_FLOAT -> builtIn("BINARY_FLOAT")
+                OverloadRank.BINARY_DOUBLE -> builtIn("BINARY_DOUBLE")
+                else -> LocalTypeEvidence.unknown("a numeric aggregate of unknown rank")
+            }
+            else -> LocalTypeEvidence.unknown("an aggregate of no numeric type")
+        }
     }
 
     /**
@@ -638,6 +676,7 @@ internal class LocalForwardCalls(
      */
     private fun standardFunction(reference: LocalReference, actual: LocalActual, sql: Boolean): LocalTypeEvidence? {
         if (!actual.isCall || reference.segments.isNotEmpty() || reference.name.quoted || !StandardFunctions.covers(reference.name.lookupName)) return null
+        if (reference.name.lookupName == "DECODE" && reference.sql == null) return null
         val actuals = callsByPosition[actual.nameLine to actual.nameColumn]?.actuals?.takeIf { it.all { a -> a.label == null } }
             ?: return LocalTypeEvidence.unknown("a call of named actuals")
         val evidence = actuals.map { evidence(it, reference.region, sql) }

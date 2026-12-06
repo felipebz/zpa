@@ -450,6 +450,115 @@ class CallBindingTest {
     }
 
     @Test
+    fun cursorProjectionTypesReachLoopRecordsAndCursorRowtypes() {
+        val project = "create package pk_cursor_types as\n" +
+            "  procedure take_value(e varchar2);\n  procedure take_value(e number);\n  procedure take_value(e date);\nend;\n/\n"
+        val columns = listOf(
+            "'parcel' as text_value" to "varchar2",
+            "42 as number_value" to "number",
+            "null as null_value" to "varchar2",
+            "sysdate as date_value" to "date",
+            "to_char(42) as converted_text" to "varchar2",
+            "to_number('42') as converted_number" to "number",
+            "upper('parcel') as upper_text" to "varchar2",
+            "case when 1 = 1 then 'a' else 'b' end as case_text" to "varchar2",
+            "decode(1, 1, 42, 0) as decoded_number" to "number",
+            "42 + 1 as arithmetic_number" to "number",
+            "(select 'inner' from dual) as scalar_text" to "varchar2",
+            "unknown_package.unknown_function(1) as unknown_value" to null
+        )
+        val query = "select ${columns.joinToString(", ") { it.first }} from dual"
+        val calls = columns.joinToString("\n") {
+            "    pk_cursor_types.take_value(r.${it.first.substringAfterLast(" as ")});"
+        }
+        val user = """
+            create procedure cursor_types is
+              cursor c is $query;
+              saved c%rowtype;
+            begin
+              for r in c loop
+            $calls
+              end loop;
+              for r in ($query) loop
+            $calls
+              end loop;
+            ${calls.replace("r.", "saved.")}
+            end;
+            /
+        """.trimIndent()
+        val expected = columns.map { (_, type) ->
+            if (type == null) "Project(AMBIGUOUS of 3)" else "Project(RESOLVED (e $type) of 3)"
+        }
+        assertThat(answers(project, user, fromLine = 1).filter { it.contains("pk_cursor_types.take_value=") }.map { it.substringAfter('=') })
+            .containsExactlyElementsOf(expected + expected + expected)
+    }
+
+    @Test
+    fun cursorProjectionTypesIncludeSourceTableColumns() {
+        val user = """
+            create procedure cursor_columns is
+              cursor c is select label, weight, sent from shipment;
+              saved c%rowtype;
+            begin
+              for r in c loop
+                pk_ship.put(r.label);
+                pk_ship.put(r.weight);
+                pk_ship.put(r.sent);
+              end loop;
+              for r in (select label, weight, sent from shipment) loop
+                pk_ship.put(r.label);
+                pk_ship.put(r.weight);
+                pk_ship.put(r.sent);
+              end loop;
+              pk_ship.put(saved.label);
+              pk_ship.put(saved.weight);
+              pk_ship.put(saved.sent);
+            end;
+            /
+        """.trimIndent()
+        val types = listOf("varchar2", "number", "date").map { "Project(RESOLVED (e $it) of 3)" }
+        assertThat(answers(shipments, user, fromLine = 1).filter { it.contains("pk_ship.put=") }.map { it.substringAfter('=') })
+            .containsExactlyElementsOf(types + types + types)
+    }
+
+    @Test
+    fun cursorProjectionTypesPassThroughInlineViewsAndCompoundQueries() {
+        val project = "create package pk_cursor_types as\n" +
+            "  procedure take_value(e varchar2);\n  procedure take_value(e number);\n  procedure take_value(e date);\nend;\n/\n"
+        val user = """
+            create procedure cursor_queries is
+              cursor c is
+                select v.item_text, v.item_number from
+                  (select 'parcel' item_text, 42 item_number from dual) v
+                union all
+                select 'other', 17 from dual;
+              saved c%rowtype;
+            begin
+              for r in c loop
+                pk_cursor_types.take_value(r.item_text);
+                pk_cursor_types.take_value(r.item_number);
+              end loop;
+              for r in (
+                select v.item_text, v.item_number from
+                  (select 'parcel' item_text, 42 item_number from dual) v
+                union all
+                select 'other', 17 from dual
+              ) loop
+                pk_cursor_types.take_value(r.item_text);
+                pk_cursor_types.take_value(r.item_number);
+              end loop;
+              pk_cursor_types.take_value(saved.item_text);
+              pk_cursor_types.take_value(saved.item_number);
+            end;
+            /
+        """.trimIndent()
+        val text = "Project(RESOLVED (e varchar2) of 3)"
+        val number = "Project(RESOLVED (e number) of 3)"
+        assertThat(answers(project, user, fromLine = 1).filter { it.contains("pk_cursor_types.take_value=") }.map { it.substringAfter('=') })
+            .containsExactly(text, number, text, number, text, number)
+    }
+
+    @Test
     fun aLocalFunctionNamedLikeOneOfStandardKeepsItsResult() {
         // The enclosing scope comes before STANDARD.
         val local = "  function upper(x varchar2) return date is begin return sysdate; end;\n"
