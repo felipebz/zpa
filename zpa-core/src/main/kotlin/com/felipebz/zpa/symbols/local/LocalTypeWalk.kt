@@ -263,6 +263,16 @@ internal class LocalTypeWalk(
         prepared && projectView(region)?.provesNoObjectNamed(name, compilationSchema(region), metadata) == true
 
     /**
+     * Whether no subprogram of the project may take the call name [name] from [region]: the project's candidate search
+     * finds none. Without a prepared project nothing is known of it, and no declaration of the project takes the name.
+     */
+    fun noProjectSubprogram(name: QualifiedName, region: LocalRegionId): Boolean {
+        val view = projectView(region)?.takeIf { prepared } ?: return true
+        val target = com.felipebz.zpa.api.project.ProjectCallTarget.written(ProjectQualifiedName.wrap(name))
+        return view.findCallCandidates(target).status == com.felipebz.zpa.api.project.ProjectCallCandidates.Status.NOT_FOUND_IN_PROJECT
+    }
+
+    /**
      * The select list the fields of the row [evidence] gives follow: a package cursor's, a local cursor's (its
      * `%ROWTYPE`), or a cursor `FOR` loop's query. Null for any other value, and for a query whose row is a relation's
      * columns (`SELECT *` from one relation).

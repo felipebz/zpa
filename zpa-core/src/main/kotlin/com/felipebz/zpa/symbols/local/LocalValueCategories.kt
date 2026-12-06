@@ -254,7 +254,7 @@ internal class LocalValueCategories(
         }
         // An object type's constructor, user-defined or the default one: nothing local takes the name.
         if (LocalReferenceOutcomes.isAbsent(steps.first())) {
-            formsBuiltIn(reference, analysis)?.let { return elements(it, lists.drop(1), region) }
+            formsBuiltIn(reference, called = true)?.let { return elements(it, lists.drop(1), region) }
             val written = QualifiedName(listOf(reference.name) + reference.segments.map { it.name })
             walk.constructorResult(written, region)?.let { return elements(it, lists.drop(1), region) }
             // A constructor or a static method of an object type of the metadata.
@@ -270,13 +270,14 @@ internal class LocalValueCategories(
     }
 
     /**
-     * A call of an Oracle Forms built-in in PL/SQL, when the scan has Forms metadata and the project has no declaration of
-     * the name: its documented result type ([FormsBuiltIns]).
+     * An Oracle Forms built-in in PL/SQL, called, or written without parentheses when it takes no argument, when the scan
+     * has Forms metadata and no declaration of the file or of the project takes the name: its documented result type
+     * ([FormsBuiltIns]).
      */
-    private fun formsBuiltIn(reference: LocalReference, analysis: LocalCallAnalysis?): LocalTypeEvidence? {
+    private fun formsBuiltIn(reference: LocalReference, called: Boolean): LocalTypeEvidence? {
         if (forms == null || reference.segments.isNotEmpty() || reference.sql != null) return null
-        if (analysis != null && !FormsBuiltIns.notInProject(analysis.typed?.structural?.status)) return null
-        val type = FormsBuiltIns.result(reference.name, called = true) ?: return null
+        val type = FormsBuiltIns.result(reference.name, called) ?: return null
+        if (!walk.noProjectSubprogram(QualifiedName(listOf(reference.name)), reference.region)) return null
         return LocalTypeEvidence(ProjectArgumentType.builtIn(type), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
     }
 
@@ -346,7 +347,9 @@ internal class LocalValueCategories(
             walk.specificationMember(target.segments, region)?.let { return walk.projectChain(it, region) }
             return walk.enclosingType(region)?.let { walk.members(it, target.segments, region) } ?: outsideFile()
         }
-        if (LocalReferenceOutcomes.isAbsent(first)) return if (count == 0) outsideFile() else walk.projectChain(target, region)
+        if (LocalReferenceOutcomes.isAbsent(first)) {
+            return if (count == 0) formsBuiltIn(reference, called = false) ?: outsideFile() else walk.projectChain(target, region)
+        }
         val relevant = steps.take(count + 1)
         if (relevant.drop(1).any(LocalReferenceOutcomes::isSpecificationMember) && relevant.none { covered(it) is LocalResolution.Incomplete }) {
             return walk.projectChain(target, region)

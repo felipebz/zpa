@@ -3,12 +3,8 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 //
 
-@file:OptIn(ZpaExperimentalApi::class)
-
 package com.felipebz.zpa.metadata
 
-import com.felipebz.zpa.api.project.ProjectCallResolution
-import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.project.OracleIdentifier
 
 /**
@@ -35,13 +31,7 @@ internal object FormsBuiltIns {
     /** The built-ins that take no argument, written without parentheses. */
     private val PARAMETERLESS = setOf("FORM_SUCCESS", "FORM_FAILURE", "FORM_FATAL")
 
-    /** The structural answers that leave a name to the built-in: no declaration of the project takes it. */
-    private val NOT_IN_PROJECT = setOf(ProjectCallResolution.Status.NOT_FOUND_IN_PROJECT, ProjectCallResolution.Status.NOT_PREPARED)
-
     /** The PL/SQL type of the result of the built-in [name], written with parentheses when [called]; null for any other name. */
     fun result(name: OracleIdentifier, called: Boolean): String? =
         RESULTS[name.lookupName]?.takeIf { !name.quoted && (called || name.lookupName in PARAMETERLESS) }
-
-    /** Whether the project's structural answer [status] for the call leaves its name to a built-in. */
-    fun notInProject(status: ProjectCallResolution.Status?): Boolean = status in NOT_IN_PROJECT
 }

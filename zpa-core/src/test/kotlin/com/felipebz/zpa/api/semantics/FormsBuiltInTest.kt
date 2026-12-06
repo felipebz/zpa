@@ -109,4 +109,22 @@ class FormsBuiltInTest {
             "checkbox_checked('ORDERS.TOTAL')=Scalar(BOOLEAN)"
         )
     }
+
+    /** `name=category` for the value of each assignment of [text], a name written without parentheses. */
+    private fun assignedNames(text: String, forms: FormsMetadata?, project: String = specs) = analyze(text, forms, project) { root ->
+        root.getDescendants(PlSqlGrammar.ASSIGNMENT_STATEMENT).map { assignment ->
+            val name = assignment.children[2].let { if (it.type === PlSqlGrammar.VARIABLE_NAME) it else it.getFirstDescendant(PlSqlGrammar.VARIABLE_NAME) }
+            "${text(name)}=${valueCategory(name)}"
+        }
+    }
+
+    @Test
+    fun aBuiltInWithoutArgumentsWrittenWithoutParentheses() {
+        val text = "declare\n  b boolean;\nbegin\n  b := form_success;\n  b := form_failure;\n  b := form_fatal;\nend;\n/\n"
+        assertThat(assignedNames(text, forms)).containsExactly("form_success=Scalar(BOOLEAN)", "form_failure=Scalar(BOOLEAN)", "form_fatal=Scalar(BOOLEAN)")
+        assertThat(assignedNames(text, null)).noneMatch { it.endsWith("Scalar(BOOLEAN)") }
+        // A function of the project takes the name.
+        val project = specs + "create function form_success return number is begin return 1; end;\n/\n"
+        assertThat(assignedNames(text, forms, project).first()).isNotEqualTo("form_success=Scalar(BOOLEAN)")
+    }
 }

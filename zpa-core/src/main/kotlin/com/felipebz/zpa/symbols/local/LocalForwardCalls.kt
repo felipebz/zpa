@@ -443,7 +443,7 @@ internal class LocalForwardCalls(
         callOf(reference)?.let { call ->
             val result = walk.projectResult(call.typed, reference.region)
             if (result.terminal == LocalTypeEvidence.Terminal.UNKNOWN) {
-                formsBuiltIn(reference, actual, call)?.let { return it }
+                formsBuiltIn(reference, actual)?.let { return it }
                 // An object type's constructor, user-defined or the default one: nothing local takes the name.
                 if (actual.isCall) {
                     walk.constructorResult(target(reference), reference.region)?.let { return it }
@@ -453,7 +453,7 @@ internal class LocalForwardCalls(
             }
             return result
         }
-        formsBuiltIn(reference, actual, null)?.let { return it }
+        formsBuiltIn(reference, actual)?.let { return it }
         // A constructor or a static method of an object type of the metadata.
         if (actual.isCall) walk.externalTypeCall(target(reference), reference.region)?.let { return it }
         externalSubprogram(reference, actual, sql)?.let { return it }
@@ -579,11 +579,10 @@ internal class LocalForwardCalls(
      * A call of an Oracle Forms built-in in PL/SQL, when the scan has Forms metadata and no declaration of the file or of
      * the project takes the name, as for the functions of STANDARD: its documented result type ([FormsBuiltIns]).
      */
-    private fun formsBuiltIn(reference: LocalReference, actual: LocalActual, call: LocalCallAnalysis?): LocalTypeEvidence? {
+    private fun formsBuiltIn(reference: LocalReference, actual: LocalActual): LocalTypeEvidence? {
         if (forms == null || reference.segments.isNotEmpty() || reference.sql != null) return null
         val type = FormsBuiltIns.result(reference.name, actual.isCall) ?: return null
-        val projectTakes = if (call != null) !FormsBuiltIns.notInProject(call.typed?.structural?.status) else isProjectFunction(target(reference), reference.region)
-        return if (projectTakes) null else builtIn(type)
+        return if (walk.noProjectSubprogram(target(reference), reference.region)) builtIn(type) else null
     }
 
     private fun typed(typeName: String?, what: String) = typeName?.let(::builtIn) ?: LocalTypeEvidence.unknown("$what of no modeled type")
