@@ -168,10 +168,10 @@ internal class LocalTypeWalk(
      * overloads along the supertype chain: the type every one of them returns, when they agree. Oracle binds one of them
      * or rejects the call, so the result has that type whichever it binds. Unknown when the chain is not whole.
      */
-    private fun externalMethodResult(type: ProjectExternalObjectType, name: OracleIdentifier, static: Boolean): LocalTypeEvidence {
+    private fun externalMethodResult(type: ProjectExternalObjectType, name: OracleIdentifier, static: Boolean, parameterless: Boolean = false): LocalTypeEvidence {
         val (chain, complete) = externalChain(type)
         if (!complete) return LocalTypeEvidence.unknown("a supertype of ${type.name.originalSpelling} the metadata does not describe")
-        val methods = chain.flatMap { it.findMethods(ProjectIdentifier.wrap(name)) }.filter { it.isStatic == static }
+        val methods = chain.flatMap { it.findMethods(ProjectIdentifier.wrap(name)) }.filter { it.isStatic == static && (!parameterless || it.parameters.isEmpty()) }
         val first = methods.firstOrNull() ?: return LocalTypeEvidence.unknown("$name is no method of ${type.name.originalSpelling}")
         if (!methods.all { it.isFunction && it.result == first.result }) return LocalTypeEvidence.unknown("the methods $name of ${type.name.originalSpelling} differ in result")
         return externalValue(first.result.orElse(null), "the result of $name")
@@ -384,14 +384,18 @@ internal class LocalTypeWalk(
      * nested tables, varrays and associative arrays alike). A collection has no attribute, so COUNT
      * after one is always the method.
      */
-    fun memberPath(evidence: LocalTypeEvidence, members: List<OracleIdentifier>, region: LocalRegionId): LocalTypeEvidence {
-        val last = members.lastOrNull() ?: return evidence
-        val base = members(evidence, members.dropLast(1), region)
-        if (last.lookupName == "COUNT" && isCollection(base)) {
-            return LocalTypeEvidence(ProjectArgumentType.builtIn("PLS_INTEGER"), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
+    fun memberPath(evidence: LocalTypeEvidence, members: List<OracleIdentifier>, region: LocalRegionId): LocalTypeEvidence =
+        members.fold(evidence) { current, name ->
+            if (current.terminal == LocalTypeEvidence.Terminal.UNKNOWN) current
+            else if (name.lookupName == "COUNT" && isCollection(current)) {
+                LocalTypeEvidence(ProjectArgumentType.builtIn("PLS_INTEGER"), LocalTypeEvidence.Terminal.BUILT_IN, emptyList(), null)
+            } else {
+                val value = member(current, name, region)
+                if (value.terminal != LocalTypeEvidence.Terminal.UNKNOWN || value.incomplete != null) value
+                else externalType(current)?.let { externalMethodResult(it, name, static = false, parameterless = true) }
+                    ?: methodResult(current, name, com.felipebz.zpa.api.project.ProjectCallArguments.of(emptyList()).internal, emptyList(), region)
+            }
         }
-        return members(base, listOf(last), region)
-    }
 
     /** Whether [evidence] is a value of a local collection type or of a collection type the project describes. */
     fun isCollection(evidence: LocalTypeEvidence): Boolean = when (evidence.terminal) {

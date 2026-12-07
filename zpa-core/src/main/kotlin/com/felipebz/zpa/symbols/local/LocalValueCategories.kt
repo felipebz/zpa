@@ -131,7 +131,7 @@ internal class LocalValueCategories(
         val written = if (callee.type === PlSqlGrammar.VARIABLE_NAME) listOf(callee)
         else callee.children.filter { it.type === PlSqlGrammar.VARIABLE_NAME || it.type === PlSqlGrammar.IDENTIFIER_NAME }
         val position = written.indexOfFirst { it === segment || it === segment.parentOrNull }.takeIf { it >= 0 } ?: return null
-        return walked.region to walk.members(evidence, names(callee).take(position), walked.region)
+        return walked.region to walk.memberPath(evidence, names(callee).take(position), walked.region)
     }
 
     /**
@@ -199,7 +199,7 @@ internal class LocalValueCategories(
         evidence[head] = current
         for (item in receiver.children.drop(1)) {
             when (item.type) {
-                PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION -> current = walk.members(current, names(item), region)
+                PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION -> current = walk.memberPath(current, names(item), region)
                 PlSqlGrammar.METHOD_CALL -> current = callItem(item, current, region, evidence)
                 else -> if (item.type !== PlSqlPunctuator.DOT) current = LocalTypeEvidence.unknown("item ${item.type}")
             }
@@ -285,7 +285,7 @@ internal class LocalValueCategories(
             // A constructor or a static method of an object type of the metadata.
             walk.externalTypeCall(written, region)?.let { return elements(it, lists.drop(1), region) }
         }
-        val value = nameEvidence(reference, steps, reference.segments.size)
+        val value = nameEvidence(reference, steps, reference.segments.size, implicitMethods = false)
         if (value.terminal != LocalTypeEvidence.Terminal.UNKNOWN || value.incomplete != null || reference.segments.isEmpty()) return elements(value, lists, region)
         // `v.m(…)`: a method of the value's object type.
         val receiver = ownerEvidence(reference, steps, reference.segments.size - 1)
@@ -323,7 +323,7 @@ internal class LocalValueCategories(
         val (callee, lists) = callParts(item)
         if (callee.type !== PlSqlGrammar.VARIABLE_NAME && callee.type !== PlSqlGrammar.MEMBER_EXPRESSION) return LocalTypeEvidence.unknown("call item ${callee.type}")
         val names = names(callee)
-        val owner = walk.members(before, names.dropLast(1), region)
+        val owner = walk.memberPath(before, names.dropLast(1), region)
         val member = walk.members(owner, names.takeLast(1), region)
         evidence[callee] = member
         val result = if (member.terminal == LocalTypeEvidence.Terminal.UNKNOWN && member.incomplete == null && owner.terminal == LocalTypeEvidence.Terminal.PROJECT) {
@@ -363,14 +363,16 @@ internal class LocalValueCategories(
      * a member of a specification in another file, a package value of another file, a member chain the project types,
      * or a name in SQL a column may take. Both [category] and the first child of a receiver read a name's value here.
      */
-    private fun nameEvidence(reference: LocalReference, steps: List<LocalResolution>, count: Int): LocalTypeEvidence {
+    private fun nameEvidence(reference: LocalReference, steps: List<LocalResolution>, count: Int, implicitMethods: Boolean = true): LocalTypeEvidence {
         val region = reference.region
         val segments = reference.segments.take(count)
         val target = QualifiedName(listOf(reference.name) + segments.map { it.name })
         val first = steps.first()
         if (LocalReferenceOutcomes.isSpecificationMember(first)) {
             walk.specificationMember(target.segments, region)?.let { return walk.projectChain(it, region) }
-            return walk.enclosingType(region)?.let { walk.members(it, target.segments, region) } ?: outsideFile()
+            return walk.enclosingType(region)?.let {
+                if (implicitMethods) walk.memberPath(it, target.segments, region) else walk.members(it, target.segments, region)
+            } ?: outsideFile()
         }
         if (LocalReferenceOutcomes.isAbsent(first)) {
             return if (count == 0) formsBuiltIn(reference, called = false) ?: outsideFile() else walk.projectChain(target, region)
@@ -379,7 +381,7 @@ internal class LocalValueCategories(
         if (relevant.drop(1).any(LocalReferenceOutcomes::isSpecificationMember) && relevant.none { covered(it) is LocalResolution.Incomplete }) {
             return walk.projectChain(target, region)
         }
-        projectMemberSteps(relevant, segments, region)?.let { return it }
+        projectMemberSteps(relevant, segments, region, implicitMethods)?.let { return it }
         val last = covered(relevant.last())
         if (last is LocalResolution.Incomplete) return LocalTypeEvidence.unknown("undecided", incomplete = last)
         if (relevant.size != count + 1) return LocalTypeEvidence.unknown("stopped at $last")
@@ -391,7 +393,7 @@ internal class LocalValueCategories(
      * not declare, or at a member of `SELF` in the body of an object type whose specification is in another file. The
      * steps before must be decided. Null when the steps do not stop so.
      */
-    private fun projectMemberSteps(relevant: List<LocalResolution>, segments: List<LocalSegment>, region: LocalRegionId): LocalTypeEvidence? {
+    private fun projectMemberSteps(relevant: List<LocalResolution>, segments: List<LocalSegment>, region: LocalRegionId, implicitMethods: Boolean): LocalTypeEvidence? {
         val stop = relevant.indexOfFirst { needsProjectMember(it) }
         if (stop < 1 || stop != relevant.lastIndex) return null
         relevant.subList(0, stop).map(::covered).filterIsInstance<LocalResolution.Incomplete>().firstOrNull()
@@ -402,7 +404,8 @@ internal class LocalValueCategories(
             covered(relevant[stop]) is LocalResolution.Incomplete -> null
             else -> walk.outcome(base)
         } ?: return null
-        return walk.members(evidence, segments.drop(stop - 1).map { it.name }, region)
+        val names = segments.drop(stop - 1).map { it.name }
+        return if (implicitMethods) walk.memberPath(evidence, names, region) else walk.members(evidence, names, region)
     }
 
     /** The value the decided last step of a name gives; a name in SQL a column may take stays undecided. */

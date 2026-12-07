@@ -431,12 +431,13 @@ internal class LocalForwardCalls(
     private fun memberPath(reference: LocalReference, steps: List<LocalResolution>, actual: LocalActual): LocalTypeEvidence? {
         if (reference.segments.isEmpty() || reference.segments.any { it.isAttribute } || steps.size < 2) return null
         if (actual.isCall) {
+            if ((steps[1] as? LocalResolution.Unsupported)?.construct != LocalUnsupportedConstruct.MEMBER_NEEDS_TYPING) return null
             // `v.m(…)`: an element of the member when it is a collection indexed once, else the result of the method.
             val call = callsByPosition[actual.nameLine to actual.nameColumn]?.actuals ?: return null
-            val path = memberPath(reference, steps, LocalActual(null, null, actual.nameLine, actual.nameColumn)) ?: return null
-            if (path.terminal != LocalTypeEvidence.Terminal.UNKNOWN && call.size == 1) return walk.element(path, reference.region)
             val first = steps.first().let { (it as? LocalResolution.SpecificationCovered)?.outcome ?: it } as? LocalResolution.Bound ?: return null
             val owner = walk.memberPath(walk.outcome(first), reference.segments.dropLast(1).map { it.name }, reference.region)
+            val path = walk.member(owner, reference.segments.last().name, reference.region)
+            if (walk.isCollection(path) && call.size == 1) return walk.element(path, reference.region)
             return walk.methodResult(owner, reference.segments.last().name, arguments(call.map { it.label }), call.map { evidence(it, reference.region).argumentType }, reference.region)
         }
         // COUNT of a local collection, which the resolver already found to be a collection method.
@@ -534,6 +535,7 @@ internal class LocalForwardCalls(
         callOf(reference)?.let { call ->
             val result = walk.projectResult(call.typed, reference.region)
             if (result.terminal == LocalTypeEvidence.Terminal.UNKNOWN) {
+                projectCollectionElement(reference, actual)?.let { return it }
                 formsBuiltIn(reference, actual)?.let { return it }
                 // An object type's constructor, user-defined or the default one: nothing local takes the name.
                 if (actual.isCall) {
@@ -544,6 +546,7 @@ internal class LocalForwardCalls(
             }
             return result
         }
+        projectCollectionElement(reference, actual)?.let { return it }
         formsBuiltIn(reference, actual)?.let { return it }
         // A constructor or a static method of an object type of the metadata.
         if (actual.isCall) walk.externalTypeCall(target(reference), reference.region)?.let { return it }
@@ -551,6 +554,14 @@ internal class LocalForwardCalls(
         // A one-segment name could be a parameterless function or a built-in: only a qualified one names a value.
         return if (reference.segments.isEmpty() || actual.isCall) LocalTypeEvidence.unknown("not a local name")
         else walk.projectValue(target(reference), reference.region)
+    }
+
+    private fun projectCollectionElement(reference: LocalReference, actual: LocalActual): LocalTypeEvidence? {
+        if (!actual.isCall) return null
+        val actuals = callsByPosition[actual.nameLine to actual.nameColumn]?.actuals ?: return null
+        if (actuals.size != 1 || actuals.single().label != null) return null
+        val value = walk.projectChain(target(reference), reference.region)
+        return if (walk.isCollection(value)) walk.element(value, reference.region) else null
     }
 
     /**
