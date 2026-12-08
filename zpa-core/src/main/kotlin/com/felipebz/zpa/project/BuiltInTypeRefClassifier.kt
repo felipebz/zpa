@@ -33,7 +33,7 @@ internal object BuiltInTypeRefClassifier {
             "NUMERIC", "PLS_INTEGER", "POSITIVE", "POSITIVEN", "REAL", "SIGNTYPE",
             "SMALLINT", "SIMPLE_INTEGER", "SIMPLE_FLOAT", "SIMPLE_DOUBLE" -> ProjectBuiltInTypeCategory.NUMERIC
 
-            "CHAR", "CHARACTER", "LONG", "NCHAR", "NVARCHAR2", "RAW", "ROWID",
+            "CHAR", "CHARACTER", "LONG", "LONG RAW", "NCHAR", "NVARCHAR2", "RAW", "ROWID",
             "STRING", "UROWID", "VARCHAR", "VARCHAR2",
             "DBMS_ID", "DBMS_QUOTED_ID", "DBMS_ID_30", "DBMS_QUOTED_ID_30", "DBMS_ID_128", "DBMS_QUOTED_ID_128" -> ProjectBuiltInTypeCategory.CHARACTER
 

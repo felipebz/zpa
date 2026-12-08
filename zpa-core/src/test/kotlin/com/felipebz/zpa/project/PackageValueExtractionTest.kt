@@ -50,8 +50,9 @@ class PackageValueExtractionTest {
     /** Leading `name{.name}` of a datatype, taken from AST tokens (after a leading REF). */
     private fun typeName(datatype: AstNode): String {
         val tokens = datatype.tokens.let { if (datatype.getFirstChild().type == PlSqlGrammar.REF_DATATYPE) it.drop(1) else it }
-        val names = mutableListOf(tokens.first().originalValue)
-        var index = 1
+        val longRaw = tokens.size > 1 && tokens[0].type === PlSqlKeyword.LONG && tokens[1].type === PlSqlKeyword.RAW
+        val names = mutableListOf(if (longRaw) "${tokens[0].originalValue} ${tokens[1].originalValue}" else tokens.first().originalValue)
+        var index = if (longRaw) 2 else 1
         while (index + 1 < tokens.size && tokens[index].type === PlSqlPunctuator.DOT) {
             names += tokens[index + 1].originalValue
             index += 2

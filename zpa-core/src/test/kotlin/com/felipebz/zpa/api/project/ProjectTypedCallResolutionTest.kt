@@ -179,7 +179,7 @@ class ProjectTypedCallResolutionTest {
     }
 
     @Test
-    fun aRowtypeSideIsComparedFieldByFieldAndStaysUndecided() {
+    fun aRowAndARecordTypeWithPairedFieldsBothReceiveTheValueAndStayUndecided() {
         val s = prepare("ship.sql" to ship)
         // Oracle: PLS-00307 for save_row with a ship_head%ROWTYPE value and with a t_head value; both overloads match.
         val row = ProjectArgumentType.described(
@@ -187,12 +187,14 @@ class ProjectTypedCallResolutionTest {
         )
         val byRow = narrowOne(s, "pk_ship", "save_row", row)
         assertThat(byRow.status).isEqualTo(Status.AMBIGUOUS)
-        assertThat(byRow.evaluations.map { it.bindings.single().unknownReason.get() }).containsOnly(UnknownReason.UNSUPPORTED_PAIR)
+        assertThat(byRow.evaluations.map { it.bindings.single().outcome }).containsExactly(Outcome.COMPATIBLE, Outcome.COMPATIBLE)
         val byHead = narrowOne(s, "pk_ship", "save_row", valueOf(s, "pk_ship", "t_head"))
         assertThat(byHead.status).isEqualTo(Status.AMBIGUOUS)
-        assertThat(byHead.evaluations.map { it.bindings.single().outcome }).containsExactly(Outcome.UNKNOWN, Outcome.COMPATIBLE)
-        // A row value against two declared record types is not decided either.
-        assertThat(narrowOne(s, "pk_ship", "save", row).status).isEqualTo(Status.AMBIGUOUS)
+        assertThat(byHead.evaluations.map { it.bindings.single().outcome }).containsExactly(Outcome.COMPATIBLE, Outcome.COMPATIBLE)
+        // A row value against two declared record types with the same fields is not decided either.
+        val bySave = narrowOne(s, "pk_ship", "save", row)
+        assertThat(bySave.status).isEqualTo(Status.AMBIGUOUS)
+        assertThat(bySave.evaluations.map { it.bindings.single().outcome }).containsExactly(Outcome.COMPATIBLE, Outcome.COMPATIBLE)
     }
 
     @Test
@@ -438,8 +440,8 @@ class ProjectTypedCallResolutionTest {
         assertThat(c.evaluations.first().bindings.single().unknownReason).contains(UnknownReason.ACTUAL_UNKNOWN)
         val row = ProjectArgumentType.described(s.describeExternalType(ProjectWrittenAnchor.of(ProjectQualifiedName.of("employees"), ProjectTypeReference.Anchor.ROWTYPE), null, ProjectExternalMetadata.none(), hr))
         assertThat(row.family).contains(Family.COMPOSITE)
-        assertThat(ProjectArgumentType.builtIn("LONG").family).isEmpty
-        assertThat(s.narrowCall(structural, listOf(ProjectArgumentType.builtIn("LONG")), md, hr).evaluations.first().bindings.single().unknownReason)
+        assertThat(ProjectArgumentType.builtIn("BFILE").family).isEmpty
+        assertThat(s.narrowCall(structural, listOf(ProjectArgumentType.builtIn("BFILE")), md, hr).evaluations.first().bindings.single().unknownReason)
             .contains(UnknownReason.UNCLASSIFIED_TYPE)
     }
 

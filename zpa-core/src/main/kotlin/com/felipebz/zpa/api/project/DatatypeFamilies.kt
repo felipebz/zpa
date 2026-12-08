@@ -31,6 +31,8 @@ internal enum class DatatypeCompatibility {
  */
 @OptIn(ZpaExperimentalApi::class)
 internal object DatatypeFamilies {
+    private const val LONG_RAW = "LONG RAW"
+
     private val names: Map<String, ProjectDatatypeFamily> = buildMap {
         fun put(family: ProjectDatatypeFamily, vararg names: String) = names.forEach { put(it, family) }
         put(
@@ -40,13 +42,13 @@ internal object DatatypeFamilies {
             "SIMPLE_INTEGER", "BINARY_FLOAT", "BINARY_DOUBLE", "SIMPLE_FLOAT", "SIMPLE_DOUBLE"
         )
         put(
-            ProjectDatatypeFamily.CHARACTER, "VARCHAR2", "VARCHAR", "CHAR", "CHARACTER", "STRING", "NCHAR", "NVARCHAR2",
+            ProjectDatatypeFamily.CHARACTER, "VARCHAR2", "VARCHAR", "LONG", "CHAR", "CHARACTER", "STRING", "NCHAR", "NVARCHAR2",
             // The subtypes of DBMS_STANDARD, visible as predefined names as those of STANDARD are.
             "DBMS_ID", "DBMS_QUOTED_ID", "DBMS_ID_30", "DBMS_QUOTED_ID_30", "DBMS_ID_128", "DBMS_QUOTED_ID_128"
         )
         put(ProjectDatatypeFamily.CLOB, "CLOB", "NCLOB")
         put(ProjectDatatypeFamily.BLOB, "BLOB")
-        put(ProjectDatatypeFamily.RAW, "RAW")
+        put(ProjectDatatypeFamily.RAW, "RAW", LONG_RAW)
         // TIMESTAMP covers WITH [LOCAL] TIME ZONE: every variant behaves as DATE.
         put(ProjectDatatypeFamily.DATETIME, "DATE", "TIMESTAMP", "TIMESTAMP_UNCONSTRAINED", "TIMESTAMP_TZ_UNCONSTRAINED", "TIMESTAMP_LTZ_UNCONSTRAINED")
         // INTERVAL is the retained leading word of both DAY TO SECOND and YEAR TO MONTH.
@@ -54,11 +56,15 @@ internal object DatatypeFamilies {
         put(ProjectDatatypeFamily.BOOLEAN, "BOOLEAN", "BOOL")
         put(ProjectDatatypeFamily.JSON, "JSON")
         put(ProjectDatatypeFamily.ROWID, "ROWID", "UROWID")
-        // Deliberately absent: LONG (LONG and LONG RAW share the leading word), BFILE, REF CURSOR, owned types.
+        // Not classified: BFILE, REF CURSOR, owned types.
     }
 
-    /** The only multi-word built-in spellings recognized (precision and length groups removed, single spaces). */
+    /**
+     * The multi-word built-in spellings recognized as text (precision and length groups removed, single spaces).
+     * STANDARD declares LONG as a subtype of VARCHAR2 and LONG RAW as a subtype of RAW.
+     */
     private val multiWord: Map<String, ProjectDatatypeFamily> = mapOf(
+        LONG_RAW to ProjectDatatypeFamily.RAW,
         "TIMESTAMP WITH TIME ZONE" to ProjectDatatypeFamily.DATETIME,
         "TIMESTAMP WITH LOCAL TIME ZONE" to ProjectDatatypeFamily.DATETIME,
         "INTERVAL DAY TO SECOND" to ProjectDatatypeFamily.INTERVAL,
@@ -78,8 +84,8 @@ internal object DatatypeFamilies {
 
     /**
      * Family of a built-in type spelled as text (a dictionary DATA_TYPE or a caller-supplied name): length, precision
-     * and scale groups are ignored, a single word goes through [ofName], and only the known TIMESTAMP, INTERVAL and
-     * DOUBLE PRECISION phrases are accepted among multi-word spellings. Quotes, dots or anything else stay unclassified.
+     * and scale groups are ignored, a single word goes through [ofName], and only the known LONG RAW, TIMESTAMP,
+     * INTERVAL and DOUBLE PRECISION phrases are accepted among multi-word spellings. Quotes, dots or anything else stay unclassified.
      */
     fun ofTypeName(text: String): ProjectDatatypeFamily? {
         if (text.contains('"') || text.contains('.')) return null
@@ -93,7 +99,7 @@ internal object DatatypeFamilies {
     }
 
     /**
-     * The names of the types and subtypes STANDARD and DBMS_STANDARD declare, with the leading word of each multi-word
+     * The names of the types and subtypes STANDARD and DBMS_STANDARD declare, with the leading word of each other multi-word
      * name, without SYS_REFCURSOR and ORA_NAME_LIST_T; TABLE is the pseudo-type
      * of a polymorphic table function.
      */
@@ -101,7 +107,7 @@ internal object DatatypeFamilies {
         "BOOLEAN", "BOOL", "DATE", "NUMBER", "FLOAT", "REAL", "DOUBLE", "INTEGER", "INT", "SMALLINT", "DECIMAL", "NUMERIC", "DEC",
         "BINARY_INTEGER", "NATURAL", "NATURALN", "POSITIVE", "POSITIVEN", "SIGNTYPE", "PLS_INTEGER", "SIMPLE_INTEGER",
         "BINARY_FLOAT", "BINARY_DOUBLE", "SIMPLE_FLOAT", "SIMPLE_DOUBLE", "BINARY",
-        "VARCHAR2", "VARCHAR", "STRING", "LONG", "RAW", "ROWID", "UROWID", "CHAR", "CHARACTER", "NATIONAL", "NCHAR", "NVARCHAR2",
+        "VARCHAR2", "VARCHAR", "STRING", "LONG", LONG_RAW, "RAW", "ROWID", "UROWID", "CHAR", "CHARACTER", "NATIONAL", "NCHAR", "NVARCHAR2",
         "MLSLABEL", "BLOB", "CLOB", "NCLOB", "BFILE", "JSON", "VECTOR",
         "TIME", "TIMESTAMP", "INTERVAL", "TIME_UNCONSTRAINED", "TIME_TZ_UNCONSTRAINED", "TIMESTAMP_UNCONSTRAINED",
         "TIMESTAMP_TZ_UNCONSTRAINED", "TIMESTAMP_LTZ_UNCONSTRAINED", "YMINTERVAL_UNCONSTRAINED", "DSINTERVAL_UNCONSTRAINED",
@@ -139,7 +145,11 @@ internal object DatatypeFamilies {
         if (source.status != ProjectTypeDescription.Status.DECLARED_TYPE) return null
         val type = source.declaration.orElse(null) as? ProjectPackageTypeView ?: return null
         val shape = type.shape.orElse(null)
-        return if (shape == ProjectTypeShape.RECORD || shape == ProjectTypeShape.COLLECTION) DeclaredCompositeType.Project(type.id) else null
+        return when (shape) {
+            ProjectTypeShape.RECORD -> DeclaredCompositeType.Project(type.id, record = true)
+            ProjectTypeShape.COLLECTION -> DeclaredCompositeType.Project(type.id, record = false)
+            else -> null
+        }
     }
 
     /** The object type or collection created with CREATE TYPE that [description] reaches in the project, or null. */
@@ -185,6 +195,54 @@ internal object DatatypeFamilies {
         if (description.status != ProjectExternalTypeDescription.Status.RESOLVED) return null
         if (description.anchor.orElse(null) != ProjectTypeReference.Anchor.TYPE) return null
         return description.lookup.flatMap { it.column }.flatMap { it.datatype }.orElse(null)?.let { rankOfExternal(it) }
+    }
+
+    private val fieldBaseNames = mapOf(
+        "NCHAR" to FieldBase.NATIONAL_CHARACTER, "NVARCHAR2" to FieldBase.NATIONAL_CHARACTER, "NCLOB" to FieldBase.NCLOB,
+        "ROWID" to FieldBase.CHARACTER, "UROWID" to FieldBase.UROWID
+    )
+
+    private fun fieldBaseOfWords(words: List<String>, rank: OverloadRank?): FieldBase? =
+        words.singleOrNull()?.let(fieldBaseNames::get) ?: rank?.let(FieldBase::of)
+
+    private fun wordsOf(text: String): List<String>? {
+        if (text.contains('"') || text.contains('.')) return null
+        return stripGroups(text)?.trim()?.split(WHITESPACE)?.filter { it.isNotEmpty() }?.map { it.uppercase(Locale.ROOT) }
+    }
+
+    /** The field base of a built-in type spelled as text, with [rank] the exact type read from the written type when it is more than the name. */
+    fun fieldBaseOfTypeName(text: String, rank: OverloadRank?): FieldBase? {
+        if (text.none { it == '(' || it == ' ' }) {
+            fieldBaseNames[text.uppercase(Locale.ROOT)]?.let { return it }
+            if (rank != null) return FieldBase.of(rank)
+        }
+        val words = wordsOf(text) ?: return null
+        return fieldBaseOfWords(words, rank ?: OverloadRank.ofText(words))
+    }
+
+    /** The field base of a dictionary datatype: owner-less, its `DATA_TYPE` read as [rankOfExternal] reads it. */
+    fun fieldBaseOfExternal(datatype: ProjectExternalDatatype): FieldBase? {
+        if (datatype.typeOwner.isPresent) return null
+        val words = wordsOf(datatype.name) ?: return null
+        return fieldBaseOfWords(words, OverloadRank.ofDictionaryText(words))
+    }
+
+    /**
+     * The field base of the type [description] reaches: a source walk ending at a built-in, or a resolved column `%TYPE`.
+     * A built-in name a package member may shadow is not checked here.
+     */
+    fun fieldBase(description: ProjectExternalTypeDescription): FieldBase? = when (description.status) {
+        ProjectExternalTypeDescription.Status.NOT_EXTERNAL -> builtInName(description, null)?.let { name ->
+            name.name.segments.singleOrNull()?.takeUnless { it.quoted }?.let { segment ->
+                fieldBaseOfWords(
+                    listOf(segment.lookupName), OverloadRank.of(name.name, description.source.terminalReference.map { it.writtenIdentity }.orElse(null))
+                )
+            }
+        }
+        ProjectExternalTypeDescription.Status.RESOLVED ->
+            if (description.anchor.orElse(null) != ProjectTypeReference.Anchor.TYPE) null
+            else description.lookup.flatMap { it.column }.flatMap { it.datatype }.orElse(null)?.let { fieldBaseOfExternal(it) }
+        else -> null
     }
 
     /** Removes balanced, non-nested `( … )` groups whose content is digits, commas, spaces and length semantics. */
@@ -283,7 +341,7 @@ internal object DatatypeFamilies {
 
     /**
      * True when [description] identifies a type: a source walk ending at a built-in or a declared type, or a resolved
-     * external reading. Its family may still be unsupported (LONG, REF CURSOR, owned types).
+     * external reading. Its family may still be unsupported (REF CURSOR, owned types).
      */
     fun isConclusive(description: ProjectExternalTypeDescription): Boolean = when (description.status) {
         ProjectExternalTypeDescription.Status.RESOLVED -> true

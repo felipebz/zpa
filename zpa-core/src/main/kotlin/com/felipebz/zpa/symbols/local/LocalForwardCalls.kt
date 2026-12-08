@@ -455,7 +455,7 @@ internal class LocalForwardCalls(
      * operator result STANDARD gives as one, is a NUMBER: SQL has no PLS_INTEGER, and Oracle binds it to a NUMBER formal.
      */
     private fun evidence(actual: LocalActual, region: LocalRegionId, sql: Boolean = false): LocalTypeEvidence {
-        val written = writtenEvidence(actual, region, sql)
+        val written = walk.withRecordFields(writtenEvidence(actual, region, sql))
         if (!sql || written.argumentType.familyOrNull != ProjectDatatypeFamily.NUMERIC || written.argumentType.rank != OverloadRank.PLS_INTEGER) return written
         return builtIn("NUMBER")
     }
@@ -551,9 +551,21 @@ internal class LocalForwardCalls(
         // A constructor or a static method of an object type of the metadata.
         if (actual.isCall) walk.externalTypeCall(target(reference), reference.region)?.let { return it }
         externalSubprogram(reference, actual, sql)?.let { return it }
+        if (!actual.isCall) bareConstructor(reference, sql)?.let { return it }
         // A one-segment name could be a parameterless function or a built-in: only a qualified one names a value.
         return if (reference.segments.isEmpty() || actual.isCall) LocalTypeEvidence.unknown("not a local name")
         else walk.projectValue(target(reference), reference.region)
+    }
+
+    /**
+     * A name written without parentheses in PL/SQL that nothing local takes and that names an object type declaring a
+     * constructor without parameters: Oracle calls that constructor. A qualified name a package value takes is the value's.
+     */
+    private fun bareConstructor(reference: LocalReference, sql: Boolean): LocalTypeEvidence? {
+        if (sql || reference.context != Ctx.VALUE) return null
+        val name = target(reference)
+        if (reference.segments.isNotEmpty() && walk.packageValueTakes(name.segments, reference.region) == true) return null
+        return walk.bareConstructorResult(name, reference.region)
     }
 
     private fun projectCollectionElement(reference: LocalReference, actual: LocalActual): LocalTypeEvidence? {

@@ -30,11 +30,20 @@ internal object ProjectCallNarrower {
         /** The side is of the schema's type `json`, or of the predefined JSON type: the database version decides. */
         val predefinedJsonAlternative: Boolean = false,
         /** For a formal written as a predefined type name, without anchor: that name (`VARCHAR2`, `CHAR`, `PLS_INTEGER`). */
-        val exactType: String? = null
+        val exactType: String? = null,
+        /** For a record (a `%ROWTYPE` row, a declared record type), its fields; null when not known. */
+        val recordFields: RecordFields? = null,
+        /** The base type of a value as a field of a record; null when not known. */
+        val fieldBase: FieldBase? = null
     ) {
         /** This side as the predefined JSON type, when that is its other reading. */
         fun predefinedJsonReading(): Evidence =
             if (predefinedJsonAlternative) Evidence(ProjectDatatypeFamily.JSON, null, DatatypeFamilies.rankOfTypeName("JSON")) else this
+
+        /** This side with the [fields] of the record it is. */
+        fun withRecordFields(fields: RecordFields): Evidence = Evidence(
+            family, reason, rank, compositeKind, declaredType, objectType, predefinedJsonAlternative, exactType, fields, fieldBase
+        )
     }
 
     @JvmSynthetic
@@ -54,7 +63,7 @@ internal object ProjectCallNarrower {
             require(snapshot.occurrenceOf(candidate.declaration.id) != null) { "The call resolution was not issued by this snapshot" }
         }
         val shadowed = shadowCheck(snapshot)
-        val actuals = types.map { issued(snapshot, actual(it, shadowed)) }
+        val actuals = types.map { withProjectRecordFields(snapshot, issued(snapshot, actual(it, shadowed)), metadata, shadowed) }
         val hierarchy = ObjectTypeHierarchy(snapshot, metadata)
         val formalEvidence = ArrayList<List<Evidence?>>()
         val evaluations = structural.candidates
@@ -236,7 +245,7 @@ internal object ProjectCallNarrower {
                 currentSchema: ProjectIdentifier?
             ): TypedFormals {
                 val shadowed = shadowCheck(snapshot)
-                val actuals = argumentTypes.map { issued(snapshot, actual(it, shadowed)) }
+                val actuals = argumentTypes.map { withProjectRecordFields(snapshot, issued(snapshot, actual(it, shadowed)), metadata, shadowed) }
                 val hierarchy = ObjectTypeHierarchy(snapshot, metadata)
                 val evidence = formals.map { types -> types.map { formal(snapshot, it, null, { true }, metadata, currentSchema, shadowed, hierarchy.names, currentSchema) } }
                 val outcomes = evidence.map { types -> actuals.indices.map { compare(actuals[it], types[it], hierarchy) { outcome, reason -> outcome to reason } } }
@@ -275,8 +284,11 @@ internal object ProjectCallNarrower {
             val name = type.shadowName
             when {
                 family != null && scope != null && name != null && shadowed(scope, name) -> Evidence(null, UnknownReason.ACTUAL_UNKNOWN)
-                family != null -> Evidence(family, null, type.rank, type.compositeKind, type.declaredType, type.objectType, type.predefinedJsonAlternative)
-                type.unclassified -> Evidence(null, UnknownReason.UNCLASSIFIED_TYPE)
+                family != null -> Evidence(
+                    family, null, type.rank, type.compositeKind, type.declaredType, type.objectType, type.predefinedJsonAlternative,
+                    recordFields = type.recordFields, fieldBase = type.fieldBase
+                )
+                type.unclassified -> Evidence(null, UnknownReason.UNCLASSIFIED_TYPE, fieldBase = type.fieldBase)
                 else -> Evidence(null, UnknownReason.ACTUAL_UNKNOWN)
             }
         }
@@ -312,7 +324,10 @@ internal object ProjectCallNarrower {
         names: ObjectTypeNames,
         declaringSchema: ProjectIdentifier?
     ): Evidence {
-        if (DatatypeFamilies.isRowtypeReference(reference)) return Evidence(ProjectDatatypeFamily.COMPOSITE, null, null, CompositeKind.ROW)
+        if (DatatypeFamilies.isRowtypeReference(reference)) {
+            val row = snapshot.describeExternalType(reference, owner, metadata, declaringSchema)
+            return Evidence(ProjectDatatypeFamily.COMPOSITE, null, null, CompositeKind.ROW, recordFields = RecordFields.ofRelationRow(row))
+        }
         val description = snapshot.describeExternalType(reference, owner, metadata, currentSchema)
         val family = DatatypeFamilies.ofDescription(description, null, reference)
         if (family == null) {
@@ -333,10 +348,29 @@ internal object ProjectCallNarrower {
             ?: DatatypeFamilies.externalRank(description)
         val written = reference.name.name.segments.singleOrNull()?.takeIf { builtIn != null && !reference.anchor.isPresent && !it.quoted }
         val exact = written?.lookupName?.takeIf { DatatypeFamilies.ofTypeName(it) != null }
+        val declared = DatatypeFamilies.declaredCompositeType(description)
         return Evidence(
-            family, null, rank, DatatypeFamilies.compositeKind(description), DatatypeFamilies.declaredCompositeType(description),
-            DatatypeFamilies.objectType(description)?.let(ObjectTypeRef::Project), description.source.predefinedJsonAlternative, exact
+            family, null, rank, DatatypeFamilies.compositeKind(description), declared,
+            DatatypeFamilies.objectType(description)?.let(ObjectTypeRef::Project), description.source.predefinedJsonAlternative, exact,
+            projectRecordFields(snapshot, declared, metadata, shadowed)
         )
+    }
+
+    private fun projectRecordFields(
+        snapshot: ProjectSnapshot,
+        declared: DeclaredCompositeType?,
+        metadata: ProjectExternalMetadata,
+        shadowed: (QualifiedName, OracleIdentifier) -> Boolean
+    ): RecordFields? = (declared as? DeclaredCompositeType.Project)?.takeIf { it.record }?.let { RecordFields.ofProjectRecord(snapshot, it.id, metadata, shadowed) }
+
+    private fun withProjectRecordFields(
+        snapshot: ProjectSnapshot,
+        evidence: Evidence,
+        metadata: ProjectExternalMetadata,
+        shadowed: (QualifiedName, OracleIdentifier) -> Boolean
+    ): Evidence {
+        if (evidence.recordFields != null) return evidence
+        return projectRecordFields(snapshot, evidence.declaredType, metadata, shadowed)?.let(evidence::withRecordFields) ?: evidence
     }
 
     /**
@@ -421,10 +455,14 @@ internal object ProjectCallNarrower {
      * - a formal of a record or collection type declared in a package or a block accepts only a value of that same
      *   declared type;
      * - a declared record or collection, and a `%ROWTYPE` row, are never a schema type zpa resolves nor a ref cursor;
-     * - a ref cursor and a schema type reject each other, and a SYS_REFCURSOR formal takes any ref cursor.
+     * - a ref cursor and a schema type reject each other, and a SYS_REFCURSOR formal takes any ref cursor;
+     * - a collection is never a record, a `%ROWTYPE` row included, and a record never a collection;
+     * - a `%ROWTYPE` row, of a relation or of a cursor, and a record of either kind (a declared record type or another
+     *   row) go to each other when they have the same number of fields and each pair has the same base type
+     *   ([RecordFields]). Two such candidates are not told apart: Oracle raises PLS-00307.
      *
-     * A `%ROWTYPE` against a declared record, or against another row, is compared field by field and not decided here.
-     * Null when none of these applies, or a side's type is not known (an unresolved name, a dictionary package type).
+     * Null when none of these applies, or a side's type is not known (an unresolved name, a dictionary package type, a
+     * field whose type is not known).
      */
     internal fun compositeOutcome(actual: Evidence, formal: Evidence, hierarchy: ObjectTypeHierarchy?): Outcome? {
         if (actual.objectType != null && formal.objectType != null && hierarchy != null) {
@@ -434,6 +472,7 @@ internal object ProjectCallNarrower {
             return if (actual.declaredType == formal.declaredType) Outcome.COMPATIBLE else Outcome.INCOMPATIBLE
         }
         if (isRecordLike(actual) && isSchemaTypeOrCursor(formal) || isRecordLike(formal) && isSchemaTypeOrCursor(actual)) return Outcome.INCOMPATIBLE
+        if (actual.compositeKind == CompositeKind.ROW || formal.compositeKind == CompositeKind.ROW) rowOutcome(actual, formal)?.let { return it }
         val actualKind = actual.compositeKind ?: return null
         val formalKind = formal.compositeKind ?: return null
         return when {
@@ -441,6 +480,16 @@ internal object ProjectCallNarrower {
             setOf(actualKind, formalKind) == REF_CURSOR_AND_SCHEMA_TYPE -> Outcome.INCOMPATIBLE
             else -> null
         }
+    }
+
+    /** A `%ROWTYPE` row against a row or a declared type: a collection never matches; a record is compared field by field. */
+    private fun rowOutcome(actual: Evidence, formal: Evidence): Outcome? {
+        val declared = (actual.declaredType ?: formal.declaredType)
+        if (declared != null && !declared.record) return Outcome.INCOMPATIBLE
+        if (declared == null && (actual.compositeKind != CompositeKind.ROW || formal.compositeKind != CompositeKind.ROW)) return null
+        val actualFields = actual.recordFields ?: return null
+        val formalFields = formal.recordFields ?: return null
+        return RecordFields.compare(actualFields, formalFields)
     }
 
     /** A record or collection declared in a package or a block, or a `%ROWTYPE` row. */

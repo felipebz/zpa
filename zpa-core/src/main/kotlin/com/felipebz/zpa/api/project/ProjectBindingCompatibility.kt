@@ -41,7 +41,7 @@ public class ProjectBindingCompatibility private constructor(
         /** Both families are known but the pairing is not decidable (interval kinds, composite identity). */
         UNSUPPORTED_PAIR,
 
-        /** A side names a type outside the supported families (for example LONG, REF CURSOR, owned types). */
+        /** A side names a type outside the supported families (for example REF CURSOR, owned types). */
         UNCLASSIFIED_TYPE
     }
 

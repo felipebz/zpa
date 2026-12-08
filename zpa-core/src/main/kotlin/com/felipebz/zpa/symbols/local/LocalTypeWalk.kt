@@ -50,6 +50,10 @@ internal class LocalTypeEvidence(
     /** For a [Terminal.COMPOSITE] row of a package cursor of another file, the select list its fields follow. */
     val selectList: SelectList? = null
 ) {
+    /** This evidence with [type] as its argument type. */
+    fun withArgumentType(type: ProjectArgumentType) =
+        LocalTypeEvidence(type, terminal, followed, unknownReason, description, incomplete, terminalUse, constrainedUse, selectList)
+
     enum class Terminal {
         /** A predefined type name, written or reached through local subtypes. */
         BUILT_IN,
@@ -299,6 +303,62 @@ internal class LocalTypeWalk(
             else -> null
         }
     }
+
+    /**
+     * [evidence] with the fields of the record it is a value of, read when first compared with a record formal or
+     * actual: a local record type's, a `%ROWTYPE` of a local cursor or a query loop's row (the relation's columns for
+     * `SELECT *` from one relation, else the select items' types), a record type the project declares. A `%ROWTYPE` of a
+     * relation has them already. Fields the text may change, or whose types are not known, are unknown.
+     */
+    fun withRecordFields(evidence: LocalTypeEvidence): LocalTypeEvidence {
+        val type = evidence.argumentType
+        if (type.recordFields != null || type.familyOrNull != ProjectDatatypeFamily.COMPOSITE) return evidence
+        val fields = recordFieldsOf(evidence) ?: return evidence
+        return evidence.withArgumentType(type.withRecordFields(fields))
+    }
+
+    private fun recordFieldsOf(evidence: LocalTypeEvidence): RecordFields? {
+        val type = evidence.argumentType
+        return when (evidence.terminal) {
+            LocalTypeEvidence.Terminal.COMPOSITE -> {
+                if (evidence.selectList != null) return null
+                val last = evidence.followed.lastOrNull()?.let(model::declaration) ?: return null
+                val row = type.compositeKind == CompositeKind.ROW
+                when {
+                    last.kind == RECORD_TYPE -> RecordFields.of { localRecordBases(last) }
+                    row && last.kind == CURSOR -> (last.details as? LocalCursor)?.row?.let { rowFields(it, last.region) }
+                    row && last.kind == LOOP_INDEX ->
+                        (last.details as? LocalLoopIndex)?.control?.takeIf { it.form == LocalLoopControl.Form.QUERY }?.row?.let { rowFields(it, last.region) }
+                    else -> null
+                }
+            }
+            LocalTypeEvidence.Terminal.PROJECT -> {
+                val id = (type.declaredType as? DeclaredCompositeType.Project)?.takeIf { it.record }?.id ?: return null
+                val snapshot = snapshot?.takeIf { prepared } ?: return null
+                RecordFields.ofProjectRecord(snapshot, id, metadata, shadowed)
+            }
+            else -> null
+        }
+    }
+
+    private fun localRecordBases(record: LocalDeclaration): List<FieldBase?>? {
+        val fields = (record.details as? LocalRecordType)?.fields ?: return null
+        if (model.hiddenAt(record.range).isNotEmpty()) return null
+        return fields.indices.map { ordinal -> fieldBaseOf(field(record.id, ordinal)) }
+    }
+
+    private fun rowFields(row: LocalQueryRow, region: LocalRegionId): RecordFields? = when (row) {
+        is LocalQueryRow.AllOf -> relationRow(row.relation, region)?.let { RecordFields.ofRelationRow(it) }
+        is LocalQueryRow.OwnColumns -> snapshot?.takeIf { prepared }?.let { snapshot ->
+            RecordFields.of {
+                row.selectList.items.map { item -> selectColumn(item)?.let { fieldBaseOf(queryItemType(snapshot, it, region)) } }
+            }
+        }
+        is LocalQueryRow.Mixed -> null
+    }
+
+    private fun fieldBaseOf(evidence: LocalTypeEvidence): FieldBase? = ProjectCallNarrower.actual(evidence.argumentType, shadowed).fieldBase
+
     private val prepared = snapshot != null && snapshot.preparationState != ProjectPreparationState.NOT_PREPARED
 
     /** Evidence of the value [declaration] names. */
@@ -828,6 +888,25 @@ internal class LocalTypeWalk(
         return LocalTypeEvidence(ProjectArgumentType.described(described, null), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, described)
     }
 
+    /**
+     * Evidence of [name] written without parentheses, when nothing local takes it and it names an object type that
+     * declares a constructor without parameters, the project's or the metadata's: Oracle calls that constructor, so the
+     * name is a value of the type, as `name()` is. A type without such a constructor is no value. Null otherwise.
+     */
+    fun bareConstructorResult(name: QualifiedName, region: LocalRegionId): LocalTypeEvidence? {
+        val snapshot = snapshot?.takeIf { prepared } ?: return null
+        val described = snapshot.describeExternalType(ProjectQualifiedName.wrap(name), packageOwner(region), metadata, compilationSchema(region))
+        if (described.source.status == ProjectTypeDescription.Status.DECLARED_TYPE) {
+            val type = described.source.declaration.orElse(null) as? ProjectStandaloneTypeView ?: return null
+            if (type.shape.orElse(null) != PublicTypeShape.OBJECT || type.methods.none { it.methodKind == ProjectTypeMethodKind.CONSTRUCTOR && it.parameters.isEmpty() }) return null
+            return LocalTypeEvidence(ProjectArgumentType.described(described, null), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, described)
+        }
+        val reached = reachedType(name.segments, region) as? ObjectTypeRef.External ?: return null
+        val type = objectTypes?.names?.type(reached) ?: return null
+        if (type.kind != ProjectExternalObjectType.Kind.OBJECT || type.findMethods(type.name).none { it.isFunction && it.parameters.isEmpty() }) return null
+        return objectValue(reached)
+    }
+
     /** Whether the written type [name], seen from [region], is `json` naming the schema's type or synonym `json`. */
     private fun namesSchemaJson(name: QualifiedName, region: LocalRegionId): Boolean =
         snapshot?.takeIf { prepared }?.preferring(compilationSchema(region), metadata)?.namesSchemaJson(name) == true
@@ -864,7 +943,7 @@ internal class LocalTypeWalk(
     }
 
     /** Evidence of a written type at its own lookup site, such as a formal parameter's. */
-    fun written(use: LocalTypeUse?): LocalTypeEvidence = use?.let { Walk().type(it) } ?: LocalTypeEvidence.unknown(NO_WRITTEN_TYPE)
+    fun written(use: LocalTypeUse?): LocalTypeEvidence = use?.let { withRecordFields(Walk().type(it)) } ?: LocalTypeEvidence.unknown(NO_WRITTEN_TYPE)
 
     /** Evidence of the result of the local function [function], a call resolved to that entity. */
     fun result(function: LocalDeclarationId): LocalTypeEvidence = Walk().result(model.declaration(function), 0)
@@ -913,9 +992,9 @@ internal class LocalTypeWalk(
     private fun declaredComposite(type: LocalDeclaration, followed: List<LocalDeclarationId>): LocalTypeEvidence {
         val project = projectDeclarationOf(type.id)
         val declared = when {
-            project != null -> (project as? ProjectPackageTypeView)?.let { DeclaredCompositeType.Project(it.id) }
+            project != null -> (project as? ProjectPackageTypeView)?.let { DeclaredCompositeType.Project(it.id, type.kind == RECORD_TYPE) }
             model.region(type.region).kind == LocalRegionKind.PACKAGE_SPEC -> null
-            else -> DeclaredCompositeType.Local(model.fileId.value, type.id.ordinal)
+            else -> DeclaredCompositeType.Local(model.fileId.value, type.id.ordinal, type.kind == RECORD_TYPE)
         }
         val argumentType = declared?.let { ProjectArgumentType.composite(it) } ?: ProjectArgumentType.composite()
         return LocalTypeEvidence(argumentType, LocalTypeEvidence.Terminal.COMPOSITE, followed, null)

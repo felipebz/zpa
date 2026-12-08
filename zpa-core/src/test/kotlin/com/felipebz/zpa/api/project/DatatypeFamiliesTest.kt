@@ -124,7 +124,7 @@ class DatatypeFamiliesTest {
         assertThat(DatatypeFamilies.ofName(name("\"NUMBER\""))).isNull()
         assertThat(DatatypeFamilies.ofName(name("sys", "number"))).isNull()
         assertThat(DatatypeFamilies.ofName(name("p", "varchar2"))).isNull()
-        listOf("LONG", "BFILE", "XMLTYPE", "SYS_REFCURSOR", "ANYDATA", "MLSLABEL", "my_number", "NUMBER_T").forEach {
+        listOf("BFILE", "XMLTYPE", "SYS_REFCURSOR", "ANYDATA", "MLSLABEL", "my_number", "NUMBER_T").forEach {
             assertThat(DatatypeFamilies.ofName(name(it))).describedAs(it).isNull()
         }
     }
@@ -144,8 +144,8 @@ class DatatypeFamiliesTest {
         assertThat(ext("INTERVAL YEAR(2) TO MONTH")).isEqualTo(INTERVAL)
         assertThat(ext("RAW")).isEqualTo(RAW)
         assertThat(ext("UROWID")).isEqualTo(ROWID)
-        assertThat(ext("LONG")).isNull()
-        assertThat(ext("LONG RAW")).isNull()
+        assertThat(ext("LONG")).isEqualTo(CHARACTER)
+        assertThat(ext("LONG RAW")).isEqualTo(RAW)
         assertThat(ext("BFILE")).isNull()
         assertThat(ext("XMLTYPE", "PUBLIC")).isNull()
         assertThat(ext("NUMBER", "HR")).isNull()
@@ -154,7 +154,7 @@ class DatatypeFamiliesTest {
 
     @Test
     fun onlyKnownTextSpellingsClassify() {
-        listOf("TIMESTAMP SOMETHING", "INTERVAL CUSTOM", "TIMESTAMP WITH ZONE", "INTERVAL DAY TO MONTH", "LONG RAW",
+        listOf("TIMESTAMP SOMETHING", "INTERVAL CUSTOM", "TIMESTAMP WITH ZONE", "INTERVAL DAY TO MONTH", "LONG VARCHAR2", "LONG RAW RAW",
             "VARCHAR2(", "NUMBER(10,2) X", "NUMBER(abc)", "\"NUMBER\"", "SYS.NUMBER", "NUMBER-1", "TIMESTAMP(6) WITH TIME ZONE EXTRA").forEach {
             assertThat(DatatypeFamilies.ofTypeName(it)).describedAs(it).isNull()
         }
@@ -210,8 +210,9 @@ class DatatypeFamiliesTest {
         assertThat(f).containsEntry("n", NUMERIC).containsEntry("v", CHARACTER).containsEntry("s", DATETIME)
             .containsEntry("m", NUMERIC).containsEntry("h", NUMERIC).containsEntry("r", COMPOSITE).containsEntry("t", COMPOSITE)
             .containsEntry("ci", NUMERIC).containsEntry("cd", DATETIME).containsEntry("er", COMPOSITE)
-        // REF CURSOR, cycles, owned or unknown column datatypes, missing columns, quoted or unknown names, LONG.
-        listOf("c", "cy", "cx", "cn", "cm", "q", "u", "l").forEach { assertThat(f[it]).describedAs(it).isNull() }
+        // REF CURSOR, cycles, owned or unknown column datatypes, missing columns, quoted or unknown names.
+        listOf("c", "cy", "cx", "cn", "cm", "q", "u").forEach { assertThat(f[it]).describedAs(it).isNull() }
+        assertThat(f["l"]).isEqualTo(CHARACTER)
         // %ROWTYPE syntax is a record whatever the relation resolution.
         assertThat(f["ur"]).isEqualTo(COMPOSITE)
 

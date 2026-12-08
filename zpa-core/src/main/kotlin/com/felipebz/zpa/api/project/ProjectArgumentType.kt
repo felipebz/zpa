@@ -12,9 +12,10 @@ import java.util.*
 
 /**
  * Detached datatype evidence for one written actual argument of a call, used by [ProjectSnapshot.narrowCall]. It
- * holds only a classification, with the identity of the declared record or collection type a value is of when known:
- * no expression, text, syntax tree, symbol or type description is retained, and nothing is inferred from expression
- * text.
+ * holds only a classification, with the identity of the declared record or collection type a value is of when known,
+ * and, for a record, what its fields' types are read from when it meets a record formal (a `%ROWTYPE` row and a record
+ * type are compared field by field): no expression, text, syntax tree or symbol is retained, and nothing is inferred
+ * from expression text.
  *
  * Typical sources, all derived by the caller:
  * - a numeric literal is `builtIn("NUMBER")` (`BINARY_DOUBLE`/`BINARY_FLOAT` for `d`/`f` suffixes);
@@ -51,7 +52,11 @@ public class ProjectArgumentType private constructor(
      */
     @get:JvmSynthetic internal val objectType: ObjectTypeRef? = null,
     /** True when the value is of the schema's type `json` or of the predefined JSON type, as the database version decides. */
-    @get:JvmSynthetic internal val predefinedJsonAlternative: Boolean = false
+    @get:JvmSynthetic internal val predefinedJsonAlternative: Boolean = false,
+    /** For a record (a `%ROWTYPE` row or a declared record type), its fields, read when first compared; null when not known. */
+    @get:JvmSynthetic internal val recordFields: RecordFields? = null,
+    /** The base type as a field of a record, where Oracle pairs the fields of two records; null when not known. */
+    @get:JvmSynthetic internal val fieldBase: FieldBase? = null
 ) {
     public enum class Kind {
         /** No usable evidence. */
@@ -74,6 +79,12 @@ public class ProjectArgumentType private constructor(
     public val family: Optional<ProjectDatatypeFamily> get() = Optional.ofNullable(familyOrNull)
 
     override fun toString(): String = "$kind${familyOrNull?.let { " $it" } ?: ""}"
+
+    /** This type with the [fields] of the record it is a value of; as it is when they are not known (null). */
+    @JvmSynthetic
+    internal fun withRecordFields(fields: RecordFields?): ProjectArgumentType =
+        if (fields == null) this
+        else ProjectArgumentType(kind, familyOrNull, unclassified, shadowName, shadowScope, rank, compositeKind, declaredType, objectType, predefinedJsonAlternative, fields, fieldBase)
 
     public companion object {
         private val UNKNOWN = ProjectArgumentType(Kind.UNKNOWN, null, false, null, null)
@@ -103,7 +114,10 @@ public class ProjectArgumentType private constructor(
         public fun builtIn(typeName: String): ProjectArgumentType {
             require(typeName.isNotBlank()) { "The type name must not be blank" }
             val family = DatatypeFamilies.ofTypeName(typeName)
-            return ProjectArgumentType(Kind.BUILT_IN, family, family == null, null, null, family?.let { DatatypeFamilies.rankOfTypeName(typeName) })
+            return ProjectArgumentType(
+                Kind.BUILT_IN, family, family == null, null, null, family?.let { DatatypeFamilies.rankOfTypeName(typeName) },
+                fieldBase = DatatypeFamilies.fieldBaseOfTypeName(typeName, null)
+            )
         }
 
         /** A composite value of a known [kind]: a ref cursor variable, or a value of a schema object type. */
@@ -130,7 +144,10 @@ public class ProjectArgumentType private constructor(
         @JvmSynthetic
         internal fun builtIn(typeName: String, rank: OverloadRank?): ProjectArgumentType {
             val family = DatatypeFamilies.ofTypeName(typeName)
-            return ProjectArgumentType(Kind.BUILT_IN, family, family == null, null, null, rank?.takeIf { family != null })
+            return ProjectArgumentType(
+                Kind.BUILT_IN, family, family == null, null, null, rank?.takeIf { family != null },
+                fieldBase = DatatypeFamilies.fieldBaseOfTypeName(typeName, rank)
+            )
         }
 
         /**
@@ -156,7 +173,7 @@ public class ProjectArgumentType private constructor(
             classify(description, true, packageOwner?.name)
 
         private fun classify(description: ProjectExternalTypeDescription, ownerKnown: Boolean, owner: QualifiedName?): ProjectArgumentType {
-            if (description.anchor.orElse(null) == ProjectTypeReference.Anchor.ROWTYPE) return composite(CompositeKind.ROW)
+            if (description.anchor.orElse(null) == ProjectTypeReference.Anchor.ROWTYPE) return composite(CompositeKind.ROW).withRecordFields(RecordFields.ofRelationRow(description))
             val family = DatatypeFamilies.ofDescription(description, null, null)
             val conclusive = DatatypeFamilies.isConclusive(description)
             val builtIn = DatatypeFamilies.builtInName(description, null)?.takeIf { family != null }
@@ -164,7 +181,7 @@ public class ProjectArgumentType private constructor(
                     Kind.DESCRIBED, family, family == null && conclusive, null, null,
                     family?.let { DatatypeFamilies.externalRank(description) }, DatatypeFamilies.compositeKind(description),
                     family?.let { DatatypeFamilies.declaredCompositeType(description) }, family?.let { DatatypeFamilies.objectType(description)?.let(ObjectTypeRef::Project) },
-                    family != null && description.source.predefinedJsonAlternative
+                    family != null && description.source.predefinedJsonAlternative, fieldBase = DatatypeFamilies.fieldBase(description)
                 )
             // The package that resolved the built-in name: the last retained step's owner, else the request's owner.
             val stepScope = DatatypeFamilies.builtInScope(description, null)
@@ -173,7 +190,7 @@ public class ProjectArgumentType private constructor(
             }
             val scope = stepScope ?: owner
             val rank = OverloadRank.of(builtIn.name, description.source.terminalReference.map { it.writtenIdentity }.orElse(null))
-            return ProjectArgumentType(Kind.DESCRIBED, family, false, scope?.let { builtIn.name.segments.single() }, scope, rank)
+            return ProjectArgumentType(Kind.DESCRIBED, family, false, scope?.let { builtIn.name.segments.single() }, scope, rank, fieldBase = DatatypeFamilies.fieldBase(description))
         }
     }
 }

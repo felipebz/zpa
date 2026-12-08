@@ -444,6 +444,10 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * project (a nested table, a varray, or an associative array, which takes an empty qualified expression) is its
      * constructor, whose result is that type. A call that binds no single candidate is unknown: Oracle rejects it, or the
      * candidates differ only by argument types, which this analysis does not compare.
+     * An object type's name written without parentheses, when nothing local takes it and the type (the project's, or the
+     * metadata's when it lists the constructor) declares a constructor without parameters, calls that constructor: it is
+     * a value of the type, as `t()` is, and the same type is the evidence of such a name written as a call actual, for
+     * [callBinding]. A type that declares none has no value of that name.
      * Subtypes and `%TYPE` anchors are followed; a declaration in another file is described by the prepared project.
      * [ValueCategory.Unknown] is never a proof of any category.
      *

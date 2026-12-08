@@ -168,13 +168,28 @@ internal class TypeReferences(private val stream: TokenStream) {
         val sourceRange = stream.range(start, end - 1)
         if (anchor != null) return AnchoredTypeRef(name, anchor, sourceRange, link)
         if (ref) return RefTypeRef(name, sourceRange)
+        val rawWords = longRawWords(name, start + parsedName.second, end)
+        val typeName = longRawName(name, start, rawWords)
         val headerTypeIdentity = normalizedHeaderTypeIdentity(selected)
         return if (headerTypeIdentity == null) {
-            NamedTypeRef(name, sourceRange)
+            NamedTypeRef(typeName, sourceRange)
         } else {
-            NamedTypeRef.withHeaderTypeIdentity(name, sourceRange, headerTypeIdentity, writtenSyntax(start + parsedName.second, end, name))
+            val syntaxStart = start + parsedName.second + rawWords
+            NamedTypeRef.withHeaderTypeIdentity(typeName, sourceRange, headerTypeIdentity, writtenSyntax(syntaxStart, end, typeName))
         }
     }
+
+    /**
+     * 1 when [name] is `LONG` followed by `RAW`: `LONG RAW` is one type, a subtype of RAW, and not `LONG` (a subtype of
+     * VARCHAR2) followed by a word. 0 otherwise.
+     */
+    private fun longRawWords(name: QualifiedName, next: Int, end: Int): Int {
+        val segment = name.segments.singleOrNull() ?: return 0
+        return if (!segment.quoted && segment.lookupName == "LONG" && next < end && stream.isKeyword(next, "RAW")) 1 else 0
+    }
+
+    private fun longRawName(name: QualifiedName, start: Int, rawWords: Int): QualifiedName =
+        if (rawWords == 0) name else QualifiedName(OracleIdentifier.fromSource("${stream.tokens[start].originalValue} ${stream.tokens[start + 1].originalValue}"))
 
     private fun writtenSyntax(start: Int, endExclusive: Int, name: QualifiedName): WrittenTypeSyntax? {
         val words = mutableListOf(if (name.segments.size == 1) name.last.lookupName else name.lookupKey())

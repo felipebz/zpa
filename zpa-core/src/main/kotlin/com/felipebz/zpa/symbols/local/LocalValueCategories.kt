@@ -374,6 +374,12 @@ internal class LocalValueCategories(
                 if (implicitMethods) walk.memberPath(it, target.segments, region) else walk.members(it, target.segments, region)
             } ?: outsideFile()
         }
+        // A name written without parentheses that reaches an object type with a constructor without parameters calls it.
+        if (LocalReferenceOutcomes.isAbsent(first) && count == reference.segments.size && reference.sql == null &&
+            reference.lastSegmentContext == LocalReferenceContext.VALUE && (count == 0 || walk.packageValueTakes(target.segments, region) != true)
+        ) {
+            walk.bareConstructorResult(target, region)?.let { return it }
+        }
         if (LocalReferenceOutcomes.isAbsent(first)) {
             return if (count == 0) formsBuiltIn(reference, called = false) ?: outsideFile() else walk.projectChain(target, region)
         }
@@ -526,7 +532,7 @@ internal class LocalValueCategories(
         if (description.status != ProjectExternalTypeDescription.Status.RESOLVED) return null
         val datatype = description.lookup.flatMap { it.column }.flatMap { it.datatype }.orElse(null) ?: return null
         if (datatype.typeOwner.isPresent) return null
-        // A type zpa gives no family (an object type written without its owner, LONG) is no predefined scalar.
+        // A type zpa gives no family (an object type written without its owner) is no predefined scalar.
         val family = DatatypeFamilies.ofExternal(datatype)?.let(::scalarFamily) ?: return null
         return ValueCategory.Scalar(family)
     }

@@ -11,7 +11,7 @@ import com.felipebz.zpa.project.QualifiedName
 /**
  * The exact built-in type a value or a formal has, as far as Oracle's choice among compatible overloads tells types
  * apart. Predefined subtypes rank as the type they are declared from in STANDARD or DBMS_STANDARD (INTEGER as NUMBER,
- * NATURAL as PLS_INTEGER, CHAR and NVARCHAR2 as VARCHAR2, NCLOB as CLOB); Oracle cannot tell a subtype from its base
+ * NATURAL as PLS_INTEGER, CHAR, LONG and NVARCHAR2 as VARCHAR2, LONG RAW as RAW, NCLOB as CLOB); Oracle cannot tell a subtype from its base
  * when choosing (PLS-00307 between them).
  */
 internal enum class OverloadRank(val group: Group) {
@@ -44,10 +44,10 @@ internal enum class OverloadRank(val group: Group) {
             put(BINARY_FLOAT, "BINARY_FLOAT", "SIMPLE_FLOAT")
             put(BINARY_DOUBLE, "BINARY_DOUBLE", "SIMPLE_DOUBLE")
             put(
-                VARCHAR2, "VARCHAR2", "VARCHAR", "STRING", "CHAR", "CHARACTER", "NCHAR", "NVARCHAR2",
+                VARCHAR2, "VARCHAR2", "VARCHAR", "LONG", "STRING", "CHAR", "CHARACTER", "NCHAR", "NVARCHAR2",
                 "DBMS_ID", "DBMS_QUOTED_ID", "DBMS_ID_30", "DBMS_QUOTED_ID_30", "DBMS_ID_128", "DBMS_QUOTED_ID_128"
             )
-            put(RAW, "RAW")
+            put(RAW, "RAW", "LONG RAW")
             put(CLOB, "CLOB", "NCLOB")
             put(BLOB, "BLOB")
             put(DATE, "DATE")
@@ -60,6 +60,7 @@ internal enum class OverloadRank(val group: Group) {
         }
 
         private val phrases: Map<String, OverloadRank> = mapOf(
+            "LONG RAW" to RAW,
             "TIMESTAMP" to TIMESTAMP,
             "TIMESTAMP WITH TIME ZONE" to TIMESTAMP_TZ,
             "TIMESTAMP WITH LOCAL TIME ZONE" to TIMESTAMP_LTZ,
@@ -183,13 +184,17 @@ internal enum class CompositeKind {
 
 /**
  * A formal of a declared record or collection type accepts only a value of that same declared type: another declared
- * type with the same fields or element is rejected (PLS-00306). A `%ROWTYPE`, which Oracle compares field by field, an
- * object type and a ref cursor have none.
+ * type with the same fields or element is rejected (PLS-00306). A `%ROWTYPE`, an object type and a ref cursor have
+ * none. A `%ROWTYPE` row is compared field by field with a declared record ([RecordFields]), and is rejected by a
+ * declared collection, whose [record] is false.
  */
 internal sealed interface DeclaredCompositeType {
+    /** True for a record type, false for a collection type. */
+    val record: Boolean
+
     @OptIn(ZpaExperimentalApi::class)
-    data class Project(val id: ProjectDeclarationId) : DeclaredCompositeType
+    data class Project(val id: ProjectDeclarationId, override val record: Boolean) : DeclaredCompositeType
 
     /** A type the project does not hold (in a block, a subprogram, a body without index fact): distinct from every project type. */
-    data class Local(val fileId: String, val ordinal: Int) : DeclaredCompositeType
+    data class Local(val fileId: String, val ordinal: Int, override val record: Boolean) : DeclaredCompositeType
 }

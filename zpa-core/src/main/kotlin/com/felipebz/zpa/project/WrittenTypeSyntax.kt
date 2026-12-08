@@ -78,7 +78,7 @@ internal class WrittenTypeSyntax(
         private val UNCONSTRAINED_TYPES = setOf(
             "BINARY_DOUBLE", "BINARY_FLOAT", "BINARY_INTEGER", "PLS_INTEGER", "SIMPLE_INTEGER", "SIMPLE_FLOAT", "SIMPLE_DOUBLE",
             "INT", "INTEGER", "SMALLINT", "REAL", "DOUBLE", "NATURAL", "NATURALN", "POSITIVE", "POSITIVEN", "SIGNTYPE",
-            "DATE", "BOOLEAN", "BOOL", "CLOB", "NCLOB", "BLOB", "BFILE", "LONG", "ROWID", "XMLTYPE", "JSON", "SYS_REFCURSOR"
+            "DATE", "BOOLEAN", "BOOL", "CLOB", "NCLOB", "BLOB", "BFILE", "LONG", "LONG RAW", "ROWID", "XMLTYPE", "JSON", "SYS_REFCURSOR"
         )
     }
 }

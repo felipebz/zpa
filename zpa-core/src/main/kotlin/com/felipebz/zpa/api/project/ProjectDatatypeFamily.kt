@@ -10,7 +10,7 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 /**
  * Datatype families whose members behave identically when passed to PL/SQL parameters: every member pair
  * compiles, or fails, the same way against a single procedure. Finer than [ProjectBuiltInTypeCategory], which mixes CLOB
- * with BLOB, DATE with INTERVAL and VARCHAR2 with RAW, ROWID and LONG. A family is evidence for eliminating
+ * with BLOB, DATE with INTERVAL and VARCHAR2 with RAW and ROWID. A family is evidence for eliminating
  * impossible overloads only; it is not a complete datatype and implies no overload preference.
  */
 @ZpaExperimentalApi
@@ -18,7 +18,7 @@ public enum class ProjectDatatypeFamily {
     /** NUMBER, PLS_INTEGER, BINARY_FLOAT, BINARY_DOUBLE and their predefined subtypes. */
     NUMERIC,
 
-    /** VARCHAR2, CHAR, NVARCHAR2, NCHAR and their predefined subtypes; character literals, including `''`. */
+    /** VARCHAR2, LONG, CHAR, NVARCHAR2, NCHAR and their predefined subtypes; character literals, including `''`. */
     CHARACTER,
 
     /** CLOB and NCLOB. */
@@ -27,7 +27,7 @@ public enum class ProjectDatatypeFamily {
     /** BLOB. */
     BLOB,
 
-    /** RAW. */
+    /** RAW and LONG RAW. */
     RAW,
 
     /** DATE and every TIMESTAMP variant. */
