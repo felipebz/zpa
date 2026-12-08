@@ -535,6 +535,7 @@ internal class LocalForwardCalls(
         callOf(reference)?.let { call ->
             val result = walk.projectResult(call.typed, reference.region)
             if (result.terminal == LocalTypeEvidence.Terminal.UNKNOWN) {
+                call.method?.let { walk.methodCallResult(it, reference.region) }?.let { return it }
                 projectCollectionElement(reference, actual)?.let { return it }
                 formsBuiltIn(reference, actual)?.let { return it }
                 // An object type's constructor, user-defined or the default one: nothing local takes the name.
@@ -628,7 +629,7 @@ internal class LocalForwardCalls(
 
     private fun aggregate(form: LocalActualForm.Aggregate, region: LocalRegionId, sql: Boolean): LocalTypeEvidence {
         if (!sql) return form.fallback?.let { evidence(it, region) } ?: LocalTypeEvidence.unknown("a SQL aggregate")
-        if (form.function == "COUNT") return builtIn("NUMBER")
+        if (form.function == "COUNT" || form.function in LocalActualForm.Aggregate.RANKING) return builtIn("NUMBER")
         val operand = form.operand?.let { evidence(it, region, sql = true) }
             ?: return LocalTypeEvidence.unknown("an aggregate without an operand")
         if (form.function == "MIN" || form.function == "MAX") return operand

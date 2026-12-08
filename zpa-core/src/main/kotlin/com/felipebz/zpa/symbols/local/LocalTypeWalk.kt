@@ -291,15 +291,20 @@ internal class LocalTypeWalk(
     fun selectListOf(evidence: LocalTypeEvidence): SelectList? {
         if (evidence.terminal != LocalTypeEvidence.Terminal.COMPOSITE) return null
         evidence.selectList?.let { return it }
-        val last = evidence.followed.lastOrNull()?.let(model::declaration) ?: return null
-        val row = when (last.kind) {
-            CURSOR -> (last.details as? LocalCursor)?.row
-            LOOP_INDEX -> (last.details as? LocalLoopIndex)?.control?.takeIf { it.form == LocalLoopControl.Form.QUERY }?.row
-            else -> null
-        }
-        return when (row) {
+        return when (val row = localRow(evidence)) {
             is LocalQueryRow.OwnColumns -> row.selectList
             is LocalQueryRow.Mixed -> row.selectList
+            else -> null
+        }
+    }
+
+    /** The row of the query of the local cursor or the query loop the value [evidence] is, when it is one. */
+    private fun localRow(evidence: LocalTypeEvidence): LocalQueryRow? {
+        if (evidence.terminal != LocalTypeEvidence.Terminal.COMPOSITE || evidence.selectList != null) return null
+        val last = evidence.followed.lastOrNull()?.let(model::declaration) ?: return null
+        return when (last.kind) {
+            CURSOR -> (last.details as? LocalCursor)?.row
+            LOOP_INDEX -> (last.details as? LocalLoopIndex)?.control?.takeIf { it.form == LocalLoopControl.Form.QUERY }?.row
             else -> null
         }
     }
@@ -307,8 +312,9 @@ internal class LocalTypeWalk(
     /**
      * [evidence] with the fields of the record it is a value of, read when first compared with a record formal or
      * actual: a local record type's, a `%ROWTYPE` of a local cursor or a query loop's row (the relation's columns for
-     * `SELECT *` from one relation, else the select items' types), a record type the project declares. A `%ROWTYPE` of a
-     * relation has them already. Fields the text may change, or whose types are not known, are unknown.
+     * `SELECT *` from one relation, else the select items' types, a `*` among them expanded to the columns it covers),
+     * a record type the project declares. A `%ROWTYPE` of a relation has them already. Fields the text may change, or
+     * whose types are not known, are unknown.
      */
     fun withRecordFields(evidence: LocalTypeEvidence): LocalTypeEvidence {
         val type = evidence.argumentType
@@ -354,7 +360,9 @@ internal class LocalTypeWalk(
                 row.selectList.items.map { item -> selectColumn(item)?.let { fieldBaseOf(queryItemType(snapshot, it, region)) } }
             }
         }
-        is LocalQueryRow.Mixed -> null
+        is LocalQueryRow.Mixed -> snapshot?.takeIf { prepared }?.let { snapshot ->
+            expandedColumns(row)?.let { columns -> RecordFields.of { columns.map { fieldBaseOf(rowColumnType(snapshot, it, region)) } } }
+        }
     }
 
     private fun fieldBaseOf(evidence: LocalTypeEvidence): FieldBase? = ProjectCallNarrower.actual(evidence.argumentType, shadowed).fieldBase
@@ -392,8 +400,9 @@ internal class LocalTypeWalk(
     /** Evidence of the package value [name] (first segment proven absent): the project describes it as `name%TYPE`. */
     fun projectValue(name: QualifiedName, region: LocalRegionId): LocalTypeEvidence {
         val owner = packageOwner(region)
-        val described = snapshot?.describeExternalType(
-            ProjectWrittenAnchor.of(ProjectQualifiedName.wrap(name), ProjectTypeReference.Anchor.TYPE), owner, metadata, compilationSchema(region)
+        val described = snapshot?.describeExternalTypeInFile(
+            ProjectWrittenAnchor.of(ProjectQualifiedName.wrap(name), ProjectTypeReference.Anchor.TYPE), owner, metadata, compilationSchema(region),
+            specificationInFile(region)
         ) ?: return LocalTypeEvidence.unknown("no project snapshot")
         return LocalTypeEvidence(ProjectArgumentType.described(described, owner), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, described)
     }
@@ -495,8 +504,8 @@ internal class LocalTypeWalk(
      * Evidence of the member [name] of a value whose type [evidence] gives, when the project describes that type: a
      * field of a record type or an attribute of an object type ([ProjectSnapshot.memberType]), typed as the project
      * describes the member's written type; or a column of a `%ROWTYPE` of a relation the external metadata confirms,
-     * typed as the column's `%TYPE`. Anything else (a method, no such member, a local type, no prepared project) is
-     * unknown.
+     * typed as the column's `%TYPE`; or a field of a query row with a `*`, typed as the column it expands to. Anything
+     * else (a method, no such member, a local type, no prepared project) is unknown.
      */
     fun member(evidence: LocalTypeEvidence, name: OracleIdentifier, region: LocalRegionId): LocalTypeEvidence {
         localRecord(evidence)?.let { record ->
@@ -507,6 +516,7 @@ internal class LocalTypeWalk(
         }
         val snapshot = snapshot?.takeIf { prepared } ?: return LocalTypeEvidence.unknown(NO_PREPARED_PROJECT)
         externalType(evidence)?.let { return externalAttribute(it, name) }
+        localRow(evidence)?.takeIf { it !is LocalQueryRow.OwnColumns }?.let { return expandedField(snapshot, it, name, region) }
         selectListOf(evidence)?.let { return selectField(snapshot, it, name, region) }
         val description = evidence.description?.takeIf { evidence.terminal == LocalTypeEvidence.Terminal.PROJECT }
             ?: return LocalTypeEvidence.unknown("member $name of a value the project does not describe")
@@ -519,15 +529,52 @@ internal class LocalTypeWalk(
         return described(snapshot, member, region)
     }
 
-    /** Column [name] of the relation's row [description] names, typed as its `%TYPE`; null when the metadata does not confirm the row. */
+    /**
+     * Column [name] of the relation's row [description] names, typed as the column: a relation of a query's `FROM`
+     * clause is no package member, so no package scope may capture the column's `%TYPE` anchor. Null when the metadata
+     * does not confirm the row.
+     */
     private fun rowColumn(snapshot: ProjectSnapshot, description: ProjectExternalTypeDescription, name: OracleIdentifier, region: LocalRegionId): LocalTypeEvidence? {
         val relation = description.anchorName.orElse(null)?.takeIf { description.status == ProjectExternalTypeDescription.Status.RESOLVED } ?: return null
-        val owner = packageOwner(region)
         val column = snapshot.describeExternalType(
             ProjectWrittenAnchor.of(ProjectQualifiedName.wrap(relation.name.append(name)), ProjectTypeReference.Anchor.TYPE),
-            owner, metadata, compilationSchema(region)
+            null, metadata, compilationSchema(region)
         )
-        return LocalTypeEvidence(ProjectArgumentType.described(column, owner), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, column)
+        return LocalTypeEvidence(ProjectArgumentType.described(column, null), LocalTypeEvidence.Terminal.PROJECT, emptyList(), null, column)
+    }
+
+    /**
+     * The field [name] of a query row with a `*`: the one column of the row's expansion with that name, typed as the
+     * column the item gives. A name the expansion lacks or has twice (two joined relations), or a row whose columns are
+     * not all known, leaves it unknown.
+     */
+    private fun expandedField(snapshot: ProjectSnapshot, row: LocalQueryRow, name: OracleIdentifier, region: LocalRegionId): LocalTypeEvidence {
+        val columns = expandedColumns(row) ?: return LocalTypeEvidence.unknown("the columns a * of the select list expands to are not known")
+        val column = columns.singleOrNull { it.name == name.lookupName }
+            ?: return LocalTypeEvidence.unknown("$name is not one column of the select list")
+        return rowColumnType(snapshot, column, region)
+    }
+
+    /** The columns of the row of [row]'s query with its `*` expanded, when it is one query block of this file and they are all known. */
+    private fun expandedColumns(row: LocalQueryRow): List<LocalColumnBindings.RowColumn>? {
+        val block = row.selectList.items.firstOrNull()?.let(::selectColumn)?.parent ?: return null
+        if (block.parent.getChildren(DmlGrammar.QUERY_BLOCK).size != 1) return null
+        return selectColumns?.rowColumns(block)
+    }
+
+    private fun rowColumnType(snapshot: ProjectSnapshot, column: LocalColumnBindings.RowColumn, region: LocalRegionId): LocalTypeEvidence =
+        column.binding?.let { columnType(snapshot, it, region) } ?: queryItemType(snapshot, column.item, region)
+
+    /** The column [name] a `*` item of a query gives, typed as the column of the relation or the select item that is its source. */
+    private fun starItemType(snapshot: ProjectSnapshot, item: AstNode, name: String, region: LocalRegionId): LocalTypeEvidence {
+        if (item.parent.parent.getChildren(DmlGrammar.QUERY_BLOCK).size != 1) return LocalTypeEvidence.unknown("a * of a compound query")
+        if (!typingItems.add(item)) return LocalTypeEvidence.unknown("recursive query projection")
+        try {
+            val binding = selectColumns?.starColumn(item, name) ?: return LocalTypeEvidence.unknown("$name is not one column the * gives")
+            return columnType(snapshot, binding, region)
+        } finally {
+            typingItems.remove(item)
+        }
     }
 
     /**
@@ -548,6 +595,10 @@ internal class LocalTypeWalk(
             val block = item.parent
             val position = block.getChildren(DmlGrammar.SELECT_COLUMN).indexOf(item)
             val branches = block.parent.takeIf { it.type === DmlGrammar.SELECT_EXPRESSION }?.getChildren(DmlGrammar.QUERY_BLOCK) ?: listOf(block)
+            // A `*` moves the items of a branch of a compound query: they no longer pair by position.
+            if (branches.size > 1 && branches.any { branch -> branch.getChildren(DmlGrammar.SELECT_COLUMN).any { selectColumns?.isStar(it) == true } }) {
+                return LocalTypeEvidence.unknown("a compound query with a * item")
+            }
             val types = branches.map { branch -> branchType(snapshot, branch, position, region) }
             return queryResultType(types.singleOrNull() ?: setOperationType(types))
         } finally {
@@ -590,7 +641,7 @@ internal class LocalTypeWalk(
     private fun columnType(snapshot: ProjectSnapshot, column: ColumnBinding?, region: LocalRegionId): LocalTypeEvidence {
         if (column is ColumnBinding.QueryColumn) {
             val item = column.item ?: return LocalTypeEvidence.unknown("query column without a known select item")
-            return queryItemType(snapshot, item, region)
+            return if (selectColumns?.isStar(item) == true) starItemType(snapshot, item, column.name, region) else queryItemType(snapshot, item, region)
         }
         if (column !is ColumnBinding.Column || column.exists != true) return LocalTypeEvidence.unknown("not a column the metadata confirms")
         if (column.source.kind == ColumnSourceKind.DUAL && column.name == "DUMMY") {
@@ -826,6 +877,21 @@ internal class LocalTypeWalk(
         val snapshot = snapshot?.takeIf { prepared } ?: return null
         val type = objectType(evidence) ?: return null
         return snapshot.methodCallBinding(type.id, name, receiver, kind, ProjectMethodCallActuals(arguments, argumentTypes), metadata, compilationSchema(region))
+    }
+
+    /**
+     * Evidence of the result of the call [call] binds: the RETURN type of the one function [ProjectMethodCallResolution.Status.RESOLVED]
+     * selected, or the declaring type for a function returning `SELF AS RESULT`. Null for any other status, for a
+     * procedure and for a constructor.
+     */
+    fun methodCallResult(call: ProjectMethodCallResolution, region: LocalRegionId): LocalTypeEvidence? {
+        if (call.status != ProjectMethodCallResolution.Status.RESOLVED) return null
+        val selected = call.selected.orElse(null) ?: return null
+        val method = selected.method
+        if (!method.isFunction || method.methodKind == ProjectTypeMethodKind.CONSTRUCTOR) return null
+        val snapshot = snapshot?.takeIf { prepared } ?: return null
+        val member = method.returnType.map { ProjectMemberType(it, null) }.orElseGet { ProjectMemberType(null, null, selected.type.qualifiedName) }
+        return described(snapshot, member, region)
     }
 
     /** Whether the member [name] of the value [evidence] gives is a method set of an object type the project holds. */
@@ -1130,6 +1196,23 @@ internal class LocalTypeWalk(
         LocalResolver.chain(model, region).firstOrNull { it.kind == LocalRegionKind.PACKAGE_SPEC || it.kind == LocalRegionKind.PACKAGE_BODY }
             ?.let { LocalTypeScope.unitOf(model, it.id) }?.let { ProjectQualifiedName.wrap(it.unitName) }
 
+    /**
+     * Whether the package that holds [region] has its specification in this file: the one specification of its name
+     * there, which a body reads with its own declarations (the resolver's absence of a name covers it). A project
+     * specification of the package, when there is one, decides the describer's lookups instead.
+     */
+    private fun specificationInFile(region: LocalRegionId): Boolean {
+        val holder = LocalResolver.chain(model, region).firstOrNull { it.kind == LocalRegionKind.PACKAGE_SPEC || it.kind == LocalRegionKind.PACKAGE_BODY }
+            ?: return false
+        val unit = LocalTypeScope.unitOf(model, holder.id) ?: return false
+        return if (holder.kind == LocalRegionKind.PACKAGE_BODY) unit.counterpart != null else unit.unitName in singleSpecifications
+    }
+
+    private val singleSpecifications: Set<QualifiedName> by lazy(LazyThreadSafetyMode.NONE) {
+        model.regions.filter { it.kind == LocalRegionKind.PACKAGE_SPEC }.mapNotNull { LocalTypeScope.unitOf(model, it.id)?.unitName }
+            .groupingBy { it }.eachCount().filterValues { it == 1 }.keys
+    }
+
     private inner class Walk {
         private val followed = ArrayList<LocalDeclarationId>()
         private val fields = HashSet<Pair<LocalDeclarationId, Int>>()
@@ -1152,7 +1235,7 @@ internal class LocalTypeWalk(
         private fun loopIndex(declaration: LocalDeclaration, control: LocalLoopControl?): LocalTypeEvidence = when (control?.form) {
             LocalLoopControl.Form.STEPPED ->
                 LocalTypeEvidence(ProjectArgumentType.builtIn("PLS_INTEGER"), LocalTypeEvidence.Terminal.BUILT_IN, followed.toList(), null)
-            LocalLoopControl.Form.QUERY -> composite(followed.toList())
+            LocalLoopControl.Form.QUERY -> composite(followed.toList(), CompositeKind.ROW)
             LocalLoopControl.Form.NAME -> cursorLoop(declaration, control)
             null -> unknown("typed by its iteration control")
         }
@@ -1183,7 +1266,7 @@ internal class LocalTypeWalk(
             val cursor = (last as? LocalResolution.Bound)?.takeIf { steps.size == control.segments.size + 1 }?.let { model.declaration(it.declaration) }
             if (cursor?.kind != CURSOR) return unknown("iterates over a value")
             followed += cursor.id
-            return (cursor.details as? LocalCursor)?.returnType?.let(::type) ?: composite(followed.toList())
+            return (cursor.details as? LocalCursor)?.returnType?.let(::type) ?: composite(followed.toList(), CompositeKind.ROW)
         }
 
         /**
@@ -1320,9 +1403,9 @@ internal class LocalTypeWalk(
             val written = ProjectQualifiedName.wrap(name)
             val described = when (anchor) {
                 null -> snapshot.describeExternalType(written, owner, metadata, compilationSchema(region))
-                else -> snapshot.describeExternalType(
+                else -> snapshot.describeExternalTypeInFile(
                     ProjectWrittenAnchor.of(written, if (anchor == TypeAnchor.TYPE) ProjectTypeReference.Anchor.TYPE else ProjectTypeReference.Anchor.ROWTYPE),
-                    owner, metadata, compilationSchema(region)
+                    owner, metadata, compilationSchema(region), specificationInFile(region)
                 )
             }
             if (anchor == TypeAnchor.ROWTYPE) projectCursor(name, region)?.let { return cursorRow(it, false, region, described) }

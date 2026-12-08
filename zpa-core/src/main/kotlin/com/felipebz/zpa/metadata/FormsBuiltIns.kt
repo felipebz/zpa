@@ -19,6 +19,10 @@ internal object FormsBuiltIns {
         "GET_BLOCK_PROPERTY" to "VARCHAR2",
         "GET_FORM_PROPERTY" to "VARCHAR2",
         "GET_APPLICATION_PROPERTY" to "VARCHAR2",
+        // The cell of a record group, by the type of its column.
+        "GET_GROUP_CHAR_CELL" to "VARCHAR2",
+        "GET_GROUP_NUMBER_CELL" to "NUMBER",
+        "GET_GROUP_DATE_CELL" to "DATE",
         // The constant of the button the operator selected.
         "SHOW_ALERT" to "NUMBER",
         "FORM_SUCCESS" to "BOOLEAN",

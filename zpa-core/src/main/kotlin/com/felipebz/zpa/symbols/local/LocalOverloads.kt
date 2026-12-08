@@ -64,7 +64,8 @@ internal class LocalCallCandidate(
 /**
  * A call to a local overload set: every entity bound and narrowed as the project binds and narrows its candidates.
  * Narrowing removes candidates with a binding proven incompatible, and picks among candidates all proven compatible the
- * one Oracle prefers when the exact types decide it ([ProjectCallNarrower.select]), outside methods; source order never chooses.
+ * one Oracle prefers when the exact types decide it ([ProjectCallNarrower.select]), inside a method's type body too;
+ * source order never chooses.
  */
 internal class LocalCallResolution(
     val status: Status,
@@ -144,20 +145,19 @@ internal class LocalOverloads(
         val actualEvidence = actuals.map { ProjectCallNarrower.actual(it.argumentType, shadowed) }
         val candidates = entities.map { candidate(model.declaration(it), kind, arguments, actualEvidence) }
         val retained = candidates.filter { it.retained }
-        // Oracle's preference among candidates all proven to receive the call; methods keep their own outcomes.
-        val preferred = if (caller == null) preferred(retained, actualEvidence) else null
-        if (preferred != null) return LocalCallResolution(LocalCallResolution.Status.RESOLVED, candidates, preferred)
+        // Oracle's preference among candidates all proven to receive the call, in methods as in package calls.
+        val chosen = preferred(retained, actualEvidence) ?: retained.singleOrNull()?.declaration
         val status = when {
-            retained.size == 1 && caller == LocalMethodCaller.MEMBER && LocalTypeScope.isStatic(model.declaration(retained.single().declaration)) ->
+            chosen != null && caller == LocalMethodCaller.MEMBER && LocalTypeScope.isStatic(model.declaration(chosen)) ->
                 LocalCallResolution.Status.STATIC_ON_INSTANCE
-            retained.size == 1 && caller == LocalMethodCaller.STATIC && LocalTypeScope.isInstanceMethod(model.declaration(retained.single().declaration)) ->
+            chosen != null && caller == LocalMethodCaller.STATIC && LocalTypeScope.isInstanceMethod(model.declaration(chosen)) ->
                 LocalCallResolution.Status.MEMBER_FROM_STATIC
-            retained.size == 1 -> LocalCallResolution.Status.RESOLVED
+            chosen != null -> LocalCallResolution.Status.RESOLVED
             retained.size > 1 -> LocalCallResolution.Status.AMBIGUOUS
             candidates.none { it.applicability == Applicability.APPLICABLE } -> LocalCallResolution.Status.NO_APPLICABLE_CANDIDATE
             else -> LocalCallResolution.Status.NO_COMPATIBLE_CANDIDATE
         }
-        return LocalCallResolution(status, candidates, retained.singleOrNull()?.declaration?.takeIf { status == LocalCallResolution.Status.RESOLVED })
+        return LocalCallResolution(status, candidates, chosen?.takeIf { status == LocalCallResolution.Status.RESOLVED })
     }
 
     /** As the project's narrowing prefers ([ProjectCallNarrower.decide]), over the retained local candidates. */

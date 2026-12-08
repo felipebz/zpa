@@ -102,12 +102,25 @@ class FormsBuiltInTest {
 
     @Test
     fun eachReturnTypeOfTheBuiltIns() {
-        val text = block("v := get_item_property('ORDERS.TOTAL', 1);", "v := show_alert('ASK');", "v := checkbox_checked('ORDERS.TOTAL');")
+        val text = block(
+            "v := get_item_property('ORDERS.TOTAL', 1);", "v := show_alert('ASK');", "v := checkbox_checked('ORDERS.TOTAL');",
+            "v := get_group_char_cell('ORDERS.TOTAL', 1);", "v := get_group_number_cell('ORDERS.TOTAL', 1);", "v := get_group_date_cell('ORDERS.TOTAL', 1);"
+        )
         assertThat(assigned(text, forms)).containsExactly(
             "get_item_property('ORDERS.TOTAL',1)=Scalar(CHARACTER)",
             "show_alert('ASK')=Scalar(NUMERIC)",
-            "checkbox_checked('ORDERS.TOTAL')=Scalar(BOOLEAN)"
+            "checkbox_checked('ORDERS.TOTAL')=Scalar(BOOLEAN)",
+            "get_group_char_cell('ORDERS.TOTAL',1)=Scalar(CHARACTER)",
+            "get_group_number_cell('ORDERS.TOTAL',1)=Scalar(NUMERIC)",
+            "get_group_date_cell('ORDERS.TOTAL',1)=Scalar(DATETIME)"
         )
+    }
+
+    @Test
+    fun aGroupCellResultChoosesTheOverloadOfAnOuterCall() {
+        val text = block("pk_slot.add_value('START', get_group_number_cell('ORDERS.TOTAL', 1));", "pk_slot.add_value('START', get_group_char_cell('ORDERS.TOTAL', 1));")
+        assertThat(bound(text, forms)).containsExactly("RESOLVED number", "RESOLVED varchar2")
+        assertThat(bound(text, null)).containsExactly("AMBIGUOUS", "AMBIGUOUS")
     }
 
     /** `name=category` for the value of each assignment of [text], a name written without parentheses. */

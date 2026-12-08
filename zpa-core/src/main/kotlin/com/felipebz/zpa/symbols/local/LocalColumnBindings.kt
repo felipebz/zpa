@@ -684,8 +684,57 @@ internal class LocalColumnBindings(
         ColumnSourceKind.OTHER -> null
     }
 
-    private fun isStar(item: AstNode) = item.firstChild.type === PlSqlPunctuator.MULTIPLICATION ||
+    fun isStar(item: AstNode) = item.firstChild.type === PlSqlPunctuator.MULTIPLICATION ||
         item.firstChild.type === PlSqlGrammar.OBJECT_REFERENCE && item.firstChild.lastChild.type === PlSqlPunctuator.MULTIPLICATION
+
+    /**
+     * One column of the row of a query block: [name] in lookup form, null for an item that gives none; [item] the select
+     * item it comes from; [binding] the column a `*` or `t.*` expands to, null for an item that is not one.
+     */
+    class RowColumn(val name: String?, val item: AstNode, val binding: ColumnBinding?)
+
+    /**
+     * The columns of the row of [block], in order, with each `*` or `t.*` expanded to the columns of the sources it
+     * covers. Null when the columns of a covered source are not all known, or when the block joins with `USING` or
+     * `NATURAL`, which give a merged column once.
+     */
+    fun rowColumns(block: AstNode): List<RowColumn>? {
+        val columns = ArrayList<RowColumn>()
+        for (item in block.getChildren(DmlGrammar.SELECT_COLUMN)) {
+            if (isStar(item)) columns += expandStar(item, block) ?: return null
+            else columns += RowColumn(itemName(item)?.lookupName, item, null)
+        }
+        return columns
+    }
+
+    /** The column [name] (lookup form) that the star [item] gives, when exactly one of the sources it covers has it; else null. */
+    fun starColumn(item: AstNode, name: String): ColumnBinding? =
+        expandStar(item, item.parent)?.filter { it.name == name }?.singleOrNull()?.binding
+
+    private fun expandStar(item: AstNode, block: AstNode): List<RowColumn>? {
+        val covered = starSources(item, block)?.takeIf { it.isNotEmpty() } ?: return null
+        if (covered.any { reshapesColumns(it) } || covered.size > 1 && mergesColumns(block)) return null
+        val columns = ArrayList<RowColumn>()
+        for (source in covered) {
+            for (name in sourceColumns(source) ?: return null) {
+                columns += RowColumn(name, item, columnOf(source, OracleIdentifier.fromSource("\"$name\""), true))
+            }
+        }
+        return columns
+    }
+
+    /** Whether the table expression of [source] has a `PIVOT` or `UNPIVOT` clause, which changes the columns it gives. */
+    private fun reshapesColumns(source: Source): Boolean {
+        val node = source.source.node
+        val clause = if (node.type === DmlGrammar.DML_TABLE_EXPRESSION_CLAUSE) node else node.parent
+        return clause.hasDirectChildren(DmlGrammar.PIVOT_CLAUSE, DmlGrammar.UNPIVOT_CLAUSE)
+    }
+
+    private fun mergesColumns(scope: AstNode): Boolean =
+        scope.getDescendants(DmlGrammar.ON_OR_USING_EXPRESSION, DmlGrammar.INNER_CROSS_JOIN_CLAUSE, DmlGrammar.OUTER_JOIN_CLAUSE).any { node ->
+            owner(node) === scope &&
+                if (node.type === DmlGrammar.ON_OR_USING_EXPRESSION) node.hasDirectChildren(PlSqlKeyword.USING) else node.hasDirectChildren(PlSqlKeyword.NATURAL)
+        }
 
     /** The sources a `*` or `t.*` item of [block] covers, or null when the item is not one. */
     private fun starSources(item: AstNode, block: AstNode): List<Source>? {

@@ -16,21 +16,33 @@ import com.felipebz.zpa.project.*
  */
 @OptIn(ZpaExperimentalApi::class)
 internal object ProjectExternalTypeDescriber {
+    /**
+     * Describes [startName] written in [scope]: the package it is written in, if any, and whether that package's
+     * specification is in the same file.
+     */
     @JvmSynthetic
     fun describe(
         snapshot: ProjectSnapshot,
         startName: ProjectQualifiedName,
         startReference: ProjectTypeReference?,
-        packageOwner: ProjectQualifiedName?,
+        scope: AnchorScope,
         written: ProjectWrittenAnchor?,
         objects: SchemaObjects,
         currentSchema: ProjectIdentifier?
     ): ProjectExternalTypeDescription {
         val trace = AnchorTrace()
-        val source = ProjectTypeDescriber.describe(snapshot, startName, startReference, packageOwner, written, trace)
-        return Composition(snapshot, source, startReference, written, packageOwner, objects, currentSchema, trace).compose()
+        val source = ProjectTypeDescriber.describe(snapshot, startName, startReference, scope.packageOwner, written, trace)
+        return Composition(snapshot, source, startReference, written, scope.packageOwner, objects, currentSchema, scope.specificationInFile, trace).compose()
     }
 }
+
+/**
+ * The package [packageOwner] a name is written in (null outside packages). [specificationInFile] says that the package
+ * has its specification in the file the name is written in, and that the caller has read it: the first segment of a
+ * written anchor is no member of it. The project's own specification of the package, when it has one, decides instead.
+ */
+@OptIn(ZpaExperimentalApi::class)
+internal class AnchorScope(val packageOwner: ProjectQualifiedName?, val specificationInFile: Boolean = false)
 
 @OptIn(ZpaExperimentalApi::class)
 private class Composition(
@@ -41,6 +53,7 @@ private class Composition(
     private val packageOwner: ProjectQualifiedName?,
     private val objects: SchemaObjects,
     private val currentSchema: ProjectIdentifier?,
+    private val specificationInFile: Boolean,
     private val trace: AnchorTrace
 ) {
     private val index = snapshot.projectIndex
@@ -196,7 +209,7 @@ private class Composition(
     private fun packageMemberScope(owner: QualifiedName, holder: ReferenceHolder?, anchor: WrittenName, first: ProjectIdentifier): ScopeResult {
         val retainedInSpec = holder != null && holder.role == DeclarationRole.SPECIFICATION
         val unit = if (retainedInSpec) holder.unit else singleSpecification(owner)
-        var uncertain = unit == null
+        var uncertain = unit == null && !specificationOfFile(owner)
         if (unit != null) {
             when (val evidence = memberNameEvidence(owner, unit, retainedInSpec, anchor, first)) {
                 is ScopeResult.Decided -> return evidence
@@ -496,6 +509,12 @@ private class Composition(
     }
 
     private fun singleSpecification(owner: QualifiedName): IndexedDeclaration? = index.findOccurrences(owner).singleOrNull {
+        val d = it.declaration
+        d is PackageDeclaration && d.role == DeclarationRole.SPECIFICATION
+    }
+
+    /** The specification of [owner] is in the file and no file of the project holds one: the file's decides. */
+    private fun specificationOfFile(owner: QualifiedName): Boolean = specificationInFile && index.findOccurrences(owner).none {
         val d = it.declaration
         d is PackageDeclaration && d.role == DeclarationRole.SPECIFICATION
     }

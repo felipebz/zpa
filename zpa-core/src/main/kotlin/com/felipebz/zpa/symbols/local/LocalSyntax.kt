@@ -69,13 +69,13 @@ internal object LocalSyntax {
         if (columns.isEmpty()) return null
         val selectList = SelectList(columns.map { selectItem(fileId, it) })
         if (columns.none(::isStar)) return LocalQueryRow.OwnColumns(selectList)
-        return allOf(select, block, columns) ?: LocalQueryRow.Mixed(selectList)
+        return allOf(select, block, columns, selectList) ?: LocalQueryRow.Mixed(selectList)
     }
 
     private fun isStar(column: AstNode) = column.hasDirectChildren(PlSqlPunctuator.MULTIPLICATION) ||
         column.firstChild.let { it.type === PlSqlGrammar.OBJECT_REFERENCE && it.lastChild.type === PlSqlPunctuator.MULTIPLICATION }
 
-    private fun allOf(select: AstNode, block: AstNode, columns: List<AstNode>): LocalQueryRow.AllOf? {
+    private fun allOf(select: AstNode, block: AstNode, columns: List<AstNode>, selectList: SelectList): LocalQueryRow.AllOf? {
         val column = columns.singleOrNull()?.takeIf(::isStar) ?: return null
         if (select.getChildren(DmlGrammar.QUERY_BLOCK).size != 1 || select.children.any { it.type !== DmlGrammar.QUERY_BLOCK && it.type !== DmlGrammar.ORDER_BY_CLAUSE }) return null
         val sources =
@@ -93,7 +93,7 @@ internal object LocalSyntax {
             val alias = source.getFirstChildOrNull(DmlGrammar.ALIAS)?.getFirstChildOrNull(PlSqlGrammar.IDENTIFIER_NAME)
             if (identifier(prefix) != (alias?.let(::identifier) ?: name.last)) return null
         }
-        return LocalQueryRow.AllOf(name)
+        return LocalQueryRow.AllOf(name, selectList)
     }
 
     /**

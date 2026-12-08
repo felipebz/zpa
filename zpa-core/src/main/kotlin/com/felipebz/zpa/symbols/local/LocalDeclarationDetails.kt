@@ -174,14 +174,17 @@ internal class LocalCursor(
 
 /** The row of a query, as far as its text tells. */
 internal sealed interface LocalQueryRow {
-    /** `SELECT *` or `SELECT x.*` from [relation] alone: that relation's columns, in its order. */
-    class AllOf(val relation: QualifiedName) : LocalQueryRow
+    /** The items of the query's first select list, named as Oracle names its row's fields. */
+    val selectList: SelectList
+
+    /** `SELECT *` or `SELECT x.*` from [relation] alone: that relation's columns, in its order; the select list is the one `*` item. */
+    class AllOf(val relation: QualifiedName, override val selectList: SelectList) : LocalQueryRow
 
     /** A select list with no `*`: the query's own columns, named by [selectList]. */
-    class OwnColumns(val selectList: SelectList) : LocalQueryRow
+    class OwnColumns(override val selectList: SelectList) : LocalQueryRow
 
     /** A select list with a `*` among other items, or a `*` this does not place on one relation. */
-    class Mixed(val selectList: SelectList) : LocalQueryRow
+    class Mixed(override val selectList: SelectList) : LocalQueryRow
 }
 
 internal class LocalCursorParameter(

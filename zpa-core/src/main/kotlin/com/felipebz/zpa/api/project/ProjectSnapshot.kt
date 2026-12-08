@@ -244,7 +244,7 @@ public class ProjectSnapshot private constructor(
         metadata: ProjectExternalMetadata,
         currentSchema: ProjectIdentifier?
     ): ProjectExternalTypeDescription =
-        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), name, null, packageOwner, null, objects(metadata), currentSchema)
+        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), name, null, AnchorScope(packageOwner), null, objects(metadata), currentSchema)
 
     // Every external description is made from the unit compiling in [currentSchema]: its unqualified names prefer the
     // declarations of that schema ([preferring]).
@@ -256,7 +256,7 @@ public class ProjectSnapshot private constructor(
         metadata: ProjectExternalMetadata,
         currentSchema: ProjectIdentifier?
     ): ProjectExternalTypeDescription =
-        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), reference.name, reference, packageOwner, null, objects(metadata), currentSchema)
+        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), reference.name, reference, AnchorScope(packageOwner), null, objects(metadata), currentSchema)
 
     /**
      * As the name overload, for a caller-written [anchor], with the same lexical precondition as the written
@@ -268,7 +268,24 @@ public class ProjectSnapshot private constructor(
         metadata: ProjectExternalMetadata,
         currentSchema: ProjectIdentifier?
     ): ProjectExternalTypeDescription =
-        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), anchor.name, null, packageOwner, anchor, objects(metadata), currentSchema)
+        ProjectExternalTypeDescriber.describe(preferring(currentSchema, metadata), anchor.name, null, AnchorScope(packageOwner), anchor, objects(metadata), currentSchema)
+
+    /**
+     * As the anchor overload, for a package [packageOwner] whose specification is in the file the anchor is written in
+     * and not in the project: the caller has read that specification and found the anchor's first segment no member of
+     * it, so the missing project specification leaves no capture open.
+     */
+    @JvmSynthetic
+    internal fun describeExternalTypeInFile(
+        anchor: ProjectWrittenAnchor,
+        packageOwner: ProjectQualifiedName?,
+        metadata: ProjectExternalMetadata,
+        currentSchema: ProjectIdentifier?,
+        specificationInFile: Boolean
+    ): ProjectExternalTypeDescription =
+        ProjectExternalTypeDescriber.describe(
+            preferring(currentSchema, metadata), anchor.name, null, AnchorScope(packageOwner, specificationInFile), anchor, objects(metadata), currentSchema
+        )
 
     /**
      * The relation [schema].[name] as the analysis reads it: the answer of [metadata] when it has that relation;

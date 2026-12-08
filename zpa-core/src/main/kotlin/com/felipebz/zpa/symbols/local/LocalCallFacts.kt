@@ -102,8 +102,15 @@ internal sealed interface LocalActualForm {
     /** `TO_NUMBER(x …)`, `TO_DATE(x …)`, `TO_TIMESTAMP(x …)` or `TO_TIMESTAMP_TZ(x …)`: the function and its first actual. */
     class Conversion(val function: String, val source: LocalActual) : LocalActualForm
 
-    /** A SQL aggregate, with its value operand; COUNT(*) has no operand. */
-    class Aggregate(val function: String, val operand: LocalActual?, val fallback: LocalActual? = null) : LocalActualForm
+    /**
+     * A SQL aggregate, with its value operand; COUNT(*) has no operand. The [RANKING] functions called with OVER are
+     * here too: they give a number and take no operand.
+     */
+    class Aggregate(val function: String, val operand: LocalActual?, val fallback: LocalActual? = null) : LocalActualForm {
+        companion object {
+            val RANKING = setOf("ROW_NUMBER", "RANK", "DENSE_RANK", "CUME_DIST", "PERCENT_RANK", "NTILE")
+        }
+    }
 
     /** A scalar subquery, whose single projected value determines its type. */
     class ScalarQuery(val query: AstNode) : LocalActualForm
@@ -193,6 +200,7 @@ internal object LocalCallCollector {
 
     private fun expression(label: OracleIdentifier?, expression: AstNode): LocalActual {
         simpleExpression(label, expression)?.let { return it }
+        ranking(expression)?.let { return LocalActual(label, null, 0, 0, form = it) }
         aggregate(expression)?.let { return LocalActual(label, null, 0, 0, form = it) }
         treatType(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Treat(it)) }
         constructed(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.Constructor(it)) }
@@ -208,6 +216,15 @@ internal object LocalCallCollector {
         FormsHostVariableReference.of(expression)?.let { return LocalActual(label, null, 0, 0, form = LocalActualForm.HostVariable(it)) }
         val name = name(expression) ?: return LocalActual(label, null, 0, 0)
         return LocalActual(label, null, name.token.line, name.token.column)
+    }
+
+    /** A ranking function called with OVER (`ROW_NUMBER() OVER (…)`). */
+    private fun ranking(node: AstNode): LocalActualForm.Aggregate? {
+        if (node.type !== PlSqlGrammar.POSTFIX_EXPRESSION || node.children.size != 2 || !node.hasDirectChildren(DmlGrammar.ANALYTIC_CLAUSE)) return null
+        val call = node.firstChild
+        if (call.type !== PlSqlGrammar.METHOD_CALL || call.firstChild.tokens.size != 1) return null
+        val function = call.firstChild.tokenValue.uppercase()
+        return if (function in LocalActualForm.Aggregate.RANKING) LocalActualForm.Aggregate(function, null, methodCall(null, call)) else null
     }
 
     /** The common aggregates, including ALL and their KEEP/OVER suffixes. */
