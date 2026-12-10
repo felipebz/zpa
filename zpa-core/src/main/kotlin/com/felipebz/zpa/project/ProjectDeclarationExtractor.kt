@@ -46,7 +46,9 @@ internal class ProjectFileExtraction(
     val alteredTypes: AlteredTypes = AlteredTypes.NONE,
     val packageBodies: List<PackageBodyMemberNames> = emptyList(),
     val synonyms: List<SourceSynonym> = emptyList(),
-    val tables: SourceTables = SourceTables.EMPTY
+    val tables: SourceTables = SourceTables.EMPTY,
+    /** The file's statements that create or remove a schema object, in file order. */
+    val statements: List<FileStatement> = emptyList()
 ) {
     val omittedStandaloneCallables: Set<QualifiedName> = Collections.unmodifiableSet(HashSet(omittedStandaloneCallables))
 }

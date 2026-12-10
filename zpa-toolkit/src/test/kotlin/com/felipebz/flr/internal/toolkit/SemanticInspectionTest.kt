@@ -99,8 +99,7 @@ class SemanticInspectionTest {
     fun anAmbiguousTypeNameHasNoDeclaration() {
         val source = """
             DECLARE value p.t; BEGIN NULL; END;
-            CREATE PACKAGE p AS TYPE t IS RECORD (id NUMBER); END p;
-            CREATE PACKAGE p AS TYPE t IS RECORD (id NUMBER); END p;
+            CREATE PACKAGE p AS TYPE t IS RECORD (id NUMBER); TYPE t IS RECORD (id NUMBER); END p;
         """.trimIndent()
         val model = model(source)
         val datatype = model.findNode(PlSqlGrammar.DATATYPE) {

@@ -42,15 +42,18 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         val owner = name.segments.takeIf { it.size == 2 }?.first()
         return when (word(afterName)) {
             // An object table: its columns are the attributes of its type.
-            "OF" -> SourceTable(stream.fileId, owner, name.last, emptyList(), columnsComplete = false)
+            "OF" -> SourceTable(
+                stream.fileId, owner, name.last, emptyList(), columnsComplete = false, tokenIndex = create,
+                typeNames = listOfNotNull(stream.qualifiedName(afterName + 1)?.first)
+            )
             // Created from a query: the columns are the query's.
-            "AS" -> SourceTable(stream.fileId, owner, name.last, emptyList(), columnsComplete = false)
-            "(" -> relational(owner, name.last, afterName, end)
+            "AS" -> SourceTable(stream.fileId, owner, name.last, emptyList(), columnsComplete = false, tokenIndex = create)
+            "(" -> relational(create, owner, name.last, afterName, end)
             else -> null
         }
     }
 
-    private fun relational(owner: OracleIdentifier?, name: OracleIdentifier, open: Int, end: Int): SourceTable? {
+    private fun relational(create: Int, owner: OracleIdentifier?, name: OracleIdentifier, open: Int, end: Int): SourceTable? {
         val close = stream.matching(open)
         if (close > end) return null
         val after = close + 1
@@ -58,15 +61,24 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         if (stream.firstAtTopLevel(after, setOf("EXTERNAL"), end + 1) != null) return null
         val query = isQuery(after, end)
         val items = items(open, close)
-        if (query) return SourceTable(stream.fileId, owner, name, emptyList(), columnsComplete = false)
+        if (query) return SourceTable(stream.fileId, owner, name, emptyList(), columnsComplete = false, tokenIndex = create)
         val primaryKey = items.flatMap(::primaryKeyColumns).toSet()
-        val columns = items.filter { !isConstraint(it.first) }.map { column(it) ?: return null }
+        val columnItems = items.filter { !isConstraint(it.first) }
+        val columns = columnItems.map { column(it) ?: return null }
         if (columns.map { it.name }.toSet().size != columns.size) return null
         return SourceTable(
             stream.fileId, owner, name,
             columns.map { if (it.name in primaryKey && !it.notNull) SourceColumn(it.name, it.datatype, it.invisible, true) else it },
-            columnsComplete = true
+            columnsComplete = true, tokenIndex = create, typeNames = columnItems.mapNotNull(::datatypeName)
         )
+    }
+
+    /** The type a column's datatype names, `REF` skipped; null for a datatype of other shape. */
+    private fun datatypeName(item: IntRange): QualifiedName? {
+        val typeEnd = (item.first + 1..item.last).firstOrNull { word(it) in COLUMN_CLAUSES && depthAt(item.first + 1, it) == 0 } ?: (item.last + 1)
+        val start = item.first + 1 + if (word(item.first + 1) == "REF") 1 else 0
+        if (start >= typeEnd) return null
+        return stream.qualifiedName(start)?.first?.takeIf { it.segments.size <= 2 }
     }
 
     /** The depth-0 comma-separated items between [open] and [close]. */

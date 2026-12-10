@@ -141,7 +141,6 @@ class StandaloneCollectionElementTest {
     @Test
     fun unsupportedOrMalformedDeclarationsKeepTheFactWithoutAnElement() {
         listOf(
-            "CREATE TYPE t FORCE AS TABLE OF NUMBER;",
             "CREATE TYPE t AUTHID DEFINER AS TABLE OF NUMBER;",
             "CREATE TYPE t AS TABLE OF t2@link;",
             "CREATE TYPE t AS TABLE OF ;",
@@ -163,6 +162,12 @@ class StandaloneCollectionElementTest {
             assertThat(type?.elementType).describedAs(declaration).isNull()
             assertThat(type).describedAs(declaration).isNotNull()
         }
+    }
+
+    @Test
+    fun aForceHeaderKeepsTheElement() {
+        val facts = extractor.extract(fileId, "CREATE TYPE t FORCE AS TABLE OF NUMBER;\n/\n").filterIsInstance<StandaloneTypeDeclaration>()
+        assertThat(facts.single().elementType!!.name.last.originalSpelling).isEqualTo("NUMBER")
     }
 
     @Test
@@ -204,7 +209,8 @@ class StandaloneCollectionElementTest {
     fun elementMetadataDoesNotChangeLookupDuplicatesOrDeterminism() {
         val files = listOf(
             "b.sql" to "CREATE TYPE t AS TABLE OF NUMBER;\n/\nCREATE TYPE o AS OBJECT (a NUMBER);",
-            "a.sql" to "CREATE TYPE t AS TABLE OF DATE;\n/\nCREATE TYPE t AS TABLE OF DATE;"
+            "a.sql" to "CREATE TYPE t AS TABLE OF DATE;",
+            "a2.sql" to "CREATE TYPE t AS TABLE OF DATE;"
         )
         val serial = prepare(false, files).index
         listOf(prepare(true, files).index, prepare(false, files.reversed()).index).forEach { other ->

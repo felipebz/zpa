@@ -36,6 +36,7 @@ internal class UnitDispatcher(fileId: FileId, tokens: List<Token>, private val d
     fun extract(): ProjectFileExtraction {
         val result = mutableListOf<ProjectDeclaration>()
         val bodies = mutableListOf<PackageBodyMemberNames>()
+        val statements = ArrayList<Pair<Int, FileStatement>>()
         var cursor = 0
         while (cursor < stream.tokens.size) {
             val create = stream.nextValue(cursor, "CREATE") ?: break
@@ -43,15 +44,79 @@ internal class UnitDispatcher(fileId: FileId, tokens: List<Token>, private val d
             if (parsed != null) {
                 result += parsed.declarations
                 parsed.bodyNames?.let(bodies::add)
+                creationOf(create, parsed)?.let { statements += create to it }
                 cursor = parsed.nextIndex.coerceAtLeast(create + 1)
             } else {
                 cursor = create + 1
             }
         }
+        val createdTables = tables.tables()
+        for (table in createdTables) statements += table.tokenIndex to tableCreation(table)
+        statements += drops()
         return ProjectFileExtraction(
             immutableList(result), standaloneCallables.omittedNames, alteredTypes(), immutableList(bodies), synonyms(),
-            SourceTables(tables.tables(), tables.alteredTables())
+            SourceTables(createdTables, tables.alteredTables()), immutableList(statements.sortedBy { it.first }.map { it.second })
         )
+    }
+
+    private fun tableCreation(table: SourceTable) = ObjectCreation(
+        SchemaObjectKind.TABLE, QualifiedName(listOfNotNull(table.owner, table.name)), orReplace = false, force = false,
+        declarations = emptyList(), dependsOn = table.typeNames
+    )
+
+    /** The statement of the unit [parsed] that starts at [create]; null when its heading names no object of a known kind. */
+    private fun creationOf(create: Int, parsed: ParsedUnit): ObjectCreation? {
+        var index = create + 1
+        val orReplace = stream.valueAt(index) == "OR" && stream.valueAt(index + 1) == "REPLACE"
+        if (orReplace) index += 2
+        if (stream.valueAt(index) == "EDITIONABLE" || stream.valueAt(index) == "NONEDITIONABLE") index++
+        val word = stream.valueAt(index)
+        val body = (word == "PACKAGE" || word == "TYPE") && stream.valueAt(index + 1) == "BODY"
+        val kind = when (word) {
+            "PACKAGE" -> if (body) SchemaObjectKind.PACKAGE_BODY else SchemaObjectKind.PACKAGE
+            "TYPE" -> if (body) return null else SchemaObjectKind.TYPE
+            "FUNCTION" -> SchemaObjectKind.FUNCTION
+            "PROCEDURE" -> SchemaObjectKind.PROCEDURE
+            else -> return null
+        }
+        var nameIndex = index + if (body) 2 else 1
+        if (stream.valueAt(nameIndex) == "IF" && stream.valueAt(nameIndex + 1) == "NOT" && stream.valueAt(nameIndex + 2) == "EXISTS") nameIndex += 3
+        val (name, afterName) = stream.qualifiedName(nameIndex) ?: return null
+        if (name.segments.size > 2) return null
+        val types = parsed.declarations.filterIsInstance<StandaloneTypeDeclaration>()
+        val next = stream.valueAt(afterName)
+        val type = kind == SchemaObjectKind.TYPE
+        return ObjectCreation(
+            kind, name, orReplace, type && next == "FORCE", parsed.declarations, types.flatMap { it.referencedTypes() },
+            incomplete = type && (next == ";" || next == "/" || afterName >= stream.tokens.size || stream.tokenTypeAt(afterName) == GenericTokenType.EOF)
+        )
+    }
+
+    /** `DROP` of a type, package, package body, function, procedure or table. */
+    private fun drops(): List<Pair<Int, ObjectDrop>> {
+        val found = ArrayList<Pair<Int, ObjectDrop>>()
+        var cursor = 0
+        while (cursor < stream.tokens.size) {
+            val drop = stream.nextValue(cursor, "DROP") ?: break
+            cursor = drop + 1
+            if (!stream.isKeyword(drop, "DROP")) continue
+            val word = stream.valueAt(drop + 1)
+            val body = (word == "PACKAGE" || word == "TYPE") && stream.valueAt(drop + 2) == "BODY"
+            val kind = when (word) {
+                "PACKAGE" -> if (body) SchemaObjectKind.PACKAGE_BODY else SchemaObjectKind.PACKAGE
+                "TYPE" -> if (body) continue else SchemaObjectKind.TYPE
+                "FUNCTION" -> SchemaObjectKind.FUNCTION
+                "PROCEDURE" -> SchemaObjectKind.PROCEDURE
+                "TABLE" -> SchemaObjectKind.TABLE
+                else -> continue
+            }
+            var nameIndex = drop + if (body) 3 else 2
+            if (stream.valueAt(nameIndex) == "IF" && stream.valueAt(nameIndex + 1) == "EXISTS") nameIndex += 2
+            val (name, afterName) = stream.qualifiedName(nameIndex) ?: continue
+            if (name.segments.size > 2) continue
+            found += drop to ObjectDrop(kind, name, force = kind == SchemaObjectKind.TYPE && stream.valueAt(afterName) == "FORCE")
+        }
+        return found
     }
 
     private fun synonyms(): List<SourceSynonym> {

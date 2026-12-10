@@ -58,16 +58,17 @@ internal class SchemaUnitExtractor(
     }
 
     /**
-     * Collection syntax of `CREATE TYPE name (IS | AS) ...`, with `IS`/`AS` directly after the name (header options
-     * such as `FORCE` are not supported). The element is retained only when the declaration's existing end [end]
-     * coincides with its reliable end inside the unit: the first typed top-level `;` before the unit boundary, or
-     * the boundary itself when there is no `;`. A declaration that runs into the next unit keeps its fact without
-     * an element.
+     * Collection syntax of `CREATE TYPE name [FORCE] (IS | AS) ...`, with `IS`/`AS` directly after the name or its
+     * `FORCE` (other header options are not supported). The element is retained only when the declaration's existing
+     * end [end] coincides with its reliable end inside the unit: the first typed top-level `;` before the unit
+     * boundary, or the boundary itself when there is no `;`. A declaration that runs into the next unit keeps its fact
+     * without an element.
      */
     private fun standaloneCollection(create: Int, afterName: Int, end: Int): CollectionSyntax? {
-        if (!stream.isKeyword(afterName, "IS") && !stream.isKeyword(afterName, "AS")) return null
+        val header = if (stream.valueAt(afterName) == "FORCE") afterName + 1 else afterName
+        if (!stream.isKeyword(header, "IS") && !stream.isKeyword(header, "AS")) return null
         val limit = bounds.unitLimit(create)
-        return collectionElements.parseStandalone(afterName, limit, reliableEnd(afterName, limit)?.takeIf { it == end || it == end + 1 && it == limit })
+        return collectionElements.parseStandalone(header, limit, reliableEnd(header, limit)?.takeIf { it == end || it == end + 1 && it == limit })
     }
 
     private class ObjectSyntax(

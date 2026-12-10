@@ -53,10 +53,8 @@ class ProjectWrittenAnchorDescriptionTest {
         CREATE PACKAGE cb AS b ca.a%TYPE; END cb;
         /
         CREATE PACKAGE dup AS g NUMBER; END dup;
-        /
-        CREATE PACKAGE dup AS x NUMBER; END dup;
     """.trimIndent()
-    private val files = listOf("p.sql" to pSpec, "q.sql" to qSpec, "x.sql" to extra)
+    private val files = listOf("p.sql" to pSpec, "q.sql" to qSpec, "x.sql" to extra, "dup2.sql" to "CREATE PACKAGE dup AS x NUMBER; END dup;")
 
     private fun n(vararg s: String) = ProjectQualifiedName.of(*s)
     private fun prepare(list: List<Pair<String, String>> = files, vararg more: ProjectSourceInput) =

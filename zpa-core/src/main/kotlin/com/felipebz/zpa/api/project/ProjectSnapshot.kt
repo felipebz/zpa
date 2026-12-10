@@ -112,7 +112,8 @@ public class ProjectSnapshot private constructor(
 
     /**
      * All known declaration occurrences in deterministic index order (file ID, then source
-     * position), including duplicates and without semantic ranking. Known facts are returned
+     * position), including duplicates and without semantic ranking. Of the creations of one object in one file, only
+     * those the file leaves in the database are held (see [findDeclarations]). Known facts are returned
      * even when preparation had failures; consult [preparationState]. Each call
      * creates fresh views; compare them through [ProjectDeclarationView.id].
      */
@@ -142,7 +143,12 @@ public class ProjectSnapshot private constructor(
 
     /**
      * Exact structured-name matches using existing index name semantics. This is inventory,
-     * not resolution: duplicates are kept, nothing is ranked, no scope/schema is inferred.
+     * not resolution: duplicates are kept, nothing is ranked, no scope/schema is inferred. Creations of one file are
+     * not duplicates when the file's statements decide between them, as Oracle runs them in order: of several
+     * `CREATE OR REPLACE` of an object the last is held; a plain `CREATE` of a name already taken fails and the earlier
+     * creation is held; after a `DROP` the next creation is the one, and with none the file holds none; replacing or
+     * dropping a type while a type or table created in the file between them depends on it fails unless `FORCE`
+     * is written. Creations in different files are all held.
      */
     public fun findDeclarations(name: ProjectQualifiedName): ProjectInventory<ProjectDeclarationView> =
         inventory(preparationResult.index.findOccurrences(name.name))

@@ -21,6 +21,7 @@ public class ProjectSymbolIndexBuilder {
     private val synonymsByFile = ConcurrentHashMap<FileId, List<SourceSynonym>>()
     private val tablesByFile = ConcurrentHashMap<FileId, List<SourceTable>>()
     private val alteredTablesByFile = ConcurrentHashMap<FileId, List<AlteredTable>>()
+    private val statementsByFile = ConcurrentHashMap<FileId, List<FileStatement>>()
     private val schemasByFile = ConcurrentHashMap<FileId, OracleIdentifier>()
     private val configuredSchemas = HashSet<OracleIdentifier>()
 
@@ -39,7 +40,9 @@ public class ProjectSymbolIndexBuilder {
     /**
      * [omittedStandaloneCallables]: names of standalone callable headings of this file that produced no fact;
      * [packageBodies]: the names each package body of this file declares at its own level; [synonyms] and [tables]: its
-     * `CREATE SYNONYM`, `CREATE TABLE` and column-changing `ALTER TABLE` statements.
+     * `CREATE SYNONYM`, `CREATE TABLE` and column-changing `ALTER TABLE` statements; [statements]: those that create or
+     * remove a schema object, in file order, from which the index keeps only the creations the file leaves in the
+     * database ([SupersededCreations]).
      */
     internal fun add(
         fileId: FileId,
@@ -48,7 +51,8 @@ public class ProjectSymbolIndexBuilder {
         alteredTypes: AlteredTypes = AlteredTypes.NONE,
         packageBodies: List<PackageBodyMemberNames> = emptyList(),
         synonyms: List<SourceSynonym> = emptyList(),
-        tables: SourceTables = SourceTables.EMPTY
+        tables: SourceTables = SourceTables.EMPTY,
+        statements: List<FileStatement> = emptyList()
     ) {
         require(declarations.all { it.fileId == fileId }) {
             "All declarations added for a file must have the same FileId"
@@ -66,6 +70,7 @@ public class ProjectSymbolIndexBuilder {
         if (synonyms.isNotEmpty()) synonymsByFile[fileId] = immutableList(synonyms)
         if (tables.created.isNotEmpty()) tablesByFile[fileId] = immutableList(tables.created)
         if (tables.altered.isNotEmpty()) alteredTablesByFile[fileId] = immutableList(tables.altered)
+        if (statements.isNotEmpty()) statementsByFile[fileId] = immutableList(statements)
     }
 
     public fun build(): ProjectSymbolIndex {
@@ -73,8 +78,10 @@ public class ProjectSymbolIndexBuilder {
         // Ordinals are positions in each file's frozen sequence; duplicate facts, including the
         // same reference inserted twice, remain distinct occurrences.
         val occurrencesByFile = sortedFiles.associate { (fileId, facts) ->
+            val superseded = statementsByFile[fileId]?.let { SupersededCreations.of(it, schemasByFile[fileId]) } ?: SupersededCreations.NONE
             fileId to immutableList(
-                facts.sortedWith(ProjectSymbolIndex.declarationComparator)
+                facts.filter { it !in superseded.declarations }
+                    .sortedWith(ProjectSymbolIndex.declarationComparator)
                     .mapIndexed { ordinal, fact -> IndexedDeclaration(fact, ordinal) }
             )
         }
@@ -105,7 +112,8 @@ public class IndexedDeclaration internal constructor(
  * Unqualified standalone project declarations belong to one logical project namespace; explicitly qualified
  * declarations remain distinct. Each occurrence also has an effective schema (its unit's written owner, else the
  * schema configured for its file), through which a name qualified by a schema reaches it, written with that owner or
- * not ([throughSchema]).
+ * not ([throughSchema]). Of the creations of one object by one file, only those the file leaves in the database are
+ * held ([SupersededCreations]); creations in different files are all held.
  */
 public class ProjectSymbolIndex private constructor(
     /** Every derived map, built once by the root index and shared by its schema views. */

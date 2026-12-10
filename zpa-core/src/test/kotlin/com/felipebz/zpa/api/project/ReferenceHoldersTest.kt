@@ -17,7 +17,7 @@ class ReferenceHoldersTest {
     private val files = listOf(
         "single.sql" to "CREATE PACKAGE a AS g NUMBER; h NUMBER; PROCEDURE p(x g%TYPE); END a;",
         "multi.sql" to "CREATE PACKAGE m1 AS g NUMBER; END m1;\n/\nCREATE PACKAGE m2 AS g NUMBER; k NUMBER; END m2;\n/\nCREATE PACKAGE app.\"Q\" AS v NUMBER; END;",
-        "same.sql" to "CREATE PACKAGE d AS g NUMBER; END d;\n/\nCREATE PACKAGE d AS h NUMBER; END d;",
+        "same.sql" to "CREATE PACKAGE d AS g NUMBER; END d;\n/\nCREATE PACKAGE e AS h NUMBER; END e;",
         "x1.sql" to "CREATE PACKAGE x AS g NUMBER; END x;",
         "x2.sql" to "CREATE PACKAGE x AS g DATE; END x;",
         "body.sql" to "CREATE PACKAGE sb AS g NUMBER; PROCEDURE w(a g%TYPE); END sb;\n/\nCREATE PACKAGE BODY sb AS PROCEDURE w(a g%TYPE) IS BEGIN NULL; END; END sb;",
@@ -68,10 +68,12 @@ class ReferenceHoldersTest {
         }
         val a = index.declarations.filterIsInstance<PackageValueDeclaration>().first { it.owner == name("a") }
         assertThat(ReferenceHolders.unitOf(index, a, name("a"))).isSameAs(spec("single.sql", name("a")).single())
-        // Two units of one file are distinct; the same owner twice in one file is not a unique containing unit... except by range.
+        // Two units of one file are distinct.
         val d = index.declarations.filterIsInstance<PackageValueDeclaration>().filter { it.owner == name("d") }
         assertThat(d.map { ReferenceHolders.unitOf(index, it, name("d")) }).containsExactlyElementsOf(spec("same.sql", name("d")))
         assertThat(ReferenceHolders.unitOf(index, d[0], name("m1"))).isNull()
+        val e = index.declarations.filterIsInstance<PackageValueDeclaration>().single { it.owner == name("e") }
+        assertThat(ReferenceHolders.unitOf(index, e, name("d"))).isNull()
         // The same package in two files: the unit is in the fact's own file.
         val x = index.declarations.filterIsInstance<PackageValueDeclaration>().filter { it.owner == name("x") }
         assertThat(x.map { it.fileId.value }).containsExactly("x1.sql", "x2.sql")

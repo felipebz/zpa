@@ -97,13 +97,13 @@ class StandaloneSubprogramViewsTest {
     @Test
     fun idsAreCanonicalAcrossInventoriesAndDuplicatesStayDistinct() {
         val dup = "CREATE FUNCTION calc RETURN NUMBER IS BEGIN RETURN 1; END;"
-        val s = prepare("a.sql" to dup, "b.sql" to dup, "c.sql" to "$dup\n/\n$dup")
+        val s = prepare("a.sql" to dup, "b.sql" to dup, "c.sql" to dup, "d.sql" to dup)
         val byName = s.findDeclarations(n("calc")).declarations
         assertThat(byName).hasSize(4).allMatch { it is ProjectFunctionView }
         assertThat(byName.map { it.id }).doesNotHaveDuplicates()
         assertThat(s.declarations.map { it.id }).containsAll(byName.map { it.id })
         val perFile = s.declarationsFor("c.sql").declarations
-        assertThat(perFile.map { it.id }.map { it.ordinal }).containsExactly(0, 1)
+        assertThat(perFile.map { it.id }.map { it.ordinal }).containsExactly(0)
         assertThat(perFile.map { it.id }).isEqualTo(byName.filter { it.fileId == "c.sql" }.map { it.id })
         // Independent queries, taken separately, agree on every occurrence ID (views are recreated per call).
         val first = s.declarations.map { it.id }

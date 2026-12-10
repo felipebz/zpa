@@ -76,8 +76,6 @@ class ProjectAnchorDescriptionTest {
         /
         CREATE PACKAGE dup AS g NUMBER; END dup;
         /
-        CREATE PACKAGE dup AS x g%TYPE; END dup;
-        /
         CREATE PACKAGE k AS g NUMBER; PROCEDURE g; END k;
         /
         CREATE PACKAGE kq AS x k.g%TYPE; END kq;
@@ -97,7 +95,7 @@ class ProjectAnchorDescriptionTest {
         CREATE PACKAGE pb AS v pa.s; END pb;
     """.trimIndent()
     private val dupP = "CREATE PACKAGE p AS g DATE; END p;"
-    private val files = listOf("p.sql" to pSpec, "q.sql" to qSpec, "x.sql" to extra)
+    private val files = listOf("p.sql" to pSpec, "q.sql" to qSpec, "x.sql" to extra, "dup2.sql" to "CREATE PACKAGE dup AS x g%TYPE; END dup;")
 
     private fun n(vararg s: String) = ProjectQualifiedName.of(*s)
     private fun prepare(concurrent: Boolean = false, list: List<Pair<String, String>> = files, vararg more: ProjectSourceInput) =

@@ -18,14 +18,17 @@ internal class SourceColumn(
 /**
  * `CREATE [GLOBAL TEMPORARY] TABLE [owner.]name …` written in a project source. [columns] are those of its column
  * list; [columnsComplete] is false when the table's columns are not all written there: a table created from a query,
- * or an object table.
+ * or an object table. [typeNames] are the object types its column datatypes and `OF` clause name, as written, and
+ * [tokenIndex] is where the statement starts among the file's tokens.
  */
 internal class SourceTable(
     val fileId: FileId,
     val owner: OracleIdentifier?,
     val name: OracleIdentifier,
     val columns: List<SourceColumn>,
-    val columnsComplete: Boolean
+    val columnsComplete: Boolean,
+    val tokenIndex: Int = 0,
+    val typeNames: List<QualifiedName> = emptyList()
 )
 
 /** What an `ALTER TABLE` statement does to a table's columns, by how much of the CREATE TABLE it leaves true. */
