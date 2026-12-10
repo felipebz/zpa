@@ -36,22 +36,24 @@ class DatatypeFamiliesTest {
         INTERVAL to listOf("INTERVAL"),
         BOOLEAN to listOf("BOOLEAN"),
         JSON to listOf("JSON"),
-        ROWID to listOf("ROWID", "UROWID")
+        ROWID to listOf("ROWID", "UROWID"),
+        BFILE to listOf("BFILE")
     )
 
     /** INCOMPATIBLE and UNKNOWN formal families per actual family; every other formal family is COMPATIBLE. */
     private val incompatible = mapOf(
-        NUMERIC to setOf(CLOB, BLOB, RAW, DATETIME, INTERVAL, JSON, ROWID, COMPOSITE),
-        CHARACTER to setOf(BLOB, JSON, COMPOSITE),
-        CLOB to setOf(NUMERIC, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE),
-        BLOB to setOf(NUMERIC, CHARACTER, CLOB, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE),
-        RAW to setOf(NUMERIC, CLOB, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE),
-        DATETIME to setOf(NUMERIC, CLOB, BLOB, RAW, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE),
-        INTERVAL to setOf(NUMERIC, CLOB, BLOB, RAW, DATETIME, BOOLEAN, JSON, ROWID, COMPOSITE),
-        BOOLEAN to setOf(CLOB, BLOB, RAW, DATETIME, INTERVAL, JSON, ROWID, COMPOSITE),
-        JSON to setOf(NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, ROWID, COMPOSITE),
-        ROWID to setOf(NUMERIC, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, COMPOSITE),
-        COMPOSITE to setOf(NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID)
+        NUMERIC to setOf(CLOB, BLOB, RAW, DATETIME, INTERVAL, JSON, ROWID, COMPOSITE, BFILE),
+        CHARACTER to setOf(BLOB, JSON, COMPOSITE, BFILE),
+        CLOB to setOf(NUMERIC, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE, BFILE),
+        BLOB to setOf(NUMERIC, CHARACTER, CLOB, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE, BFILE),
+        RAW to setOf(NUMERIC, CLOB, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE, BFILE),
+        DATETIME to setOf(NUMERIC, CLOB, BLOB, RAW, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE, BFILE),
+        INTERVAL to setOf(NUMERIC, CLOB, BLOB, RAW, DATETIME, BOOLEAN, JSON, ROWID, COMPOSITE, BFILE),
+        BOOLEAN to setOf(CLOB, BLOB, RAW, DATETIME, INTERVAL, JSON, ROWID, COMPOSITE, BFILE),
+        JSON to setOf(NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, ROWID, COMPOSITE, BFILE),
+        ROWID to setOf(NUMERIC, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, COMPOSITE, BFILE),
+        COMPOSITE to setOf(NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, BFILE),
+        BFILE to setOf(NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID, COMPOSITE)
     )
     /** Depends on PLSQL_IMPLICIT_CONVERSION_BOOL (compatible with the setting on, incompatible with it off). */
     private val environment = mapOf(NUMERIC to setOf(BOOLEAN), CHARACTER to setOf(BOOLEAN), BOOLEAN to setOf(NUMERIC, CHARACTER))
@@ -124,7 +126,7 @@ class DatatypeFamiliesTest {
         assertThat(DatatypeFamilies.ofName(name("\"NUMBER\""))).isNull()
         assertThat(DatatypeFamilies.ofName(name("sys", "number"))).isNull()
         assertThat(DatatypeFamilies.ofName(name("p", "varchar2"))).isNull()
-        listOf("BFILE", "XMLTYPE", "SYS_REFCURSOR", "ANYDATA", "MLSLABEL", "my_number", "NUMBER_T").forEach {
+        listOf("XMLTYPE", "SYS_REFCURSOR", "ANYDATA", "MLSLABEL", "my_number", "NUMBER_T").forEach {
             assertThat(DatatypeFamilies.ofName(name(it))).describedAs(it).isNull()
         }
     }
@@ -146,7 +148,7 @@ class DatatypeFamiliesTest {
         assertThat(ext("UROWID")).isEqualTo(ROWID)
         assertThat(ext("LONG")).isEqualTo(CHARACTER)
         assertThat(ext("LONG RAW")).isEqualTo(RAW)
-        assertThat(ext("BFILE")).isNull()
+        assertThat(ext("BFILE")).isEqualTo(BFILE)
         assertThat(ext("XMLTYPE", "PUBLIC")).isNull()
         assertThat(ext("NUMBER", "HR")).isNull()
         assertThat(ext("EMP_T", "HR")).isNull()

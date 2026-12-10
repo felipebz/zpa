@@ -57,7 +57,7 @@ internal class LocalValueCategories(
     private fun hostVariable(name: AstNode): ValueCategory? {
         val reference = FormsHostVariableReference.of(name) ?: return null
         val type = forms?.let { FormsHostVariables.type(it, reference) } ?: return null
-        return ProjectArgumentType.builtIn(type).familyOrNull?.let { ValueCategory.Scalar(scalarFamily(it)) }
+        return ProjectArgumentType.builtIn(type).familyOrNull?.let(::scalar)
     }
 
     /**
@@ -476,7 +476,7 @@ internal class LocalValueCategories(
     private fun terminal(region: LocalRegionId, evidence: LocalTypeEvidence): ValueCategory = when (evidence.terminal) {
         LocalTypeEvidence.Terminal.COMPOSITE -> composite(region, evidence)
         LocalTypeEvidence.Terminal.BUILT_IN ->
-            evidence.argumentType.familyOrNull?.let { ValueCategory.Scalar(scalarFamily(it)) } ?: unknown(Uncertainty.UNSUPPORTED_REFERENCE)
+            evidence.argumentType.familyOrNull?.let(::scalar) ?: unknown(Uncertainty.UNSUPPORTED_REFERENCE)
         LocalTypeEvidence.Terminal.PROJECT -> evidence.description?.let { described(region, it) } ?: unknown(Uncertainty.DECLARATION_OUTSIDE_FILE)
         LocalTypeEvidence.Terminal.LITERAL -> unavailable()
         LocalTypeEvidence.Terminal.UNKNOWN -> evidence.incomplete?.let { ValueCategory.Unknown(reasons(it)) }
@@ -570,6 +570,10 @@ internal class LocalValueCategories(
         null -> unknown(Uncertainty.DECLARATION_OUTSIDE_FILE)
     }
 
+    /** The category of a built-in value of [family]; null for BFILE, which no category places. */
+    private fun scalar(family: ProjectDatatypeFamily): ValueCategory? =
+        if (family == ProjectDatatypeFamily.BFILE) null else ValueCategory.Scalar(scalarFamily(family))
+
     private fun scalarFamily(family: ProjectDatatypeFamily): ScalarFamily? = when (family) {
         ProjectDatatypeFamily.NUMERIC -> ScalarFamily.NUMERIC
         ProjectDatatypeFamily.CHARACTER -> ScalarFamily.CHARACTER
@@ -581,7 +585,7 @@ internal class LocalValueCategories(
         ProjectDatatypeFamily.BOOLEAN -> ScalarFamily.BOOLEAN
         ProjectDatatypeFamily.JSON -> ScalarFamily.JSON
         ProjectDatatypeFamily.ROWID -> ScalarFamily.ROWID
-        ProjectDatatypeFamily.COMPOSITE -> null
+        ProjectDatatypeFamily.COMPOSITE, ProjectDatatypeFamily.BFILE -> null
     }
 
     private val typeUses: Map<Pair<Int, Int>, LocalTypeUse> by lazy {

@@ -42,7 +42,7 @@ internal object StandardFunctions {
 
     /** Numeric functions with a PLS_INTEGER overload, and ROUND and TRUNC of a DATE. */
     private val NUMERIC_WITH_INTEGER = setOf("ABS", "ROUND", "TRUNC")
-    private val NUMERIC_ONLY = setOf("CEIL", "FLOOR", "SQRT")
+    private val NUMERIC_ONLY = setOf("CEIL", "FLOOR", "SQRT", "EXP")
 
     /** How many arguments each function takes; Oracle rejects another count (PLS-00306). */
     private val ARITY = mapOf(
@@ -51,7 +51,7 @@ internal object StandardFunctions {
         "MONTHS_BETWEEN" to 2..2, "ADD_MONTHS" to 2..2, "LAST_DAY" to 1..1, "NEXT_DAY" to 2..2, "SYS_GUID" to 0..0,
         "UPPER" to 1..1, "LOWER" to 1..1, "REPLACE" to 2..3, "TRIM" to 1..1, "LTRIM" to 1..2, "RTRIM" to 1..2, "LPAD" to 2..3,
         "RPAD" to 2..3, "SUBSTR" to 2..3, "INSTR" to 2..4, "LENGTH" to 1..1, "ABS" to 1..1, "ROUND" to 1..2, "TRUNC" to 1..2,
-        "CEIL" to 1..1, "FLOOR" to 1..1, "SQRT" to 1..1, "MOD" to 2..2, "POWER" to 2..2, "CONCAT" to 2..2, "NVL" to 2..2,
+        "CEIL" to 1..1, "FLOOR" to 1..1, "SQRT" to 1..1, "EXP" to 1..1, "MOD" to 2..2, "POWER" to 2..2, "CONCAT" to 2..2, "NVL" to 2..2,
         "GREATEST" to 1..Int.MAX_VALUE, "LEAST" to 1..Int.MAX_VALUE, "COALESCE" to 2..Int.MAX_VALUE,
         "LENGTHB" to 1..1, "CARDINALITY" to 1..1, "EMPTY_BLOB" to 0..0, "EMPTY_CLOB" to 0..0, "DECODE" to 3..255
     )

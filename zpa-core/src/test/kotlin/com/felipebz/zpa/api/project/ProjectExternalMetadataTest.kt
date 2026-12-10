@@ -251,7 +251,7 @@ class ProjectExternalMetadataTest {
         val fields = ProjectExternalMetadata::class.java.declaredFields.filter { !java.lang.reflect.Modifier.isStatic(it.modifiers) }
         for (field in fields) {
             field.isAccessible = true
-            val value = field.get(second)
+            val value = field.get(second) ?: continue
             assertThat(value).isNotInstanceOf(ProjectExternalMetadata.Builder::class.java)
             if (value is MutableCollection<*>) assertThatThrownBy { value.clear() }.isInstanceOf(UnsupportedOperationException::class.java)
             if (value is MutableMap<*, *>) assertThatThrownBy { value.clear() }.isInstanceOf(UnsupportedOperationException::class.java)

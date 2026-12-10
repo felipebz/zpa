@@ -27,7 +27,8 @@ public class ProjectExternalMetadata private constructor(
     objectTypes: Map<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalObjectType>,
     subprograms: Map<SubprogramKey, List<ProjectExternalSubprogram>>,
     /** Every public synonym is supplied. */
-    public val isPublicSynonymsComplete: Boolean
+    public val isPublicSynonymsComplete: Boolean,
+    internal val standardRoutines: Set<String>?
 ) {
     /** The opaque provenance label given to [builder]; empty only for [none]. */
     public val origin: Optional<String> = Optional.ofNullable(origin)
@@ -159,6 +160,15 @@ public class ProjectExternalMetadata private constructor(
         /** Declares that every public synonym is supplied. */
         public abstract fun completePublicSynonyms(): Builder
 
+        /**
+         * Supplies the names of the routines `SYS.STANDARD` and `SYS.DBMS_STANDARD` declare in the database the
+         * metadata comes from (exact dictionary names); repeatable, the names add up. A metadata without them does not
+         * know the database's names and falls back to the fixed list of [ProjectStandardRoutines].
+         *
+         * @throws IllegalArgumentException if [names] is empty or holds a blank name
+         */
+        public abstract fun standardRoutines(names: Collection<String>): Builder
+
         public abstract fun build(): ProjectExternalMetadata
     }
 
@@ -170,6 +180,7 @@ public class ProjectExternalMetadata private constructor(
         private val objectTypes = LinkedHashMap<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalObjectType>()
         private val subprograms = LinkedHashMap<SubprogramKey, MutableList<ProjectExternalSubprogram>>()
         private var publicSynonymsComplete = false
+        private val standardRoutines = LinkedHashSet<String>()
 
         override fun completeSchema(dictionarySchema: String): Builder {
             completeSchemas += dictionaryIdentifier(dictionarySchema, "schema")
@@ -216,13 +227,23 @@ public class ProjectExternalMetadata private constructor(
             return this
         }
 
+        override fun standardRoutines(names: Collection<String>): Builder {
+            require(names.isNotEmpty()) { "The standard routine names must not be empty" }
+            require(names.none { it.isBlank() }) { "A standard routine name must not be blank" }
+            standardRoutines += names
+            return this
+        }
+
         override fun build(): ProjectExternalMetadata =
-            ProjectExternalMetadata(origin, completeSchemas, relations, objects, synonyms, objectTypes, subprograms.mapValues { it.value.toList() }, publicSynonymsComplete)
+            ProjectExternalMetadata(
+                origin, completeSchemas, relations, objects, synonyms, objectTypes, subprograms.mapValues { it.value.toList() },
+                publicSynonymsComplete, standardRoutines.takeIf { it.isNotEmpty() }?.let { Collections.unmodifiableSet(LinkedHashSet(it)) }
+            )
     }
 
     public companion object {
         private const val SYSTEM_PREFIX = "SYS_"
-        private val NONE = ProjectExternalMetadata(null, emptySet(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), false)
+        private val NONE = ProjectExternalMetadata(null, emptySet(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), false, null)
 
         /** No external metadata: every lookup is UNAVAILABLE. */
         @JvmStatic

@@ -50,7 +50,10 @@ Only `ALL_*` views, so the session sees what its privileges allow:
 |---|---|
 | `schema(name)` | `ALL_ALL_TABLES`, `ALL_VIEWS`, `ALL_TAB_COLS`, `ALL_OBJECTS`, `ALL_SYNONYMS` of that owner |
 | `relation(schema, name)` | `ALL_ALL_TABLES`, `ALL_VIEWS`, `ALL_TAB_COLS` of those relations |
-| `publicSynonyms()` / `publicSynonymsFor(schema)` | `ALL_SYNONYMS` owned by `PUBLIC` (all, or those pointing into the given schemas) |
+| `publicSynonyms()` / `publicSynonymsFor(schema)` | `ALL_SYNONYMS` owned by `PUBLIC` (all, or those pointing into the given schemas), and the routine names of `SYS.STANDARD` and `SYS.DBMS_STANDARD` in `ALL_PROCEDURES` |
+
+A call of a routine `STANDARD` or `DBMS_STANDARD` declares is that routine, never a public synonym of the same name; the
+names read are the database's own, so a release whose `STANDARD` lacks a routine runs a public synonym of that name.
 
 Object types are read for the requested schemas, for the types their synonyms and the requested public synonyms stand
 for, and for the supertypes of each up to a type under none: `ALL_TYPES` (kind and supertype), `ALL_TYPE_ATTRS`,

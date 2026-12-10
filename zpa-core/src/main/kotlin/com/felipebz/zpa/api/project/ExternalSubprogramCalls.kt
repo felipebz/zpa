@@ -21,7 +21,7 @@ import com.felipebz.zpa.project.ProjectCallKind as InternalCallKind
  * standalone function, whose package or function the project does not declare. The name is resolved from the unit's
  * schema as Oracle resolves an object: an object of the schema, then (for a one-segment name the schema is known not
  * to hold) a public synonym; synonyms are followed to their target. STANDARD and DBMS_STANDARD are left to their own
- * rules.
+ * rules: a one-segment name they declare as a routine ([ProjectStandardRoutines]) is never read through a public synonym.
  */
 @OptIn(ZpaExperimentalApi::class)
 internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, private val metadata: ProjectExternalMetadata) {
@@ -104,7 +104,7 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
 
     /** The overloads the written name reaches, a package's subprogram or a standalone one. */
     private fun overloads(names: List<ProjectIdentifier>, schema: ProjectIdentifier?): List<ProjectExternalSubprogram> = when (names.size) {
-        1 -> schema?.let { follow(it, names[0], unqualified = true) }?.takeIf { it.second == null }
+        1 -> schema?.let { follow(it, names[0], unqualified = true, standardFirst = true) }?.takeIf { it.second == null }
             ?.let { metadata.findSubprograms(it.first, null, it.third) }.orEmpty()
         2 -> {
             // The first segment is an object of the schema or a public synonym before it is a schema, and a schema
@@ -132,7 +132,7 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
     private fun inPackage(target: Triple<ProjectIdentifier, ProjectIdentifier?, ProjectIdentifier>, name: ProjectIdentifier): List<ProjectExternalSubprogram> {
         val owner = target.first
         val pkg = target.second!!
-        if (owner == SYS && (pkg == STANDARD || pkg == DBMS_STANDARD)) return emptyList()
+        if (owner == StandardRoutines.SYS && (pkg == StandardRoutines.STANDARD || pkg == StandardRoutines.DBMS_STANDARD)) return emptyList()
         return metadata.findSubprograms(owner, pkg, name)
     }
 
@@ -140,7 +140,7 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
      * The package (owner, package, package) or standalone subprogram (owner, null, name) [name] reaches from
      * [schema]; null when it reaches something else, nothing, or an object the project declares.
      */
-    private fun follow(schema: ProjectIdentifier, name: ProjectIdentifier, unqualified: Boolean): Triple<ProjectIdentifier, ProjectIdentifier?, ProjectIdentifier>? {
+    private fun follow(schema: ProjectIdentifier, name: ProjectIdentifier, unqualified: Boolean, standardFirst: Boolean = false): Triple<ProjectIdentifier, ProjectIdentifier?, ProjectIdentifier>? {
         val seen = HashSet<Pair<ProjectIdentifier, ProjectIdentifier>>()
         var owner = schema
         var current = name
@@ -150,6 +150,7 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
             if (snapshot.projectIndex.findInSchema(owner.identifier, QualifiedName(listOf(current.identifier))).isNotEmpty()) return null
             val found = objects.findObject(owner, current)
             val synonym = when {
+                found == null && public && standardFirst && ProjectStandardRoutines.declares(current, metadata) -> return null
                 found == null && public && metadata.isSchemaComplete(owner) -> objects.findSynonym(ProjectExternalSynonym.PUBLIC, current) ?: return null
                 found == null -> return null
                 found.kind == ProjectExternalObject.Kind.SYNONYM -> objects.findSynonym(owner, current) ?: return null
@@ -164,11 +165,5 @@ internal class ExternalSubprogramCalls(private val snapshot: ProjectSnapshot, pr
         }
         // Oracle rejects a synonym that resolves to itself (ORA-01775).
         return null
-    }
-
-    private companion object {
-        val SYS: ProjectIdentifier = dictionaryIdentifier("SYS", "schema")
-        val STANDARD: ProjectIdentifier = dictionaryIdentifier("STANDARD", "package")
-        val DBMS_STANDARD: ProjectIdentifier = dictionaryIdentifier("DBMS_STANDARD", "package")
     }
 }

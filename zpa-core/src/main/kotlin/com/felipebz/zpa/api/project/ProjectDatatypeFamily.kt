@@ -46,5 +46,8 @@ public enum class ProjectDatatypeFamily {
     ROWID,
 
     /** A PL/SQL record or collection, a SQL object or collection, or a `%ROWTYPE` row. */
-    COMPOSITE
+    COMPOSITE,
+
+    /** BFILE. */
+    BFILE
 }

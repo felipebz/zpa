@@ -6,7 +6,9 @@
 package com.felipebz.zpa.api.semantics
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.ProjectArgumentType
 import com.felipebz.zpa.api.project.ProjectMethodCallResolution
+import com.felipebz.zpa.api.project.ProjectSnapshot
 import com.felipebz.zpa.api.project.ProjectTypedCallResolution
 
 /**
@@ -60,11 +62,19 @@ public sealed interface CallBinding {
         override fun toString(): String = "Method($resolution)"
     }
 
-    /** The call was neither sent to the project nor resolved as a call of the file's subprograms; [reason] says why. */
-    public class KeptLocal(public val reason: CallKeptLocalReason) : CallBinding {
-        override fun equals(other: Any?): Boolean = other is KeptLocal && reason == other.reason
+    /**
+     * The call was neither sent to the project nor resolved as a call of the file's subprograms; [reason] says why.
+     * [actualTypes] holds the type the analysis gives each written actual, in order, as it narrows a call it sends to the
+     * project ([ProjectArgumentType.unknown] for an actual it cannot type); it is empty when the call has no modeled
+     * actuals. A caller that resolves the call by other means can narrow its candidates with them
+     * ([ProjectSnapshot.narrowCall]).
+     */
+    public class KeptLocal @JvmOverloads constructor(public val reason: CallKeptLocalReason, actualTypes: List<ProjectArgumentType> = emptyList()) : CallBinding {
+        public val actualTypes: List<ProjectArgumentType> = actualTypes.toList()
 
-        override fun hashCode(): Int = reason.hashCode()
+        override fun equals(other: Any?): Boolean = other is KeptLocal && reason == other.reason && actualTypes == other.actualTypes
+
+        override fun hashCode(): Int = reason.hashCode() * 31 + actualTypes.hashCode()
 
         override fun toString(): String = "KeptLocal($reason)"
     }

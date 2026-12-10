@@ -58,6 +58,7 @@ class DictionaryFunctionActualTest {
         .synonym(ProjectExternalSynonym.of("PUBLIC", "DBMS_LOB", "SYS", "DBMS_LOB", null))
         .subprogram(ProjectExternalSubprogram.function("SYS", "DBMS_LOB", "SUBSTR", 1, listOf(parameter("LOB_LOC", "CLOB"), parameter("AMOUNT", "INTEGER", true), parameter("OFFSET", "INTEGER", true)), datatype("VARCHAR2")))
         .subprogram(ProjectExternalSubprogram.function("SYS", "DBMS_LOB", "SUBSTR", 2, listOf(parameter("LOB_LOC", "BLOB"), parameter("AMOUNT", "INTEGER", true), parameter("OFFSET", "INTEGER", true)), datatype("RAW")))
+        .subprogram(ProjectExternalSubprogram.function("SYS", "DBMS_LOB", "SUBSTR", 3, listOf(parameter("FILE_LOC", "BFILE"), parameter("AMOUNT", "INTEGER", true), parameter("OFFSET", "INTEGER", true)), datatype("RAW")))
         .subprogram(ProjectExternalSubprogram.function("SYS", "DBMS_LOB", "GETLENGTH", 1, listOf(parameter("LOB_LOC", "CLOB")), datatype("INTEGER")))
         .subprogram(ProjectExternalSubprogram.function("SYS", "DBMS_LOB", "GETLENGTH", 2, listOf(parameter("LOB_LOC", "BLOB")), datatype("INTEGER")))
         .build()
@@ -126,6 +127,25 @@ class DictionaryFunctionActualTest {
         assertThat(bindings(user)).containsExactly(
             "l_box.put('k',dbms_lob.substr(l_text,4000,1)) -> RESOLVED (varchar2, varchar2)",
             "l_box.put('k',dbms_lob.getlength(l_text)) -> RESOLVED (varchar2, number)"
+        )
+    }
+
+    @Test
+    fun aBfileOverloadOfTheDictionaryFunctionIsRuledOutByTheOtherLobActuals() {
+        val user = """
+            create procedure run_test(l_text clob, l_file bfile) is
+              l_box box_t;
+            begin
+              g_api.put('k', dbms_lob.substr(l_text, 4000, 1));
+              l_box.put('k', dbms_lob.substr(l_text, 4000, 1));
+              g_api.put('k', dbms_lob.substr(l_file, 4000, 1));
+            end;
+            /
+        """.trimIndent()
+        assertThat(bindings(user)).containsExactly(
+            "g_api.put('k',dbms_lob.substr(l_text,4000,1)) -> RESOLVED (varchar2, varchar2)",
+            "l_box.put('k',dbms_lob.substr(l_text,4000,1)) -> RESOLVED (varchar2, varchar2)",
+            "g_api.put('k',dbms_lob.substr(l_file,4000,1)) -> RESOLVED (varchar2, varchar2)"
         )
     }
 

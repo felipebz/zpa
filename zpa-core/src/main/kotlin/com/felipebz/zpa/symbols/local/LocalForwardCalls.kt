@@ -749,7 +749,7 @@ internal class LocalForwardCalls(
         /** The type of each built-in. */
         val BUILT_IN_VALUES = mapOf(
             "SYSDATE" to "DATE", "CURRENT_DATE" to "DATE", "SYSTIMESTAMP" to "TIMESTAMP WITH TIME ZONE",
-            "SQLCODE" to "PLS_INTEGER", "SQLERRM" to "VARCHAR2", "USER" to "VARCHAR2"
+            "SQLCODE" to "PLS_INTEGER", "SQLERRM" to "VARCHAR2", "USER" to "VARCHAR2", "LOGIN_USER" to "VARCHAR2"
         )
         val VARCHAR2_OPERANDS = setOf(ProjectDatatypeFamily.CHARACTER, ProjectDatatypeFamily.NUMERIC, ProjectDatatypeFamily.DATETIME)
     }

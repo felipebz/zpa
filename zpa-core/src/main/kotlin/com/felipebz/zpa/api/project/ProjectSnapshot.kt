@@ -83,9 +83,9 @@ public class ProjectSnapshot private constructor(
         return resolveNamedType(ProjectQualifiedName.wrap(name), null).status == ProjectNamedTypeResolution.Status.RESOLVED
     }
 
-    private fun synonymReading(name: ProjectQualifiedName): SynonymReading? =
+    private fun synonymReading(name: ProjectQualifiedName, asCall: Boolean = false): SynonymReading? =
         synonymScope?.takeIf { preparationState != ProjectPreparationState.NOT_PREPARED }
-            ?.let { ProjectSynonymNames.read(preparationResult.index, it, name.name) }
+            ?.let { ProjectSynonymNames.read(preparationResult.index, it, name.name, asCall) }
 
     /**
      * The names of the standalone procedures and functions whose heading was identified in a project file but produced
@@ -381,10 +381,11 @@ public class ProjectSnapshot private constructor(
      * is not call resolution: no argument is bound and nothing is selected. No lexical scope or catalog is inferred, and
      * no source is read again. A view from [preferring] with metadata reads the target's first segment as Oracle does,
      * through a private then a public synonym when the compilation schema has no object of that name, and reports the
-     * synonyms followed ([ProjectCallCandidates.synonyms]).
+     * synonyms followed ([ProjectCallCandidates.synonyms]). A one-segment target that STANDARD or DBMS_STANDARD declares
+     * as a routine (`LENGTH`, `LOGIN_USER`; [ProjectStandardRoutines]) is never read through a public synonym.
      */
     public fun findCallCandidates(target: ProjectCallTarget): ProjectCallCandidates {
-        val reading = synonymReading(target.name)
+        val reading = synonymReading(target.name, asCall = true)
         if (reading != null && reading.target == null) return ProjectCallCandidates.outsideProject(target, reading)
         val result = ProjectCallCandidateFinder(callContext()).find(target.toInternal(reading?.name))
         return ProjectCallCandidates.of(result, target, scope, failures, reading)
@@ -402,7 +403,7 @@ public class ProjectSnapshot private constructor(
             ProjectCallKind.PROCEDURE -> InternalCallKind.PROCEDURE
             ProjectCallKind.FUNCTION -> InternalCallKind.FUNCTION
         }
-        val reading = synonymReading(target.name)?.takeIf { arguments.notation == ProjectCallArguments.Notation.VALID }
+        val reading = synonymReading(target.name, asCall = true)?.takeIf { arguments.notation == ProjectCallArguments.Notation.VALID }
         if (reading != null && reading.target == null) return ProjectCallResolution.outsideProject(target, kind, arguments, reading)
         val result = ProjectCallBinder(callContext()).resolve(target.toInternal(reading?.name), internalKind, arguments.internal)
         return ProjectCallResolution.of(result, target, kind, arguments, scope, failures, reading)

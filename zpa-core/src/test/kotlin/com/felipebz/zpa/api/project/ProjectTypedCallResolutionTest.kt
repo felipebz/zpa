@@ -440,8 +440,8 @@ class ProjectTypedCallResolutionTest {
         assertThat(c.evaluations.first().bindings.single().unknownReason).contains(UnknownReason.ACTUAL_UNKNOWN)
         val row = ProjectArgumentType.described(s.describeExternalType(ProjectWrittenAnchor.of(ProjectQualifiedName.of("employees"), ProjectTypeReference.Anchor.ROWTYPE), null, ProjectExternalMetadata.none(), hr))
         assertThat(row.family).contains(Family.COMPOSITE)
-        assertThat(ProjectArgumentType.builtIn("BFILE").family).isEmpty
-        assertThat(s.narrowCall(structural, listOf(ProjectArgumentType.builtIn("BFILE")), md, hr).evaluations.first().bindings.single().unknownReason)
+        assertThat(ProjectArgumentType.builtIn("XMLTYPE").family).isEmpty
+        assertThat(s.narrowCall(structural, listOf(ProjectArgumentType.builtIn("XMLTYPE")), md, hr).evaluations.first().bindings.single().unknownReason)
             .contains(UnknownReason.UNCLASSIFIED_TYPE)
     }
 

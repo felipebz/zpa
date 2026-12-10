@@ -25,7 +25,8 @@ public class OracleMetadataRequest private constructor(
      * synonym is visible to every session whatever its privileges on the target (even when the target does not
      * exist), so an unrestricted answer is complete, and an empty one means the database has no public synonym. A
      * restricted answer is never complete: an empty one means no public synonym points into those schemas, and public
-     * synonyms for other schemas may exist.
+     * synonyms for other schemas may exist. The routine names of `SYS.STANDARD` and `SYS.DBMS_STANDARD` (`ALL_PROCEDURES`)
+     * are read with them: a public synonym of such a name is never followed for a call.
      */
     public val publicSynonyms: Boolean,
     publicSynonymTargets: Collection<String>,

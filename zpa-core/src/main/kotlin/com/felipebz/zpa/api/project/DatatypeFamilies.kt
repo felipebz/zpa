@@ -56,7 +56,8 @@ internal object DatatypeFamilies {
         put(ProjectDatatypeFamily.BOOLEAN, "BOOLEAN", "BOOL")
         put(ProjectDatatypeFamily.JSON, "JSON")
         put(ProjectDatatypeFamily.ROWID, "ROWID", "UROWID")
-        // Not classified: BFILE, REF CURSOR, owned types.
+        put(ProjectDatatypeFamily.BFILE, "BFILE")
+        // Not classified: REF CURSOR, owned types.
     }
 
     /**
@@ -361,18 +362,19 @@ internal object DatatypeFamilies {
      * (a `%ROWTYPE` formal even accepts a same-shaped record).
      */
     private val matrix = arrayOf(
-        //          NUM CHR CLB BLB RAW DTM INT BOO JSN RID CMP
-        /* NUM */ "CCXXXXXEXXX",
-        /* CHR */ "CCCXCCCEXCX",
-        /* CLB */ "XCCXXXXXXXX",
-        /* BLB */ "XXXCCXXXXXX",
-        /* RAW */ "XCXCCXXXXXX",
-        /* DTM */ "XCXXXCXXXXX",
-        /* INT */ "XCXXXXUXXXX",
-        /* BOO */ "EEXXXXXCXXX",
-        /* JSN */ "XXXXXXXXCXX",
-        /* RID */ "XCXXXXXXXCX",
-        /* CMP */ "XXXXXXXXXXU"
+        //          NUM CHR CLB BLB RAW DTM INT BOO JSN RID CMP BFL
+        /* NUM */ "CCXXXXXEXXXX",
+        /* CHR */ "CCCXCCCEXCXX",
+        /* CLB */ "XCCXXXXXXXXX",
+        /* BLB */ "XXXCCXXXXXXX",
+        /* RAW */ "XCXCCXXXXXXX",
+        /* DTM */ "XCXXXCXXXXXX",
+        /* INT */ "XCXXXXUXXXXX",
+        /* BOO */ "EEXXXXXCXXXX",
+        /* JSN */ "XXXXXXXXCXXX",
+        /* RID */ "XCXXXXXXXCXX",
+        /* CMP */ "XXXXXXXXXXUX",
+        /* BFL */ "XXXXXXXXXXXC"
     )
 
     init {

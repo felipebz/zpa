@@ -8,10 +8,12 @@ package com.felipebz.zpa.oracle.metadata
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.project.ProjectExternalDatatype.LengthSemantics
 import com.felipebz.zpa.api.project.ProjectExternalLookup
+import com.felipebz.zpa.api.project.ProjectExternalMetadata
 import com.felipebz.zpa.api.project.ProjectExternalMethodParameter
 import com.felipebz.zpa.api.project.ProjectExternalObject.Kind
 import com.felipebz.zpa.api.project.ProjectExternalObjectType
 import com.felipebz.zpa.api.project.ProjectIdentifier
+import com.felipebz.zpa.api.project.ProjectStandardRoutines
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -611,6 +613,44 @@ class OracleDictionaryMappingTest {
         assertThat(all.parameters("synonym_name")).containsExactly(emptyList())
         assertThat(publicOnly.metadata.isPublicSynonymsComplete).isTrue()
         assertThat(publicOnly.metadata.findSynonym(id("PUBLIC"), id("SHARED_CODES"))).isPresent()
+    }
+
+    @Test
+    fun theRoutineNamesOfStandardTheDatabaseDeclaresBecomeTheMetadatas() {
+        fun declared(name: String, metadata: ProjectExternalMetadata) =
+            ProjectStandardRoutines.declares(ProjectIdentifier.fromSource(name), metadata)
+        for (major in listOf(10, 23)) {
+            val scripted = Scripted(major) { sql -> if (sql.contains("all_procedures")) listOf(listOf("EXP"), listOf("SYSDATE")) else emptyList() }
+            val metadata = OracleMetadataAcquisition.acquire(scripted.dataSource, OracleMetadataRequest.builder().publicSynonyms().build()).metadata
+            assertThat(scripted.statements.keys.filter { it.contains("all_procedures") }).describedAs("release $major").containsExactly(
+                "SELECT DISTINCT procedure_name FROM all_procedures WHERE owner = 'SYS' " +
+                    "AND object_name IN ('STANDARD', 'DBMS_STANDARD') AND procedure_name IS NOT NULL"
+            )
+            assertThat(scripted.parameters("all_procedures")).containsExactly(emptyList())
+            assertThat(listOf("exp", "sysdate").map { declared(it, metadata) }).containsOnly(true)
+            // Only the database's names: NVL2 is in the fixed list, not in this database's STANDARD.
+            assertThat(declared("nvl2", metadata)).isFalse()
+        }
+    }
+
+    @Test
+    fun withoutTheDatabasesRoutineNamesTheFixedListApplies() {
+        val none = Scripted { emptyList() }
+        val metadata = OracleMetadataAcquisition.acquire(none.dataSource, OracleMetadataRequest.builder().publicSynonyms().build()).metadata
+        assertThat(ProjectStandardRoutines.declares(ProjectIdentifier.fromSource("nvl2"), metadata)).isTrue()
+    }
+
+    @Test
+    fun theRoutineNamesAreReadWheneverPublicSynonymsAre() {
+        fun read(request: OracleMetadataRequest): Boolean {
+            val scripted = Scripted { emptyList() }
+            OracleMetadataAcquisition.acquire(scripted.dataSource, request)
+            return scripted.statements.keys.any { it.contains("all_procedures") }
+        }
+        assertThat(read(OracleMetadataRequest.builder().publicSynonyms().build())).isTrue()
+        assertThat(read(OracleMetadataRequest.builder().publicSynonymsFor("OTHER").build())).isTrue()
+        assertThat(read(OracleMetadataRequest.builder().schema("APP").publicSynonyms().build())).isTrue()
+        assertThat(read(OracleMetadataRequest.builder().schema("APP").build())).isFalse()
     }
 
     @Test

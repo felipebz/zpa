@@ -29,6 +29,7 @@ internal class LocalCallBindings(private val facts: LocalSemanticFacts) {
         }
         val call = callsByStart[name.token.line to name.token.column]?.takeIf { it.reference.segments.size == written } ?: return unavailable()
         val local = call.local
+        val actualTypes by lazy(LazyThreadSafetyMode.NONE) { call.actuals.map { it.evidence.argumentType } }
         return when {
             call.method != null -> CallBinding.Method(call.method)
             local != null -> CallBinding.Local(
@@ -37,7 +38,7 @@ internal class LocalCallBindings(private val facts: LocalSemanticFacts) {
             call.outcome == LocalCallOutcome.PROJECT -> call.typed?.let(CallBinding::Project) ?: unavailable()
             call.outcome == LocalCallOutcome.INCOMPLETE && call.typed != null && column != null -> when (column(name)) {
                 is ColumnBinding.PlSqlName -> CallBinding.Project(call.typed)
-                is ColumnBinding.Unknown, is ColumnBinding.Unavailable -> CallBinding.KeptLocal(CallKeptLocalReason.INCOMPLETE)
+                is ColumnBinding.Unknown, is ColumnBinding.Unavailable -> CallBinding.KeptLocal(CallKeptLocalReason.INCOMPLETE, actualTypes)
                 // A column, pseudocolumn or select item takes the name: Oracle calls no function there.
                 else -> unavailable()
             }
@@ -49,7 +50,8 @@ internal class LocalCallBindings(private val facts: LocalSemanticFacts) {
                     LocalCallOutcome.SQL_RELATION_OR_PROJECT -> CallKeptLocalReason.SQL_RELATION_OR_PROJECT
                     LocalCallOutcome.NOT_CALLABLE_IN_SQL -> CallKeptLocalReason.NOT_CALLABLE_IN_SQL
                     else -> CallKeptLocalReason.LOCAL_CAPTURE
-                }
+                },
+                actualTypes
             )
         }
     }

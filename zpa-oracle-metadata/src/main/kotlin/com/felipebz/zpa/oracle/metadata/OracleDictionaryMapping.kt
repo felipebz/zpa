@@ -290,7 +290,8 @@ internal object OracleDictionaryMapping {
      * schema (whose `ALL_*` rows are not filtered by privileges) or when the caller asserted it complete
      * ([OracleMetadataRequest.completeSchemas], not checked against the session's privileges). Columns of relations not
      * returned by the relation queries are ignored. Public synonyms are declared complete only when every public
-     * synonym was requested ([OracleMetadataRequest.publicSynonyms] without targets).
+     * synonym was requested ([OracleMetadataRequest.publicSynonyms] without targets). The [standardRoutines] the database
+     * declares in `SYS.STANDARD` and `SYS.DBMS_STANDARD` are kept as the names of those packages; none read keeps none.
      *
      * @throws OracleMetadataException if a relation or synonym appears twice, an object name appears with two kinds,
      * or the rows violate a descriptor invariant (duplicate column names or positions, a synonym without target)
@@ -307,7 +308,8 @@ internal object OracleDictionaryMapping {
         types: TypeRows = TypeRows(),
         typesReadIn: Duration = Duration.ZERO,
         arguments: List<ArgumentRow> = emptyList(),
-        argumentsReadIn: Duration = Duration.ZERO
+        argumentsReadIn: Duration = Duration.ZERO,
+        standardRoutines: List<String> = emptyList()
     ): OracleMetadataResult {
         val origin = "oracle ${session.database}/${session.container} as ${session.sessionUser} at $acquiredAt"
         val builder = ProjectExternalMetadata.builder(origin)
@@ -319,6 +321,7 @@ internal object OracleDictionaryMapping {
         addSynonyms(builder, synonyms)
         val objectTypes = addObjectTypes(builder, types)
         val subprograms = addSubprograms(builder, arguments)
+        if (standardRoutines.isNotEmpty()) builder.standardRoutines(standardRoutines)
         if (request.publicSynonyms && request.publicSynonymTargets.isEmpty()) builder.completePublicSynonyms()
         val notVisible = request.relations.filter { it.schema !in request.schemas && (it.schema to it.name) !in seen }
         return OracleMetadataResult(

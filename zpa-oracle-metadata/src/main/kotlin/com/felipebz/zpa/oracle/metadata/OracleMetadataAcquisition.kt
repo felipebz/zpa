@@ -92,6 +92,9 @@ public object OracleMetadataAcquisition {
             for (chunk in request.publicSynonymTargets.chunked(BATCH)) {
                 query(connection, dialect.targetedPublicSynonymsSql(chunk.size), chunk, timeout) { synonyms += synonymRow(it) }
             }
+            // Public synonyms are read to tell a call of a routine of STANDARD or DBMS_STANDARD from one of a public synonym.
+            val standardRoutines = ArrayList<String>()
+            if (request.publicSynonyms) query(connection, dialect.standardRoutinesSql, emptyList(), timeout) { standardRoutines += it.getString(1) }
             val typesStarted = System.nanoTime()
             val types = objectTypes(connection, dialect, request, synonyms, timeout)
             val typesReadIn = Duration.ofNanos(System.nanoTime() - typesStarted)
@@ -99,7 +102,8 @@ public object OracleMetadataAcquisition {
             val arguments = arguments(connection, dialect, request, synonyms, timeout, defaulted = major >= 11)
             val argumentsReadIn = Duration.ofNanos(System.nanoTime() - argumentsStarted)
             return OracleDictionaryMapping.assemble(
-                request, session, relations, columns, acquiredAt, version, objects, synonyms, types, typesReadIn, arguments, argumentsReadIn
+                request, session, relations, columns, acquiredAt, version, objects, synonyms, types, typesReadIn, arguments, argumentsReadIn,
+                standardRoutines
             )
         } catch (e: Throwable) {
             failure = e

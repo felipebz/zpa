@@ -26,8 +26,12 @@ internal class SynonymReading(val name: QualifiedName, val synonyms: List<Projec
  */
 @OptIn(ZpaExperimentalApi::class)
 internal object ProjectSynonymNames {
-    /** The reading of [written] through the synonyms of [scope]; null when no synonym takes its first segment. */
-    fun read(index: ProjectSymbolIndex, scope: ProjectSynonymScope, written: QualifiedName): SynonymReading? {
+    /**
+     * The reading of [written] through the synonyms of [scope]; null when no synonym takes its first segment. A
+     * one-segment name written as a call ([asCall]) that STANDARD or DBMS_STANDARD declares as a routine
+     * ([ProjectStandardRoutines]) is never read through a public synonym.
+     */
+    fun read(index: ProjectSymbolIndex, scope: ProjectSynonymScope, written: QualifiedName, asCall: Boolean = false): SynonymReading? {
         val objects = scope.objects
         val schema = scope.schema
         val first = written.segments.first()
@@ -37,6 +41,7 @@ internal object ProjectSynonymNames {
         var synonym = when {
             own != null && own.kind != ProjectExternalObject.Kind.SYNONYM -> return null
             own != null -> objects.findSynonym(schema, firstId) ?: return null
+            asCall && written.segments.size == 1 && ProjectStandardRoutines.declares(firstId, objects.metadata) -> return null
             // An object of the compilation schema the metadata does not hold would come before a public synonym.
             objects.isSchemaComplete(schema) -> objects.findSynonym(ProjectExternalSynonym.PUBLIC, firstId) ?: return null
             else -> return null

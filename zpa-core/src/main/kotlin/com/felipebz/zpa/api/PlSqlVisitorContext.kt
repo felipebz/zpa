@@ -334,7 +334,7 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * specification the file's [CallBinding.Local] answer stays; with the specification in another file, the project's
      * set replaces it when that set is complete, for `m(x)` over the type's own methods and for `self.m(x)` over the
      * whole chain. Any other call keeps
-     * [CallBinding.KeptLocal] with the reason: a method of a value of a type the project does not hold, an
+     * [CallBinding.KeptLocal] with the reason (and the types of its actuals, [CallBinding.KeptLocal.actualTypes]): a method of a value of a type the project does not hold, an
      * Oracle-supplied type included, is [CallKeptLocalReason.LOCAL_CAPTURE]. The cursor of `OPEN c(1)` and of
      * `FOR r IN c(1)` is no call: [cursorBinding] answers it.
      *

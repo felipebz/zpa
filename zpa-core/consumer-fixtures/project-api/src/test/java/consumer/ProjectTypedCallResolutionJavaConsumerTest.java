@@ -44,7 +44,7 @@ class ProjectTypedCallResolutionJavaConsumerTest {
 
     private static String label(ProjectDatatypeFamily family) {
         return switch (family) {
-            case NUMERIC, CHARACTER, CLOB, BLOB, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID -> "scalar";
+            case NUMERIC, CHARACTER, CLOB, BLOB, BFILE, RAW, DATETIME, INTERVAL, BOOLEAN, JSON, ROWID -> "scalar";
             case COMPOSITE -> "composite";
         };
     }

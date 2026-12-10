@@ -117,6 +117,14 @@ internal enum class OracleDictionaryDialect(
     fun targetedPublicSynonymsSql(targets: Int): String =
         SYNONYM_LIST + "WHERE owner = 'PUBLIC' AND table_owner IN (${List(targets) { "?" }.joinToString(", ")})"
 
+    /**
+     * The names of the routines the packages `SYS.STANDARD` and `SYS.DBMS_STANDARD` declare (the row of a package
+     * itself has no `PROCEDURE_NAME`). Only columns `ALL_PROCEDURES` has had since 10g.
+     */
+    val standardRoutinesSql: String =
+        "SELECT DISTINCT procedure_name FROM all_procedures WHERE owner = 'SYS' " +
+            "AND object_name IN ('STANDARD', 'DBMS_STANDARD') AND procedure_name IS NOT NULL"
+
     /** The object types of [scope]: what `TYPECODE` says each is, and its supertype. */
     fun typesSql(scope: OracleTypeScope): String =
         "SELECT owner, type_name, typecode, supertype_owner, supertype_name FROM all_types WHERE ${scope.condition}"
