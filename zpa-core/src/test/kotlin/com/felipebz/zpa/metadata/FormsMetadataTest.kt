@@ -57,8 +57,10 @@ class FormsMetadataTest {
         assertThat(type("ORDERS", "Order_Id")).isEqualTo("NUMBER")
         assertThat(type("orders", "placed_on")).isEqualTo("DATE")
         assertThat(type("orders", "label")).isEqualTo("VARCHAR2")
-        // No data type, a legacy one, an item or a block the metadata does not list: not known.
-        assertThat(listOf(type("orders", "note"), type("orders", "customer"), type("orders", "legacy_qty"), type("orders", "status"), type("other", "order_id")))
+        // A legacy numeric data type is handed to PL/SQL as a number.
+        assertThat(type("orders", "legacy_qty")).isEqualTo("NUMBER")
+        // No data type, an item or a block the metadata does not list: not known.
+        assertThat(listOf(type("orders", "note"), type("orders", "customer"), type("orders", "status"), type("other", "order_id")))
             .containsOnlyNulls()
         assertThat(type("parameter", "p_order")).isEqualTo("NUMBER")
         assertThat(type("PARAMETER", "p_mode")).isEqualTo("VARCHAR2")
@@ -67,8 +69,8 @@ class FormsMetadataTest {
         assertThat(type("system", "cursor_record")).isEqualTo("VARCHAR2")
         assertThat(type("system", "tab_new_page")).isNull()
         assertThat(type("system", "trigger_node")).isNull()
-        assertThat(listOf("CHAR", "LONG", "NCHAR", "NUMBER", "DATE", "DATETIME", "ALPHA", "INT", "MONEY", "RINT", "RMONEY", "RNUMBER", "EDATE", "JDATE", "TIME", "REF").map(FormsHostVariables::of))
-            .containsExactly("VARCHAR2", "VARCHAR2", "NVARCHAR2", "NUMBER", "DATE", "DATE", null, null, null, null, null, null, null, null, "NUMBER", null)
+        assertThat(listOf("CHAR", "LONG", "NCHAR", "NUMBER", "DATE", "DATETIME", "ALPHA", "LOB", "FILE", "INT", "MONEY", "RINT", "RMONEY", "RNUMBER", "EDATE", "JDATE", "TIME", "REF").map(FormsHostVariables::of))
+            .containsExactly("VARCHAR2", "VARCHAR2", "NVARCHAR2", "NUMBER", "DATE", "DATE", "VARCHAR2", "VARCHAR2", "VARCHAR2", "NUMBER", "NUMBER", "NUMBER", "NUMBER", "NUMBER", "NUMBER", "NUMBER", "NUMBER", null)
     }
 
 

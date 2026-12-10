@@ -101,10 +101,10 @@ class FormsHostVariableTest {
             "4::orders.order_id=Scalar(NUMERIC)",
             "5::ORDERS.Placed_On=Scalar(DATETIME)",
             "6::orders.label=Scalar(CHARACTER)",
-            // No data type, a legacy data type whose reference type is not documented, an item the metadata does not list.
+            // No data type, an item the metadata does not list; a legacy numeric data type is a number.
             "7::orders.customer=Unavailable(NOT_A_COVERED_NAME)",
             "8::orders.note=Unavailable(NOT_A_COVERED_NAME)",
-            "9::orders.legacy_qty=Unavailable(NOT_A_COVERED_NAME)",
+            "9::orders.legacy_qty=Scalar(NUMERIC)",
             "10::orders.status=Unavailable(NOT_A_COVERED_NAME)",
             "11::parameter.p_order=Scalar(NUMERIC)",
             "12::parameter.p_mode=Scalar(CHARACTER)",

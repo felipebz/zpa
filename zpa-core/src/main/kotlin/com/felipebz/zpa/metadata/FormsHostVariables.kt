@@ -38,16 +38,15 @@ internal object FormsHostVariables {
     }
 
     /**
-     * The PL/SQL type of a value of the Forms data type [dataType]: CHAR supports VARCHAR2, and LONG holds variable-length
-     * character strings; NCHAR corresponds to NCHAR and NVARCHAR2; NUMBER is processed as a true number, and so is TIME,
-     * which Forms hands to PL/SQL as a NUMBER; DATE and DATETIME as true dates. The other legacy types (ALPHA, INT, MONEY,
-     * RINT, RMONEY, RNUMBER, EDATE, JDATE) are documented by their display and storage only, and an Object REF by no
-     * PL/SQL type: null.
+     * The PL/SQL type Forms hands the value of the Forms data type [dataType] to PL/SQL as: the character types (CHAR,
+     * ALPHA, LONG, LOB, FILE) as VARCHAR2; NCHAR as NVARCHAR2; the numeric ones (NUMBER, INT, RINT, RNUMBER, MONEY,
+     * RMONEY) as NUMBER, and so are EDATE, JDATE and TIME, numbers whatever their names say; DATE and DATETIME as dates.
+     * Any other data type (an Object REF) has no PL/SQL type: null.
      */
     fun of(dataType: String): String? = when (dataType.trim().uppercase(Locale.ROOT)) {
-        "CHAR", "LONG" -> CHARACTER
+        "CHAR", "ALPHA", "LONG", "LOB", "FILE" -> CHARACTER
         "NCHAR" -> "NVARCHAR2"
-        "NUMBER", "TIME" -> "NUMBER"
+        "NUMBER", "INT", "RINT", "RNUMBER", "MONEY", "RMONEY", "EDATE", "JDATE", "TIME" -> "NUMBER"
         "DATE", "DATETIME" -> "DATE"
         else -> null
     }
