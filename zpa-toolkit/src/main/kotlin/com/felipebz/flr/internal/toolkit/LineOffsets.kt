@@ -34,13 +34,15 @@ internal class LineOffsets(code: String) {
 
     companion object {
         private val NEWLINE_REGEX = Regex("\\R")
+        private const val BYTE_ORDER_MARK = '\uFEFF'
     }
 
     init {
         var currentOffset = 0
+        val bomShift = if (code.startsWith(BYTE_ORDER_MARK)) 1 else 0
         val lines = code.split(NEWLINE_REGEX).toTypedArray()
         for (line in 1..lines.size) {
-            lineOffsets[line] = currentOffset
+            lineOffsets[line] = if (line == 1) currentOffset + bomShift else currentOffset
             currentOffset += lines[line - 1].length + 1
         }
         endOffset = currentOffset - 1

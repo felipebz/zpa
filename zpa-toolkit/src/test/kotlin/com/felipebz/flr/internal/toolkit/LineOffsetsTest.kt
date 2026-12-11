@@ -97,6 +97,26 @@ class LineOffsetsTest {
         }
     }
 
+    @Test
+    fun rangeOfLineOneNodeIgnoresLeadingByteOrderMark() {
+        val text = "\uFEFFalpha beta\ngamma"
+        val lineOffsets = LineOffsets(text)
+        val beta = mockToken(1, 6, "beta")
+        val gamma = mockToken(2, 0, "gamma")
+        assertThat(text.substring(lineOffsets.getStartOffset(beta), lineOffsets.getEndOffset(beta))).isEqualTo("beta")
+        assertThat(text.substring(lineOffsets.getStartOffset(gamma), lineOffsets.getEndOffset(gamma))).isEqualTo("gamma")
+    }
+
+    @Test
+    fun rangeOfLineOneNodeWithoutByteOrderMark() {
+        val text = "alpha beta\ngamma"
+        val lineOffsets = LineOffsets(text)
+        val beta = mockToken(1, 6, "beta")
+        val gamma = mockToken(2, 0, "gamma")
+        assertThat(text.substring(lineOffsets.getStartOffset(beta), lineOffsets.getEndOffset(beta))).isEqualTo("beta")
+        assertThat(text.substring(lineOffsets.getStartOffset(gamma), lineOffsets.getEndOffset(gamma))).isEqualTo("gamma")
+    }
+
     companion object {
         fun mockToken(line: Int, column: Int, value: String?): Token {
             return try {
