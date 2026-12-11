@@ -124,8 +124,8 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
             val newWalker = PlSqlAstWalker(checksToRun)
             newWalker.walk(newVisitorContext, semanticScanCapabilities)
 
-            checksToRun.flatMap {
-                (it as PlSqlCheck).issues().map { issue -> ZpaIssue(inputFile, it, issue) }
+            checksToRun.filterIsInstance<PlSqlCheck>().flatMap {
+                it.issues().map { issue -> ZpaIssue(inputFile, it, issue) }
             }
         }
         // Shared rule checks keep per-file state on the instance: their walks run one at a time.
