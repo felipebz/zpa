@@ -133,11 +133,27 @@ class SchemaQualifiedLookupTest {
 
     @Test
     fun theFirstMatchingPatternGivesTheSchema() {
-        val paths = ProjectSchemaPaths.parse(Path.of("/base"), "test/helper/**=HELPER,test/**=TESTS,*.sql=ROOT")
-        assertThat(paths.schemaOf("/base/test/helper/a/b.sql").map { it.toString() }).hasValue("HELPER")
-        assertThat(paths.schemaOf("/base/test/c.sql").map { it.toString() }).hasValue("TESTS")
-        assertThat(paths.schemaOf("file:///base/x.sql").map { it.toString() }).hasValue("ROOT")
-        assertThat(paths.schemaOf("/base/src/x.sql")).isEmpty
-        assertThat(paths.schemaOf("/elsewhere/test/c.sql")).isEmpty
+        val base = Path.of("base").toAbsolutePath()
+        val paths = ProjectSchemaPaths.parse(base, "test/helper/**=HELPER,test/**=TESTS,*.sql=ROOT")
+        assertThat(paths.schemaOf(base.resolve("test/helper/a/b.sql").toString()).map { it.toString() }).hasValue("HELPER")
+        assertThat(paths.schemaOf(base.resolve("test/c.sql").toString()).map { it.toString() }).hasValue("TESTS")
+        assertThat(paths.schemaOf(base.resolve("x.sql").toUri().toString()).map { it.toString() }).hasValue("ROOT")
+        assertThat(paths.schemaOf(base.resolve("src/x.sql").toString())).isEmpty
+        assertThat(paths.schemaOf(base.resolveSibling("elsewhere").resolve("test/c.sql").toString())).isEmpty
+    }
+
+    @Test
+    fun aFileUriWithEncodedCharactersIsMatchedLikeAPath() {
+        val base = Path.of("base").toAbsolutePath()
+        val paths = ProjectSchemaPaths.parse(base, "my dir/**=SPACED")
+        assertThat(paths.schemaOf(base.resolve("my dir/a/x.sql").toUri().toString()).map { it.toString() }).hasValue("SPACED")
+    }
+
+    @Test
+    fun aBackslashSeparatedRelativePathIsMatchedLikeASlashSeparatedOne() {
+        val paths = ProjectSchemaPaths.parse(Path.of("base").toAbsolutePath(), "test/helper/**=HELPER,test/**=TESTS")
+        assertThat(paths.schemaOf("test\\helper\\a\\b.sql").map { it.toString() }).hasValue("HELPER")
+        assertThat(paths.schemaOf("test\\c.sql").map { it.toString() }).hasValue("TESTS")
+        assertThat(paths.schemaOf("src\\c.sql")).isEmpty
     }
 }
