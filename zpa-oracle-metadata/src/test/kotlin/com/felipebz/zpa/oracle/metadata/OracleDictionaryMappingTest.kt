@@ -245,6 +245,19 @@ class OracleDictionaryMappingTest {
     }
 
     @Test
+    fun originWithoutContainerHasNoSlash() {
+        val legacy = SessionInfo("APP", "APP", "", "LEGACY")
+        val result = OracleDictionaryMapping.assemble(OracleMetadataRequest.builder().schema("APP").build(), legacy, emptyList(), emptyList(), at)
+        assertThat(result.metadata.origin).contains("oracle LEGACY as APP at 2026-01-02T03:04:05Z")
+    }
+
+    @Test
+    fun originWithContainerKeepsDatabaseAndContainer() {
+        val result = OracleDictionaryMapping.assemble(OracleMetadataRequest.builder().schema("APP").build(), session, emptyList(), emptyList(), at)
+        assertThat(result.metadata.origin).contains("oracle FREE/FREEPDB1 as APP at 2026-01-02T03:04:05Z")
+    }
+
+    @Test
     fun ownSchemaIsCompleteAndOtherSchemasAreNot() {
         val request = OracleMetadataRequest.builder().schema("APP").schema("OTHER").relation("THIRD", "T").relation("THIRD", "GONE").build()
         val result = OracleDictionaryMapping.assemble(

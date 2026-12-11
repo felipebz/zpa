@@ -311,7 +311,8 @@ internal object OracleDictionaryMapping {
         argumentsReadIn: Duration = Duration.ZERO,
         standardRoutines: List<String> = emptyList()
     ): OracleMetadataResult {
-        val origin = "oracle ${session.database}/${session.container} as ${session.sessionUser} at $acquiredAt"
+        val database = if (session.container.isBlank()) session.database else "${session.database}/${session.container}"
+        val origin = "oracle $database as ${session.sessionUser} at $acquiredAt"
         val builder = ProjectExternalMetadata.builder(origin)
         val complete = request.schemas.filter { it == session.sessionUser || it in request.completeSchemas }
         complete.forEach { builder.completeSchema(it) }
