@@ -36,7 +36,7 @@ class ProjectSourceRelationsTest {
         val column = snapshot.findColumn(depot, id("parcel"), id("route"), ProjectExternalMetadata.none())
         assertThat(column.status).isEqualTo(Status.FOUND)
         assertThat(column.column.get().nullable).contains(false)
-        assertThat(column.column.get().datatype.get().name).isEqualTo("VARCHAR2(12)")
+        assertThat(column.column.get().datatype.get().toString()).isEqualTo("VARCHAR2[12]")
         // A relation no source creates is never proved absent by the sources.
         assertThat(snapshot.findRelation(depot, id("other"), ProjectExternalMetadata.none()).status).isEqualTo(Status.NOT_COVERED)
     }
@@ -139,7 +139,7 @@ class ProjectSourceRelationsTest {
         assertThat(relation.isColumnsComplete).isTrue()
         val column = snapshot.findColumn(depot, id("crate_ref"), id("ref"), ProjectExternalMetadata.none())
         assertThat(column.status).isEqualTo(Status.FOUND)
-        assertThat(column.column.get().datatype.get().name).isEqualTo("VARCHAR2(20)")
+        assertThat(column.column.get().datatype.get().toString()).isEqualTo("VARCHAR2[20]")
     }
 
     @Test

@@ -54,13 +54,41 @@ internal class SourceRelations private constructor(val byName: Map<Pair<ProjectI
                 ProjectExternalColumn.fromSource(
                     stored(column.name, "column"),
                     if (column.invisible) null else ++position,
-                    column.datatype?.let { ProjectExternalDatatype.of(it, null, null, null, null, null) },
+                    column.datatype?.let(::datatype),
                     if (nullabilityKnown) !column.notNull else null
                 )
             }
             val complete = table.columnsComplete && changes.all { it == TableChange.ADDS_CONSTRAINTS }
             return ProjectExternalRelation.fromSource(key.first, key.second, complete, columns)
         }
+
+        /**
+         * A written datatype as the dictionary describes the column: the length and its unit apart for the character
+         * types and `RAW` (`CHAR` and `NCHAR` alone are 1; `VARCHAR` is `VARCHAR2`), the precision and scale apart for
+         * `NUMBER` (`*` is no precision). The unit of a length written without `CHAR` or `BYTE` depends on the session
+         * that ran the script, so it stays unknown. Any other datatype keeps its written text.
+         */
+        private fun datatype(written: String): ProjectExternalDatatype {
+            val match = SIZED.matchEntire(written) ?: return ProjectExternalDatatype.of(written, null, null, null, null, null)
+            val base = match.groupValues[1].let { if (it == "VARCHAR") "VARCHAR2" else it }
+            val arguments = match.groups[2]?.value?.split(',')?.map { it.trim() }
+            if (base == "NUMBER") {
+                val precision = arguments?.getOrNull(0)?.toIntOrNull()
+                val scale = arguments?.getOrNull(1)?.toIntOrNull() ?: if (precision != null) 0 else null
+                return ProjectExternalDatatype.of(base, null, null, null, precision, scale)
+            }
+            val size = arguments?.singleOrNull()?.split(' ')
+            val length = size?.firstOrNull()?.toIntOrNull() ?: if (arguments == null && base.endsWith("CHAR")) 1 else null
+            val semantics = when {
+                length == null || base == "RAW" -> null
+                base.startsWith("N") || size?.getOrNull(1) == "CHAR" -> ProjectExternalDatatype.LengthSemantics.CHAR
+                size?.getOrNull(1) == "BYTE" -> ProjectExternalDatatype.LengthSemantics.BYTE
+                else -> null
+            }
+            return ProjectExternalDatatype.of(base, null, length, semantics, null, null)
+        }
+
+        private val SIZED = Regex("""(VARCHAR2|VARCHAR|NVARCHAR2|NCHAR|CHAR|RAW|NUMBER)(?:\((.*)\))?""")
 
         /** [name] as Oracle stores it: an unquoted name in upper case, a quoted one as written. */
         private fun stored(name: OracleIdentifier, what: String) = dictionaryIdentifier(name.lookupName, what)
