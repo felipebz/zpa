@@ -29,11 +29,17 @@ public class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
         node.getFirstChildOrNull(DmlGrammar.WHERE_CLAUSE)?.lastChild?.let { where ->
             NullRejectingConditions.conjuncts(where).forEach { condition -> check(condition, node) { context.isOuterJoined(it) } }
         }
-        for (join in from.getDescendants(DmlGrammar.INNER_CROSS_JOIN_CLAUSE)) {
+        for (join in from.getDescendants(DmlGrammar.INNER_CROSS_JOIN_CLAUSE, DmlGrammar.OUTER_JOIN_CLAUSE)) {
             if (join.getFirstAncestorOrNull(DmlGrammar.QUERY_BLOCK) !== node) continue
+            val nullable: (ColumnSource) -> Boolean = when {
+                join.type === DmlGrammar.INNER_CROSS_JOIN_CLAUSE -> { source -> nullableBefore(source, join) || nullableInGroup(source, join) }
+                // A LEFT JOIN takes a row of its right side only when the row meets the condition.
+                outerJoinType(join) === PlSqlKeyword.LEFT -> { source -> nullableInGroup(source, join) }
+                else -> continue
+            }
             val on = join.getFirstChildOrNull(DmlGrammar.ON_OR_USING_EXPRESSION)
                 ?.takeIf { it.firstChild.type === PlSqlKeyword.ON } ?: continue
-            NullRejectingConditions.conjuncts(on.lastChild).forEach { condition -> check(condition, node) { nullableBefore(it, join) } }
+            NullRejectingConditions.conjuncts(on.lastChild).forEach { condition -> check(condition, node, nullable) }
         }
     }
 
@@ -61,18 +67,40 @@ public class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
 
     /**
      * Whether [source] is on the nullable side of an outer join written before [join] in its join list: its part is a
-     * `LEFT` or `FULL` join, or `OUTER APPLY`, or a `RIGHT` or `FULL` join follows its part before [join].
+     * `LEFT` or `FULL` join, or `OUTER APPLY`, or a `RIGHT` or `FULL` join follows its part before [join], or its part
+     * holds a parenthesized group in which an outer join fills it with nulls.
      */
     private fun nullableBefore(source: ColumnSource, join: AstNode): Boolean {
         val list = join.parent.children
-        val part = list.firstOrNull { it === source.node || source.node.hasAncestor(it) } ?: return false
-        val start = list.indexOf(part)
-        val end = list.indexOf(join)
-        if (start >= end) return false
+        return nullableIn(source, list, list.indexOf(join))
+    }
+
+    /** Whether an outer join among the first [end] items of the join list [list] can give nulls for [source]. */
+    private fun nullableIn(source: ColumnSource, list: List<AstNode>, end: Int): Boolean {
+        val start = list.indexOfFirst { it === source.node || source.node.hasAncestor(it) }
+        if (start < 0 || start >= end) return false
+        val part = list[start]
         if (part.type === DmlGrammar.OUTER_JOIN_CLAUSE && outerJoinType(part) in RIGHT_SIDE_NULLS) return true
         if (part.type === DmlGrammar.INNER_CROSS_JOIN_CLAUSE && part.hasDirectChildren(PlSqlKeyword.OUTER)) return true
+        if (nullableInGroup(source, part)) return true
         return list.subList(start + 1, end)
             .any { it.type === DmlGrammar.OUTER_JOIN_CLAUSE && outerJoinType(it) in LEFT_SIDE_NULLS }
+    }
+
+    /** Whether [part] is or joins a parenthesized group in which an outer join can give nulls for [source]. */
+    private fun nullableInGroup(source: ColumnSource, part: AstNode): Boolean {
+        val group = groupOf(part) ?: return false
+        return nullableIn(source, group.children, group.children.size)
+    }
+
+    private fun groupOf(part: AstNode): AstNode? = when (part.type) {
+        DmlGrammar.JOIN_CLAUSE -> part
+        DmlGrammar.DML_TABLE_EXPRESSION_CLAUSE ->
+            part.getFirstChildOrNull(DmlGrammar.JOIN_CLAUSE)
+                ?: part.getFirstChildOrNull(DmlGrammar.DML_TABLE_EXPRESSION_CLAUSE)?.let(::groupOf)
+        DmlGrammar.INNER_CROSS_JOIN_CLAUSE, DmlGrammar.OUTER_JOIN_CLAUSE, DmlGrammar.CROSS_OUTER_APPLY_CLAUSE ->
+            part.getFirstChildOrNull(DmlGrammar.DML_TABLE_EXPRESSION_CLAUSE)?.let(::groupOf)
+        else -> null
     }
 
     private fun outerJoinType(join: AstNode) = join.getFirstChildOrNull(DmlGrammar.OUTER_JOIN_TYPE)?.firstChild?.type

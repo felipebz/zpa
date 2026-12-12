@@ -40,5 +40,29 @@ begin
   select count(*) into n from shelf s left join crate c on c.shelf_id = s.id where s.n not between 1 and c.hi;
   select count(*) into n from shelf s left join crate c on c.shelf_id = s.id where c.lo not between 1 and 10; -- Noncompliant
   select count(*) into n from shelf s left join crate c on c.shelf_id = s.id where s.n between c.lo and 10; -- Noncompliant
+  -- An outer join in parentheses: the rows it adds reach the joins and the WHERE after the group.
+  select count(*) into n from (shelf s left join crate c on c.shelf_id = s.id) join label l on l.id = c.label_id; -- Noncompliant {{This condition discards the rows the outer join adds for "c"; move it to the ON clause or allow null.}}
+  select count(*) into n from ((shelf s left join crate c on c.shelf_id = s.id)) join label l on l.id = c.label_id; -- Noncompliant
+  select count(*) into n from (label l right join crate c on c.label_id = l.id) join shelf s on s.id = l.id; -- Noncompliant
+  select count(*) into n from (shelf s left join crate c on c.shelf_id = s.id) where c.color = 'RED'; -- Noncompliant
+  -- The preserved side of the outer join in the group.
+  select count(*) into n from (crate c left join shelf s on s.id = c.shelf_id) join label l on l.id = c.label_id;
+  select count(*) into n from (shelf s left join crate c on c.shelf_id = s.id) join label l on l.id = s.id;
+  -- The same group as the table reference of a join.
+  select count(*) into n from shelf s join (crate c left join label l on l.id = c.label_id) on c.shelf_id = s.id join shelf s2 on s2.id = l.id; -- Noncompliant
+  select count(*) into n from shelf s left join (crate c left join label l on l.id = c.label_id) on c.shelf_id = s.id join shelf s2 on s2.id = l.id; -- Noncompliant
+  select count(*) into n from shelf s cross join (crate c left join label l on l.id = c.label_id) join shelf s2 on s2.id = l.id; -- Noncompliant
+  select count(*) into n from shelf s join ((crate c left join label l on l.id = c.label_id)) on c.shelf_id = s.id join shelf s2 on s2.id = l.id; -- Noncompliant
+  select count(*) into n from shelf s join (crate c left join label l on l.id = c.label_id) on c.shelf_id = s.id where l.id = 5; -- Noncompliant
+  select count(*) into n from shelf s join (crate c left join label l on l.id = c.label_id) on l.id = s.code; -- Noncompliant
+  select count(*) into n from shelf s join (label l left join crate c on c.label_id = l.id) on l.id = s.code join shelf s2 on s2.id = l.id;
+  select count(*) into n from shelf s join (crate c left join label l on l.id = c.label_id) on c.shelf_id = s.id;
+  -- The group on the right of a LEFT JOIN: a row of the group joins only when it meets the ON.
+  select count(*) into n from shelf s left join (crate c left join label l on l.id = c.label_id) on l.id = s.code; -- Noncompliant
+  select count(*) into n from shelf s left outer join ((crate c left join label l on l.id = c.label_id)) on l.id = s.code; -- Noncompliant
+  select count(*) into n from (crate c left join label l on l.id = c.label_id) left join shelf s on l.id = s.code;
+  select count(*) into n from shelf s right join (crate c left join label l on l.id = c.label_id) on l.id = s.code;
+  select count(*) into n from shelf s full join (crate c left join label l on l.id = c.label_id) on l.id = s.code;
+  select count(*) into n from shelf s left join (crate c left join label l on l.id = c.label_id) on l.id = s.code or l.id is null;
 end;
 /
