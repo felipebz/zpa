@@ -1,14 +1,15 @@
 package com.felipebz.zpa
 
-import org.gradle.api.publish.maven.MavenPublication
-import org.gradle.kotlin.dsl.create
-import org.gradle.kotlin.dsl.get
-import org.gradle.kotlin.dsl.register
-
 plugins {
     id("maven-publish")
     id("org.jetbrains.dokka-javadoc")
     id("signing")
+}
+
+dokka {
+    dokkaPublications.configureEach {
+        failOnWarning.set(true)
+    }
 }
 
 val dokka = tasks.register<Jar>("dokka") {
