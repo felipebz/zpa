@@ -46,7 +46,7 @@ internal class LocalSpecificationMember(val kind: LocalDeclarationKind, val line
  * An unqualified name in SQL also carries the column gap, and is decided as with the specification in the file, wrapped:
  * when the specification does not declare it, the column gap over an absent name, or [LocalResolution.SqlColumnOrLocal]
  * for a declaration of the body; when only the specification declares it, once, the column gap over
- * [LocalResolution.SpecificationMember], described in [sqlSpecificationMembers]. Otherwise its gaps stay.
+ * [LocalResolution.SpecificationMember]. Otherwise its gaps stay.
  *
  * For a qualified name, the first segment is decided this way; when it is the package's own name, the second segment
  * (a member of the body and specification) too, where "absent" is the member lookup's own `Undeclared`. Later

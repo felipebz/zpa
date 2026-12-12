@@ -281,9 +281,9 @@ internal class LocalColumnBindings(
     /**
      * `q.col`, `schema.t.col`: the column of the sources the qualifier names, a group at a time ([qualifierGroups]); in a
      * group, the one source that is not known to lack it, several being ORA-00918; null when no qualifier matches. A
-     * group whose sources are all known to lack the column passes the name to the next one. A source whose columns are
-     * not known takes it with what the rest of the walk reads were it to lack the column, else [lackingIn] or its own
-     * missing column.
+     * group whose sources are all known to lack the column passes the name to the next one. For a source with
+     * unknown columns, [Capture.Found.unverified] records how the name would resolve without that column. If no
+     * other source takes the name, [Capture.Lacking] identifies the innermost matching source.
      */
     private fun qualified(name: AstNode, start: AstNode?, names: List<OracleIdentifier>): Capture? =
         qualified(names, qualifierGroups(name, start, names), 0, null)

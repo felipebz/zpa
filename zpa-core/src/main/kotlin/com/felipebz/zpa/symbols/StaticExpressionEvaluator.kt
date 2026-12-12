@@ -70,8 +70,8 @@ internal class StaticExpressionEvaluator {
 }
 
 /**
- * Literals, parentheses, unary signs and `+ - * /` over numbers. A `VARIABLE_NAME` or `MEMBER_EXPRESSION` is valued by
- * the caller's [name] function; anything else has no value.
+ * Literals, parentheses, unary signs and `+ - * /` over numbers. The caller supplies the `name` callback to
+ * [evaluate] or [integer] to resolve a `VARIABLE_NAME` or `MEMBER_EXPRESSION`. Anything else has no value.
  */
 internal object StaticArithmetic {
     fun evaluate(node: AstNode?, name: (AstNode) -> BigDecimal?): BigDecimal? {

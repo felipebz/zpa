@@ -11,7 +11,7 @@ import java.util.*
 /**
  * An `ALL_TYPES` row with what the type itself declares: its attributes (`ALL_TYPE_ATTRS`) and methods
  * (`ALL_TYPE_METHODS`, `ALL_METHOD_PARAMS`, `ALL_METHOD_RESULTS`), neither inherited ones. What a subtype inherits is
- * read from its [supertype], whose own declarations follow the same rule. Names are exact dictionary names.
+ * read from the supertype identified by [supertypeOwner] and [supertypeName]. Names are exact dictionary names.
  */
 @ZpaExperimentalApi
 public class ProjectExternalObjectType private constructor(
