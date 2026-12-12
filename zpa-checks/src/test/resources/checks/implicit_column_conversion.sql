@@ -22,6 +22,11 @@ begin
   select count(*) into n from box_tag where tag = 10; -- Noncompliant
   select count(*) into n from crate where code = v_id; -- Noncompliant
   select count(*) into n from box_tag where tag = v_weight; -- Noncompliant
+  -- A signed numeric literal is a number too.
+  select count(*) into n from crate where code = -10; -- Noncompliant {{Oracle converts column "CODE" to a number to compare it: an index on it is not used, and a value that is not a number raises ORA-01722.}}
+  select count(*) into n from crate where +10 < code; -- Noncompliant
+  select count(*) into n from crate where code in ('A', -20); -- Noncompliant
+  select count(*) into n from crate where code between -20 and -10; -- Noncompliant
 
   -- Not reported.
   select count(*) into n from crate where code = '10';
@@ -36,6 +41,8 @@ begin
   select count(*) into n from crate where code = any (10, 20);
   select count(*) into n from crate where code in (select id from bin);
   select count(*) into n from box_tag where weight = '10';
+  select count(*) into n from crate where id = -10;
+  select count(*) into n from crate where id = +10;
   update crate set code = 10 where id = 1;
   insert into crate (code) values (10);
   select id into v_code from crate where id = 1;

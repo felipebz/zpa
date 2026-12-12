@@ -61,8 +61,11 @@ public class ImplicitColumnConversionCheck : AbstractBaseCheck() {
         return column.name.originalSpelling.trim('"')
     }
 
-    /** What [value] is when it is proven to be a number or a datetime: a literal, or a name of that type. */
+    /** What [value] is when it is proven to be a number or a datetime: a literal, a signed numeric literal, or a name of that type. */
     private fun targetOf(value: AstNode): Target? {
+        if (value.type === PlSqlGrammar.UNARY_EXPRESSION && value.firstChild.type in SIGNS) {
+            return Target.NUMBER.takeIf { value.lastChild.type === PlSqlGrammar.LITERAL && value.lastChild.firstChild.type === PlSqlGrammar.NUMERIC_LITERAL }
+        }
         val literal = if (value.type === PlSqlGrammar.LITERAL) value.firstChild else value
         return when (literal.type) {
             PlSqlGrammar.NUMERIC_LITERAL -> Target.NUMBER
@@ -90,6 +93,7 @@ public class ImplicitColumnConversionCheck : AbstractBaseCheck() {
 
     private companion object {
         val NUMERIC_TYPES = setOf("NUMBER", "FLOAT", "INTEGER", "BINARY_FLOAT", "BINARY_DOUBLE")
+        val SIGNS = setOf(PlSqlPunctuator.MINUS, PlSqlPunctuator.PLUS)
         val CLAUSES = arrayOf(
             DmlGrammar.WHERE_CLAUSE, DmlGrammar.HAVING_CLAUSE, DmlGrammar.ON_OR_USING_EXPRESSION,
             DmlGrammar.START_WITH_CLAUSE, DmlGrammar.CONNECT_BY_CLAUSE
