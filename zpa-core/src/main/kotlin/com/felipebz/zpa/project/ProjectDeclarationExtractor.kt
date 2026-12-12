@@ -48,7 +48,9 @@ internal class ProjectFileExtraction(
     val synonyms: List<SourceSynonym> = emptyList(),
     val tables: SourceTables = SourceTables.EMPTY,
     /** The file's statements that create or remove a schema object, in file order. */
-    val statements: List<FileStatement> = emptyList()
+    val statements: List<FileStatement> = emptyList(),
+    /** The bodies of the file's procedures, read from their tokens, by the declaration each one implements. */
+    val procedureBodies: Map<ProjectDeclaration, ProcedureBody> = emptyMap()
 ) {
     val omittedStandaloneCallables: Set<QualifiedName> = Collections.unmodifiableSet(HashSet(omittedStandaloneCallables))
 }

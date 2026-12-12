@@ -20,16 +20,17 @@ internal class UnitDispatcher(fileId: FileId, tokens: List<Token>, private val d
     private val typeReferences = TypeReferences(stream)
     private val collectionElements = CollectionElementSyntax(stream, datatypeShape, typeReferences)
     private val bodyBoundaries = BodyBoundaryScanner(stream)
+    private val procedureFlows = ProcedureFlowReader(stream, bodyBoundaries)
     private val initializerShape = InitializerShape(stream)
     private val packageValues = PackageValueRecognizer(stream, datatypeShape, typeReferences, initializerShape)
     private val callSpecifications = CallSpecificationScanner(stream, datatypeShape)
     private val memberParser = PackageMemberParser(stream, typeReferences, collectionElements, datatypeShape, callSpecifications)
     private val schemaUnits = SchemaUnitExtractor(stream, typeReferences, bounds, collectionElements, ObjectMethodSyntax(stream, typeReferences, memberParser), discardedText)
     private val callableProperties = CallableProperties(stream)
-    private val packageBodies = PackageBodyExtractor(stream, bodyBoundaries, memberParser, typeReferences, bounds, discardedText)
+    private val packageBodies = PackageBodyExtractor(stream, bodyBoundaries, memberParser, typeReferences, bounds, discardedText, procedureFlows)
     private val packageSpecifications = PackageSpecificationExtractor(stream, bounds, packageValues, memberParser, discardedText)
     private val standaloneCallables = StandaloneCallableExtractor(
-        stream, bounds, datatypeShape, typeReferences, callableProperties, callSpecifications, bodyBoundaries
+        stream, bounds, datatypeShape, typeReferences, callableProperties, callSpecifications, bodyBoundaries, procedureFlows
     )
     private val tables = TableExtractor(stream, bounds, discardedText)
 
@@ -55,7 +56,8 @@ internal class UnitDispatcher(fileId: FileId, tokens: List<Token>, private val d
         statements += drops()
         return ProjectFileExtraction(
             immutableList(result), standaloneCallables.omittedNames, alteredTypes(), immutableList(bodies), synonyms(),
-            SourceTables(createdTables, tables.alteredTables()), immutableList(statements.sortedBy { it.first }.map { it.second })
+            SourceTables(createdTables, tables.alteredTables()), immutableList(statements.sortedBy { it.first }.map { it.second }),
+            procedureFlows.bodies
         )
     }
 

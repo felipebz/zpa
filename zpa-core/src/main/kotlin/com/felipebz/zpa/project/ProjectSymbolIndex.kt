@@ -22,6 +22,7 @@ public class ProjectSymbolIndexBuilder {
     private val tablesByFile = ConcurrentHashMap<FileId, List<SourceTable>>()
     private val alteredTablesByFile = ConcurrentHashMap<FileId, List<AlteredTable>>()
     private val statementsByFile = ConcurrentHashMap<FileId, List<FileStatement>>()
+    private val procedureBodiesByFile = ConcurrentHashMap<FileId, Map<ProjectDeclaration, ProcedureBody>>()
     private val schemasByFile = ConcurrentHashMap<FileId, OracleIdentifier>()
     private val configuredSchemas = HashSet<OracleIdentifier>()
 
@@ -52,7 +53,8 @@ public class ProjectSymbolIndexBuilder {
         packageBodies: List<PackageBodyMemberNames> = emptyList(),
         synonyms: List<SourceSynonym> = emptyList(),
         tables: SourceTables = SourceTables.EMPTY,
-        statements: List<FileStatement> = emptyList()
+        statements: List<FileStatement> = emptyList(),
+        procedureBodies: Map<ProjectDeclaration, ProcedureBody> = emptyMap()
     ) {
         require(declarations.all { it.fileId == fileId }) {
             "All declarations added for a file must have the same FileId"
@@ -71,6 +73,7 @@ public class ProjectSymbolIndexBuilder {
         if (tables.created.isNotEmpty()) tablesByFile[fileId] = immutableList(tables.created)
         if (tables.altered.isNotEmpty()) alteredTablesByFile[fileId] = immutableList(tables.altered)
         if (statements.isNotEmpty()) statementsByFile[fileId] = immutableList(statements)
+        if (procedureBodies.isNotEmpty()) procedureBodiesByFile[fileId] = procedureBodies
     }
 
     public fun build(): ProjectSymbolIndex {
@@ -86,10 +89,15 @@ public class ProjectSymbolIndexBuilder {
             )
         }
         val omittedStandaloneCallables = omittedStandaloneCallablesByFile.values.flatMapTo(HashSet()) { it }
+        val procedureBodies = HashMap<ProjectDeclaration, ProcedureBody>()
+        occurrencesByFile.forEach { (fileId, occurrences) ->
+            val bodies = procedureBodiesByFile[fileId] ?: return@forEach
+            occurrences.forEach { occurrence -> bodies[occurrence.declaration]?.let { procedureBodies[occurrence.declaration] = it } }
+        }
         return ProjectSymbolIndex(
             occurrencesByFile.keys.toList(), occurrencesByFile, omittedStandaloneCallables, AlteredTypes.merge(alteredTypesByFile.values),
             HashMap(schemasByFile), HashSet(configuredSchemas), HashMap(packageBodiesByFile), HashMap(synonymsByFile),
-            SourceRelations.of(tablesByFile, alteredTablesByFile, schemasByFile)
+            SourceRelations.of(tablesByFile, alteredTablesByFile, schemasByFile), procedureBodies
         )
     }
 }
@@ -132,9 +140,10 @@ public class ProjectSymbolIndex private constructor(
         configuredSchemas: Set<OracleIdentifier> = emptySet(),
         packageBodiesByFile: Map<FileId, List<PackageBodyMemberNames>> = emptyMap(),
         synonymsByFile: Map<FileId, List<SourceSynonym>> = emptyMap(),
-        relations: SourceRelations = SourceRelations.NONE
+        relations: SourceRelations = SourceRelations.NONE,
+        procedureBodies: Map<ProjectDeclaration, ProcedureBody> = emptyMap()
     ) : this(
-        Tables(fileIds, fileOccurrences, omittedStandaloneCallables, alteredTypes, schemasByFile, configuredSchemas, packageBodiesByFile, synonymsByFile, relations),
+        Tables(fileIds, fileOccurrences, omittedStandaloneCallables, alteredTypes, schemasByFile, configuredSchemas, packageBodiesByFile, synonymsByFile, relations, procedureBodies),
         null, null
     )
 
@@ -148,7 +157,8 @@ public class ProjectSymbolIndex private constructor(
         configuredSchemas: Set<OracleIdentifier>,
         packageBodiesByFile: Map<FileId, List<PackageBodyMemberNames>>,
         synonymsByFile: Map<FileId, List<SourceSynonym>>,
-        val relations: SourceRelations
+        val relations: SourceRelations,
+        val procedureBodies: Map<ProjectDeclaration, ProcedureBody>
     ) {
         val fileIds: List<FileId> = immutableList(fileIds)
         val occurrencesByFile: Map<FileId, List<IndexedDeclaration>> = fileOccurrences.toMap()
@@ -278,6 +288,11 @@ public class ProjectSymbolIndex private constructor(
     public val fileIds: List<FileId> get() = tables.fileIds
     internal val omittedStandaloneCallables: Set<QualifiedName> get() = tables.omittedStandaloneCallables
     internal val alteredTypes: AlteredTypes get() = tables.alteredTypes
+
+    private val ownProcedureFlows: ProcedureFlows? = if (rootIndex == null) ProcedureFlows(this, tables.procedureBodies) else null
+
+    /** Whether a call to a procedure of the project returns, answered by the root index for all its schema views. */
+    internal val procedureFlows: ProcedureFlows get() = ownProcedureFlows ?: checkNotNull(rootIndex).procedureFlows
 
     /** The `CREATE SYNONYM` statements of the sources by owner (`PUBLIC` for a public one) and name. */
     @OptIn(ZpaExperimentalApi::class)

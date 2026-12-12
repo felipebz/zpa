@@ -29,7 +29,8 @@ internal class StandaloneCallableExtractor(
     private val typeReferences: TypeReferences,
     private val callableProperties: CallableProperties,
     private val callSpecifications: CallSpecificationScanner,
-    private val bodyBoundaries: BodyBoundaryScanner
+    private val bodyBoundaries: BodyBoundaryScanner,
+    private val procedureFlows: ProcedureFlowReader
 ) {
     /**
      * Names of units whose strict `CREATE ... PROCEDURE|FUNCTION name` heading was read but which produced no fact
@@ -90,10 +91,9 @@ internal class StandaloneCallableExtractor(
         val index = callableProperties.skipPropertiesStrict(start, limit, function = false)?.next ?: return null
         if (!stream.isKeyword(index, "IS") && !stream.isKeyword(index, "AS")) return null
         val end = strictImplementationEnd(index + 1, limit) ?: return null
-        return ParsedUnit(
-            listOf(StandaloneProcedureDeclaration(name, parameters, stream.fileId, stream.range(create, end))),
-            end + 1
-        )
+        val declaration = StandaloneProcedureDeclaration(name, parameters, stream.fileId, stream.range(create, end))
+        procedureFlows.record(declaration, index + 1, end, parameters, null)
+        return ParsedUnit(listOf(declaration), end + 1)
     }
 
     /** Function: RETURN datatype, properties, then an implementation or a terminal `;`. */

@@ -57,7 +57,7 @@ public class ProjectIndexPreparation private constructor(
                     ?: ProjectFileExtraction(extractor.extract(source.fileId, source.contents()), emptySet())
                 builder.add(
                     source.fileId, extraction.declarations, extraction.omittedStandaloneCallables, extraction.alteredTypes, extraction.packageBodies,
-                    extraction.synonyms, extraction.tables, extraction.statements
+                    extraction.synonyms, extraction.tables, extraction.statements, extraction.procedureBodies
                 )
             } catch (e: Exception) {
                 // Pass 2 remains independent, while the result records that this file did

@@ -11,6 +11,7 @@ import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlTokenType
 import com.felipebz.zpa.api.annotations.*
+import com.felipebz.zpa.api.project.ProjectCallCompletion
 import com.felipebz.zpa.api.semantics.CallBinding
 import com.felipebz.zpa.api.semantics.LocalCallStatus
 import com.felipebz.zpa.typeIs
@@ -91,6 +92,7 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
             for ((index, statement) in list.withIndex()) {
                 when (statement(statement.firstChild)) {
                     Flow.STOPS -> return Flow.STOPS
+                    Flow.RETURNS -> return Flow.RETURNS
                     Flow.UNKNOWN -> if (index == list.lastIndex) return Flow.UNKNOWN
                     Flow.CONTINUES -> Unit
                 }
@@ -99,19 +101,29 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
         }
 
         private fun statement(node: AstNode): Flow = when (node.type) {
-            PlSqlGrammar.RETURN_STATEMENT, PlSqlGrammar.RAISE_STATEMENT -> Flow.STOPS
+            PlSqlGrammar.RETURN_STATEMENT -> if (visiting.isEmpty()) Flow.STOPS else Flow.RETURNS
+            PlSqlGrammar.RAISE_STATEMENT -> Flow.STOPS
             // Execution goes on after the loop, or to the next iteration: not to the next statement.
             PlSqlGrammar.EXIT_STATEMENT, PlSqlGrammar.CONTINUE_STATEMENT -> Flow.of(node.hasDirectChildren(PlSqlKeyword.WHEN))
-            PlSqlGrammar.IF_STATEMENT ->
-                if (node.hasDirectChildren(PlSqlGrammar.ELSE_CLAUSE)) any(branches(node)) else Flow.CONTINUES
+            PlSqlGrammar.IF_STATEMENT -> when {
+                node.hasDirectChildren(PlSqlGrammar.ELSE_CLAUSE) -> any(branches(node))
+                visiting.isNotEmpty() && any(branches(node)) == Flow.RETURNS -> Flow.RETURNS
+                else -> Flow.CONTINUES
+            }
             // Without ELSE, Oracle raises CASE_NOT_FOUND when no branch is taken.
             PlSqlGrammar.CASE_STATEMENT -> any(node.getChildren(PlSqlGrammar.STATEMENTS))
-            PlSqlGrammar.LOOP_STATEMENT -> Flow.of(exits(node))
-            PlSqlGrammar.WHILE_STATEMENT ->
-                Flow.of(!alwaysTrue(node.children[node.children.indexOfFirst { it.type === PlSqlKeyword.WHILE } + 1]) || exits(node))
+            PlSqlGrammar.LOOP_STATEMENT, PlSqlGrammar.WHILE_STATEMENT, PlSqlGrammar.FOR_STATEMENT -> loop(node)
             PlSqlGrammar.BLOCK_STATEMENT -> section(node.getFirstChild(PlSqlGrammar.STATEMENTS_SECTION))
             PlSqlGrammar.CALL_STATEMENT -> call(node)
             else -> Flow.CONTINUES
+        }
+
+        private fun loop(node: AstNode): Flow {
+            if (visiting.isNotEmpty() && completes(node.getFirstChild(PlSqlGrammar.STATEMENTS)) == Flow.RETURNS) return Flow.RETURNS
+            if (node.type === PlSqlGrammar.FOR_STATEMENT) return Flow.CONTINUES
+            if (node.type === PlSqlGrammar.WHILE_STATEMENT &&
+                !alwaysTrue(node.children[node.children.indexOfFirst { it.type === PlSqlKeyword.WHILE } + 1])) return Flow.CONTINUES
+            return Flow.of(exits(node))
         }
 
         /** The flow after one of several paths: on if any path goes on, else unknown if any path is unknown. */
@@ -148,27 +160,39 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
             loop.getChildren(PlSqlGrammar.LABEL).any { it.getFirstChild(PlSqlGrammar.IDENTIFIER_NAME).tokenValue.uppercase() == label }
 
         /**
-         * A call that raises itself stops; one bound to a procedure of this file has the flow of that body. Any other
-         * call is one this does not see into, and whether it returns is unknown.
+         * A call that raises itself stops; one bound to a procedure of this file has the flow of that body, and one
+         * bound to a procedure of another file, or to a package Oracle supplies, the flow the project gives it
+         * ([com.felipebz.zpa.api.project.ProjectSnapshot.callCompletion]). Whether any other call returns is unknown.
          */
         private fun call(statement: AstNode): Flow {
             if (CheckUtils.isTerminationStatement(statement)) return Flow.STOPS
             val target = statement.children.firstOrNull { it.type !== PlSqlGrammar.LABEL } ?: return Flow.UNKNOWN
             if (target.type === PlSqlGrammar.METHOD_CALL && CheckUtils.isTerminationStatement(target)) return Flow.STOPS
             val name = if (target.type === PlSqlGrammar.METHOD_CALL) target.firstChild else target
-            val binding = context.callBinding(name) as? CallBinding.Local ?: return Flow.UNKNOWN
-            if (binding.status != LocalCallStatus.RESOLVED) return Flow.UNKNOWN
+            val binding = context.callBinding(name)
+            if (binding is CallBinding.Project) return project(projectAnalysis().snapshot.callCompletion(binding.resolution))
+            if (binding !is CallBinding.Local || binding.status != LocalCallStatus.RESOLVED) return Flow.UNKNOWN
             val declaration = binding.selected ?: return Flow.UNKNOWN
             if (declaration.fileId != null) return Flow.UNKNOWN
             val procedure = declarations[declaration.line to declaration.column] ?: return Flow.UNKNOWN
             return procedure(procedure)
         }
 
+        private fun project(completion: ProjectCallCompletion): Flow = when (completion) {
+            ProjectCallCompletion.RETURNS -> Flow.CONTINUES
+            ProjectCallCompletion.NEVER_RETURNS -> Flow.STOPS
+            ProjectCallCompletion.UNKNOWN -> Flow.UNKNOWN
+        }
+
         private fun procedure(procedure: AstNode): Flow = procedures[procedure] ?: run {
             val section = procedure.getFirstChildOrNull(PlSqlGrammar.STATEMENTS_SECTION)
+            if (section != null && !analyzable(procedure, section)) return Flow.UNKNOWN
             // A recursive call is taken to complete normally.
-            if (section == null || !analyzable(procedure, section) || !visiting.add(procedure)) return Flow.CONTINUES
-            val flow = section(section)
+            if (section == null || !visiting.add(procedure)) return Flow.CONTINUES
+            val flow = when (val end = section(section)) {
+                Flow.RETURNS -> Flow.CONTINUES
+                else -> end
+            }
             visiting.remove(procedure)
             procedures[procedure] = flow
             flow
@@ -177,12 +201,13 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
 
     /** Whether execution reaches the point after a statement: it does, it does not, or a call it depends on is unseen. */
     private enum class Flow {
-        CONTINUES, STOPS, UNKNOWN;
+        CONTINUES, STOPS, UNKNOWN, RETURNS;
 
         companion object {
             fun of(continues: Boolean) = if (continues) CONTINUES else STOPS
 
             fun join(flows: List<Flow>): Flow = when {
+                RETURNS in flows -> RETURNS
                 CONTINUES in flows -> CONTINUES
                 UNKNOWN in flows -> UNKNOWN
                 else -> STOPS

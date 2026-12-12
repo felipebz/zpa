@@ -630,6 +630,32 @@ public class ProjectSnapshot private constructor(
     }
 
     /**
+     * Whether execution comes back after the call statement [resolution] binds, as the bodies of the project show it:
+     * - a call bound to one procedure ([ProjectTypedCallResolution.Status.RESOLVED]) has the flow of its body, a package
+     *   procedure's through the body of its package: [ProjectCallCompletion.NEVER_RETURNS] when every path of the body
+     *   raises (`RAISE`, `RAISE_APPLICATION_ERROR`, a call that never returns) or loops without an exit,
+     *   [ProjectCallCompletion.RETURNS] when some path completes. A recursive call is taken to complete.
+     * - a call to a procedure of a package Oracle supplies (`DBMS_*`, `UTL_*`, with or without `SYS.`) when the project
+     *   holds no package of that name returns, except `DBMS_STANDARD.RAISE_APPLICATION_ERROR`, which never does.
+     *
+     * [ProjectCallCompletion.UNKNOWN] answers the rest: a call that binds no single procedure, a procedure the project
+     * has no body for, a body with a GOTO or a conditional-compilation selection the settings do not decide, a body
+     * whose flow depends on a call that is itself unknown, and a project that is not prepared.
+     */
+    public fun callCompletion(resolution: ProjectTypedCallResolution): ProjectCallCompletion {
+        if (preparationState == ProjectPreparationState.NOT_PREPARED) return ProjectCallCompletion.UNKNOWN
+        val index = preparationResult.index
+        val flow = resolution.selected.map { selected ->
+            occurrenceOf(selected.declaration.id)?.declaration?.let(index.procedureFlows::ofDeclaration) ?: Flow.UNKNOWN
+        }.orElseGet { OracleSuppliedPackages.flow(resolution.structural.target.name.name, index) ?: Flow.UNKNOWN }
+        return when (flow) {
+            Flow.CONTINUES -> ProjectCallCompletion.RETURNS
+            Flow.STOPS -> ProjectCallCompletion.NEVER_RETURNS
+            Flow.UNKNOWN -> ProjectCallCompletion.UNKNOWN
+        }
+    }
+
+    /**
      * Whether no schema object is named [name] for a name written in a unit compiling in [schema]: no project unit may
      * be an object of [schema], and [metadata] holds [schema] and the public synonyms complete, with no object or public
      * synonym of that name. False when a project source failed.

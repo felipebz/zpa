@@ -21,7 +21,8 @@ class StandaloneCallableExtractorTest {
         private val shape = DatatypeShape(stream)
         val extractor = StandaloneCallableExtractor(
             stream, UnitBounds(stream), shape, TypeReferences(stream), CallableProperties(stream),
-            CallSpecificationScanner(stream, shape), BodyBoundaryScanner(stream)
+            CallSpecificationScanner(stream, shape), BodyBoundaryScanner(stream),
+            ProcedureFlowReader(stream, BodyBoundaryScanner(stream))
         )
     }
 

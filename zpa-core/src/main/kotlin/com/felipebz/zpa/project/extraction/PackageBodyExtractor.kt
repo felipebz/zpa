@@ -19,7 +19,8 @@ internal class PackageBodyExtractor(
     private val memberParser: PackageMemberParser,
     private val typeReferences: TypeReferences,
     private val bounds: UnitBounds,
-    private val discardedText: DiscardedSourceText
+    private val discardedText: DiscardedSourceText,
+    private val procedureFlows: ProcedureFlowReader
 ) {
     private val nameRecorder = MemberNameRecorder(stream)
 
@@ -184,7 +185,7 @@ internal class PackageBodyExtractor(
                 stream.fileId,
                 stream.range(index, implementationEnd),
                 DeclarationRole.BODY
-            )
+            ).also { procedureFlows.record(it, header.index + 1, implementationEnd, parameters, owner) }
         }
         return ParsedBodySubprogram(declaration, implementationEnd + 1)
     }
