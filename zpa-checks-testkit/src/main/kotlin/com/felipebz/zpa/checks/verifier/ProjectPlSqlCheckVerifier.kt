@@ -7,6 +7,8 @@ package com.felipebz.zpa.checks.verifier
 
 import com.felipebz.zpa.api.PlSqlFile
 import com.felipebz.zpa.api.checks.PlSqlCheck
+import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.ProjectExternalContext
 import com.felipebz.zpa.metadata.FormsMetadata
 import com.felipebz.zpa.parser.PlSqlParser
 import com.felipebz.zpa.project.*
@@ -30,12 +32,29 @@ public class ProjectPlSqlCheckVerifier private constructor() {
          */
         @JvmStatic
         @JvmOverloads
+        @OptIn(ZpaExperimentalApi::class)
         public fun verify(
             sources: Collection<ProjectTestSource>,
             check: PlSqlCheck,
             metadata: FormsMetadata? = null,
             conditionalCompilation: ConditionalCompilationSettings = ConditionalCompilationSettings.NONE,
             errorRecovery: Boolean = true
+        ): Unit = verifyPrepared(sources, check, metadata, conditionalCompilation, errorRecovery, ProjectExternalContext.none())
+
+        /** As [verify], with [externalContext] giving the preparation its metadata and each file's schema. */
+        @JvmStatic
+        @ZpaExperimentalApi
+        public fun verifyWithExternalContext(sources: Collection<ProjectTestSource>, check: PlSqlCheck, externalContext: ProjectExternalContext): Unit =
+            verifyPrepared(sources, check, null, ConditionalCompilationSettings.NONE, true, externalContext)
+
+        @OptIn(ZpaExperimentalApi::class)
+        private fun verifyPrepared(
+            sources: Collection<ProjectTestSource>,
+            check: PlSqlCheck,
+            metadata: FormsMetadata?,
+            conditionalCompilation: ConditionalCompilationSettings,
+            errorRecovery: Boolean,
+            externalContext: ProjectExternalContext
         ) {
             require(sources.isNotEmpty()) { "At least one project source is required" }
             require(sources.map { it.fileName }.distinct().size == sources.size) {
@@ -50,7 +69,8 @@ public class ProjectPlSqlCheckVerifier private constructor() {
             val projectSources = sources.map { source ->
                 ProjectSource(FileId(source.fileName)) { source.contents }
             }
-            val preparation = ProjectIndexPreparation(ProjectDeclarationExtractor(configuration)).prepare(projectSources, concurrent = false)
+            val preparation = ProjectIndexPreparation.withSchemas(ProjectDeclarationExtractor(configuration), externalContext)
+                .prepare(projectSources, concurrent = false)
             val scanner = AstScanner(
                 checks = emptyList(),
                 formsMetadata = metadata,

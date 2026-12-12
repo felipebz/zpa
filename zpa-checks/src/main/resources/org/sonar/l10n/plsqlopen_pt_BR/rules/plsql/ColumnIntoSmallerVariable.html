@@ -6,11 +6,8 @@ muda.
 </p>
 
 <p>
-Esta regra usa os metadados de tabelas e views lidos do banco de dados, e não reporta nada sem eles. Uma variável de
-texto ou <code>RAW</code> é reportada quando seu tamanho é menor que o da coluna, qualquer que seja a unidade de cada
-uma. Um número é reportado quando tem menos dígitos antes da vírgula que a coluna: uma escala menor apenas arredonda o
-valor. Uma variável cujo tamanho não está escrito, ou está escrito como uma expressão que a análise não avalia, não é
-reportada.
+Os tamanhos das colunas vêm dos metadados do banco de dados ou, sem eles, dos <code>CREATE TABLE</code> do projeto. Um
+destino sem tamanho declarado não é reportado.
 </p>
 
 <!-- section: fix -->

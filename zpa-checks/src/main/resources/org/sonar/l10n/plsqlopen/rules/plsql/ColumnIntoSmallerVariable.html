@@ -6,10 +6,8 @@ changes.
 </p>
 
 <p>
-This rule uses the table and view metadata read from the database, and reports nothing without it. A text or
-<code>RAW</code> variable is reported when its length is less than the column's, whatever unit each counts in. A number
-is reported when it has fewer digits before the point than the column: a smaller scale only rounds the value. A
-variable whose size is not written, or is written as an expression the analysis does not evaluate, is not reported.
+The column sizes come from the database metadata or, without it, from the <code>CREATE TABLE</code> statements in the
+project. A target whose size is not declared is not reported.
 </p>
 
 <!-- section: fix -->

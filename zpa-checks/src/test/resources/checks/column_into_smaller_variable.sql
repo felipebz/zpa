@@ -56,3 +56,47 @@ begin
   select qty into v_pad from crate where id = p_id;
 end;
 /
+create package pk_shape as
+  subtype t_short is varchar2(5);
+  subtype t_long is varchar2(10);
+  subtype t_text is varchar2;
+end;
+/
+create package body pk_shape as
+  procedure run_targets(p_id number) is
+    type t_codes is table of varchar2(5);
+    type t_wide_codes is table of varchar2(10);
+    type t_row is record (code varchar2(5), qty number(6));
+    type t_wide_row is record (code varchar2(10), qty number(6));
+    type t_rows is table of t_row;
+    type t_wide_rows is table of t_wide_row;
+    subtype t_tiny is varchar2(3);
+    v_codes      t_codes;
+    v_wide_codes t_wide_codes;
+    v_rows       t_rows;
+    v_wide_rows  t_wide_rows;
+    r            t_row;
+    r_wide       t_wide_row;
+    v_short      t_short;
+    v_long       t_long;
+    v_tiny       t_tiny;
+    v_text       t_text;
+  begin
+    -- BULK COLLECT into a collection of a smaller element, or of records with a smaller field.
+    select code bulk collect into v_codes from crate; -- Noncompliant {{Column "CODE" holds up to 10 characters, but "V_CODES" holds 5: a longer value raises ORA-06502.}}
+    select code, qty bulk collect into v_rows from crate; -- Noncompliant {{Column "CODE" holds up to 10 characters, but "V_ROWS.CODE" holds 5: a longer value raises ORA-06502.}}
+    select code bulk collect into v_wide_codes from crate;
+    select code, qty bulk collect into v_wide_rows from crate;
+    -- A record field, or a whole record, as the target.
+    select code into r.code from crate where id = p_id; -- Noncompliant {{Column "CODE" holds up to 10 characters, but "R.CODE" holds 5: a longer value raises ORA-06502.}}
+    select code, qty into r from crate where id = p_id; -- Noncompliant
+    select code into r_wide.code from crate where id = p_id;
+    select code, qty into r_wide from crate where id = p_id;
+    -- A subtype of the package or of the unit.
+    select code into v_short from crate where id = p_id; -- Noncompliant
+    select code into v_tiny from crate where id = p_id; -- Noncompliant
+    select code into v_long from crate where id = p_id;
+    select code into v_text from crate where id = p_id;
+  end;
+end;
+/
