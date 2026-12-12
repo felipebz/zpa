@@ -249,22 +249,31 @@ class UsageEvidenceTest {
         val project = ProjectAnalysisContext.NOT_PREPARED
         PlSqlAstWalker(SemanticAnalysisPipeline(project).create(FileId("u.sql")).all + check)
             .walk(PlSqlVisitorContext(root, Source("u.sql", text), null), SemanticScanCapabilities(createProjectAnalysis(project)))
-        // A raise in the region the conditional compilation hides is not bound at all.
-        assertThat(codes).containsExactly(
-            ExceptionErrorCode.Associated(-20001), ExceptionErrorCode.None,
-            ExceptionBinding.Unknown(setOf(Uncertainty.CONDITIONAL_COMPILATION))
-        )
+        // A raise whose exception has a pragma the conditional compilation hides is undecided, with its declaration kept.
+        assertThat(codes).hasSize(3)
+        assertThat(codes.take(2)).containsExactly(ExceptionErrorCode.Associated(-20001), ExceptionErrorCode.None)
+        val hidden = codes[2] as ExceptionBinding.Unknown
+        assertThat(hidden.reasons).isEqualTo(setOf(Uncertainty.CONDITIONAL_COMPILATION))
+        assertThat(summary(hidden)).isEqualTo("Unknown BLOCK@11:2")
     }
 
-    /** Runs [visit] on the context of [text] analyzed with [others] as the project's other files. */
-    private fun visitFile(text: String, vararg others: Pair<String, String>, prepared: Boolean = false, visit: (PlSqlVisitorContext, AstNode) -> Unit) {
+    /** Runs [visit] on the context of [text] analyzed with [others] as the project's other files; [recovery] parses with error recovery. */
+    private fun visitFile(
+        text: String, vararg others: Pair<String, String>, prepared: Boolean = false, recovery: Boolean = false,
+        visit: (PlSqlVisitorContext, AstNode) -> Unit
+    ) {
         val project = if (!prepared) ProjectAnalysisContext.NOT_PREPARED else ProjectAnalysisContext.prepared(
             ProjectIndexPreparation().prepare((others.toList() + ("u.sql" to text)).map { (id, t) -> ProjectSource(FileId(id)) { t } }, concurrent = false)
         )
-        val root = PlSqlParser.create(PlSqlConfiguration(StandardCharsets.UTF_8, false)).parse(text)
         val check = object : PlSqlCheck() {
             override fun leaveFile(node: AstNode) = visit(this.context, node)
         }
+        if (recovery) {
+            AstScanner(emptyList(), null, true, StandardCharsets.UTF_8, project, ConditionalCompilationSettings.NONE)
+                .scanFile(Source("u.sql", text), listOf(check), FileId("u.sql"))
+            return
+        }
+        val root = PlSqlParser.create(PlSqlConfiguration(StandardCharsets.UTF_8, false)).parse(text)
         PlSqlAstWalker(SemanticAnalysisPipeline(project).create(FileId("u.sql")).all + check)
             .walk(PlSqlVisitorContext(root, Source("u.sql", text), null), SemanticScanCapabilities(createProjectAnalysis(project)))
     }
@@ -292,6 +301,82 @@ class UsageEvidenceTest {
             }
         }
         return rows
+    }
+
+    private val raisedAndHandled = { file: AstNode -> file.getDescendants(PlSqlGrammar.RAISE_STATEMENT, PlSqlGrammar.EXCEPTION_HANDLER) }
+    private val exceptionInitPragmas = { file: AstNode -> file.getDescendants(PlSqlGrammar.EXCEPTION_INIT_PRAGMA) }
+
+    /** The binding of the exception name of each node [select] finds in [text], in source order; nodes without a name are skipped. */
+    private fun exceptionBindings(text: String, recovery: Boolean = false, select: (AstNode) -> List<AstNode> = raisedAndHandled): List<ExceptionBinding> {
+        val bindings = ArrayList<ExceptionBinding>()
+        visitFile(text, recovery = recovery) { context, file ->
+            select(file).sortedBy { it.token.line * 1000 + it.token.column }
+                .mapNotNull { it.getFirstChildOrNull(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION) }
+                .forEach { bindings += context.exceptionBinding(it) }
+        }
+        return bindings
+    }
+
+    /** `Unknown scope@line:column` of an undecided binding with a candidate, `Unknown -` without one, else the binding. */
+    private fun summary(binding: ExceptionBinding): String = when (binding) {
+        is ExceptionBinding.Unknown -> "Unknown " + (binding.candidate?.let { "${it.scope}@${it.line}:${it.column}" } ?: "-")
+        else -> binding.toString()
+    }
+
+    private val gap = "    &&extra\n"
+
+    @Test
+    fun anUndecidedExceptionNameKeepsTheOneExceptionItWouldBind() {
+        val text = "create package body pkg_a as\n  procedure run_it is\n    e_x exception;\n    n number;\n  begin\n$gap" +
+            "    raise e_x;\n  exception\n    when e_x then null;\n  end;\nend pkg_a;\n/\n"
+        val bindings = exceptionBindings(text)
+        assertThat(bindings.map { summary(it) }).containsExactly("Unknown SUBPROGRAM@3:4", "Unknown SUBPROGRAM@3:4")
+        bindings.forEach { assertThat((it as ExceptionBinding.Unknown).reasons).contains(Uncertainty.SUBSTITUTION) }
+        assertThat((bindings[0] as ExceptionBinding.Unknown).candidate).isEqualTo((bindings[1] as ExceptionBinding.Unknown).candidate)
+        // The candidate takes part in equality, not in the printed form.
+        val reasons = (bindings[0] as ExceptionBinding.Unknown).reasons
+        assertThat(bindings[0]).isNotEqualTo(ExceptionBinding.Unknown(reasons))
+        assertThat(bindings[0].toString()).isEqualTo(ExceptionBinding.Unknown(reasons).toString())
+    }
+
+    @Test
+    fun aRecoveredStatementLeavesTheSameCandidate() {
+        val text = "create or replace package body dispatch is\n  ??? garbage;\n  procedure send is\n    e_x exception;\n  begin\n" +
+            "    raise e_x;\n  exception\n    when e_x then null;\n  end;\nend;\n/\n"
+        val bindings = exceptionBindings(text, recovery = true)
+        assertThat(bindings).hasSize(2)
+        bindings.forEach {
+            assertThat(it).isInstanceOf(ExceptionBinding.Unknown::class.java)
+            assertThat((it as ExceptionBinding.Unknown).reasons).contains(Uncertainty.PARSE_RECOVERY)
+            val candidate = it.candidate
+            assertThat(candidate).isNotNull
+            assertThat(candidate!!.line).isEqualTo(4)
+            assertThat(candidate.column).isEqualTo(4)
+        }
+        assertThat((bindings[0] as ExceptionBinding.Unknown).candidate).isEqualTo((bindings[1] as ExceptionBinding.Unknown).candidate)
+    }
+
+    @Test
+    fun anUndecidedExceptionNameHasNoCandidateWhenTheDeclarationIsNotTheOneVisibleException() {
+        // Declared after the name, in the same declarative part.
+        val later = "create procedure run_it is\n  procedure inner_p is\n    n number;\n  begin\n$gap    raise e_x;\n  end;\n  e_x exception;\nbegin\n  null;\nend;\n/\n"
+        // Two declarations of the name, a variable of that name, a qualified name.
+        val duplicate = "create procedure run_it is\n  e_x exception;\n  e_x exception;\n  n number;\nbegin\n$gap  raise e_x;\nend;\n/\n"
+        val variable = "create procedure run_it is\n  e_x number;\n  n number;\nbegin\n$gap  raise e_x;\nend;\n/\n"
+        val qualified = "create procedure run_it is\n  e_x exception;\n  n number;\nbegin\n$gap  raise run_it.e_x;\nend;\n/\n"
+        for (text in listOf(later, duplicate, variable, qualified)) {
+            val bindings = exceptionBindings(text)
+            assertThat(bindings.map { summary(it) }).`as`(text).containsExactly("Unknown -")
+            assertThat((bindings.single() as ExceptionBinding.Unknown).reasons).contains(Uncertainty.SUBSTITUTION)
+        }
+    }
+
+    @Test
+    fun anUndecidedExceptionInitTargetHasACandidateOnlyInItsOwnDeclarativePart() {
+        val enclosing = "declare\n  e_x exception;\nbegin\n  declare\n    pragma exception_init(e_x, -20001);\n    n number;\n  begin\n$gap    null;\n  end;\nend;\n/\n"
+        assertThat(exceptionBindings(enclosing, select = exceptionInitPragmas).map { summary(it) }).containsExactly("Unknown -")
+        val samePart = "declare\n  e_x exception;\n  pragma exception_init(e_x, -20001);\n  n number;\nbegin\n$gap  null;\nend;\n/\n"
+        assertThat(exceptionBindings(samePart, select = exceptionInitPragmas).map { summary(it) }).containsExactly("Unknown BLOCK@2:2")
     }
 
     @Test

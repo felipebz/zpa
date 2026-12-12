@@ -147,6 +147,28 @@ class CallBindingTest {
         )
     }
 
+    @Test
+    fun aCallOfTheFileSubprogramsInPartHiddenCodeListsTheOnesTheFileShows() {
+        // A substitution before the calls may declare another subprogram of the same name: none is selected.
+        val user = "create procedure pr_shop(p_id number) is\n" +
+            "  l_n number;\n" +
+            "  procedure keep_row(p_v number) is begin null; end;\n" +
+            "  procedure keep_row(p_v date) is begin null; end;\n" +
+            "  procedure add_item(p_v number) is begin null; end;\n" +
+            "  function next_no(p_v number) return number is begin return p_v + 1; end;\n" +
+            "begin\n" +
+            "  &&hidden\n" +
+            "  add_item(p_id);\n" +
+            "  l_n := next_no(p_id);\n" +
+            "  keep_row(p_id);\n" +
+            "end;\n/\n"
+        assertThat(answers(user = user, fromLine = 9).filter { "=Local(" in it }).containsExactly(
+            "9:add_item=Local(INCOMPLETE null of [PROCEDURE@5:12])",
+            "10:next_no=Local(INCOMPLETE null of [FUNCTION@6:11])",
+            "11:keep_row=Local(INCOMPLETE null of [PROCEDURE@3:12, PROCEDURE@4:12])"
+        )
+    }
+
     private val shapes = "create type crate as object (n number);\n/\n" +
         "create type shape_t as object (n number) not final;\n/\n" +
         "create type circle_t under shape_t (r number);\n/\n" +

@@ -270,8 +270,8 @@ internal class LocalForwardCalls(
         }
         if (outcome != LocalCallOutcome.PROJECT) {
             val local = if (call != null && call.actuals == null) null else localCallee(reference)?.let { (set, complete) ->
-                if (!complete) LocalCallResolution.incomplete
-                else overloads.resolve(set.declarations, kind.internal(), notation.internal, actuals.map { it.evidence }, caller(reference, set))
+                val resolution = overloads.resolve(set.declarations, kind.internal(), notation.internal, actuals.map { it.evidence }, caller(reference, set))
+                if (complete) resolution else LocalCallResolution.incomplete(resolution.candidates)
             }
             // Undecided only because a column may take the name: the project's call, for when the statement's columns
             // prove that none does.

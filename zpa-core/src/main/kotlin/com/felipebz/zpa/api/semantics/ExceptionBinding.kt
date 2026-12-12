@@ -48,13 +48,21 @@ public sealed interface ExceptionBinding {
         override fun toString(): String = "Invalid"
     }
 
-    /** Not decided; [reasons] says what the analysis could not see. */
-    public class Unknown(reasons: Set<Uncertainty>) : ExceptionBinding {
+    /**
+     * Not decided; [reasons] says what the analysis could not see. Never a proof.
+     *
+     * [candidate] is the one exception the name would bind if the [reasons] did not apply, as far as the declarations
+     * already visible tell. It is null for a qualified name, when no exception is visible, when several declarations
+     * are, when the one found is declared after the name or is not an exception, and for the target of `PRAGMA
+     * EXCEPTION_INIT` unless it is declared earlier in the pragma's own declarative part. It is a hint, not a binding:
+     * it takes no part in the textual form.
+     */
+    public class Unknown(reasons: Set<Uncertainty>, public val candidate: ExceptionDeclaration? = null) : ExceptionBinding {
         public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons && candidate == other.candidate
 
-        override fun hashCode(): Int = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode() * 31 + candidate.hashCode()
 
         override fun toString(): String = "Unknown$reasons"
     }

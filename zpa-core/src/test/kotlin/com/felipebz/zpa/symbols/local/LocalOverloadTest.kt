@@ -174,7 +174,10 @@ class LocalOverloadTest {
         // A package body whose specification is not in the file: the specification may declare another overload.
         val lone = "create package body b is\n  procedure p(x number) is begin null; end;\n  procedure t is begin p(1); end;\nend;\n/\n"
         assertThat(resolutions(lone)).containsExactly("3: p INCOMPLETE")
-        assertThat(local(lone, 3).candidates).isEmpty()
+        // The overload the file shows is still listed, and the call binds none.
+        val incomplete = local(lone, 3)
+        assertThat(incomplete.selected).isNull()
+        assertThat(incomplete.candidates.map { it.applicability.name }).containsExactly("APPLICABLE")
     }
 
     @Test

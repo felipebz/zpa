@@ -36,8 +36,9 @@ public sealed interface CallBinding {
     /**
      * The whole name names a subprogram set of the file (or a method set, called alone or through `SELF` in a type
      * body). [selected] is the subprogram the call binds, present only for [LocalCallStatus.RESOLVED]; [candidates]
-     * holds one declaration per subprogram of the set, empty for [LocalCallStatus.INCOMPLETE] and
-     * [LocalCallStatus.INVALID_NOTATION].
+     * holds one declaration per subprogram of the set, empty for [LocalCallStatus.INVALID_NOTATION]. For
+     * [LocalCallStatus.INCOMPLETE] they are the subprograms of the set the file shows: a hint, not a proof, since hidden
+     * text may add others, and the call binds none of them.
      */
     public class Local(public val status: LocalCallStatus, public val selected: NameDeclaration?, candidates: List<NameDeclaration>) : CallBinding {
         public val candidates: List<NameDeclaration> = candidates.toList()
@@ -118,7 +119,7 @@ public enum class LocalCallStatus {
 
     /**
      * The set was found through text the analysis cannot see (a `${'$'}IF`, a substitution) or a lookup it cannot complete:
-     * a hidden subprogram may join it.
+     * a hidden subprogram may join it. [CallBinding.Local.candidates] lists the subprograms of the set the file shows.
      */
     INCOMPLETE
 }

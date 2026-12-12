@@ -41,7 +41,7 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
         val steps = facts.resolutions[index]
         val outcome = steps.last()
         return when {
-            outcome is LocalResolution.Incomplete -> ExceptionBinding.Unknown(reasons(outcome))
+            outcome is LocalResolution.Incomplete -> ExceptionBinding.Unknown(reasons(outcome), candidate(reference, outcome, sameDeclarativePart = false))
             outcome is LocalResolution.Unsupported -> ExceptionBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
             // A qualified name not followed to its last segment: a qualifier the file does not declare names a schema object.
             steps.size != reference.segments.size + 1 ->
@@ -64,7 +64,7 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
         if (codes == null) collectPragmas(name)
         val reference = facts.references[index]
         return when (val outcome = facts.resolutions[index].last()) {
-            is LocalResolution.Incomplete -> ExceptionBinding.Unknown(reasons(outcome))
+            is LocalResolution.Incomplete -> ExceptionBinding.Unknown(reasons(outcome), candidate(reference, outcome, sameDeclarativePart = true))
             is LocalResolution.Unsupported -> ExceptionBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
             else -> sameDeclarativePart(reference, unwrap(outcome))?.let { ExceptionBinding.Declared(local(it)) } ?: ExceptionBinding.Invalid
         }
@@ -74,6 +74,19 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
     private fun sameDeclarativePart(reference: LocalReference, outcome: LocalResolution): LocalDeclaration? {
         val declaration = (outcome as? LocalResolution.Bound)?.let { model.declaration(it.declaration) } ?: return null
         return declaration.takeIf { it.kind == LocalDeclarationKind.EXCEPTION && it.region == reference.region }
+    }
+
+    /**
+     * The one exception the provisional outcome of [outcome] names for an unqualified [reference]: not ambiguous, not
+     * declared later, not another kind; for a pragma target only when declared earlier in the same declarative part.
+     */
+    private fun candidate(reference: LocalReference, outcome: LocalResolution.Incomplete, sameDeclarativePart: Boolean): ExceptionDeclaration? {
+        if (reference.segments.isNotEmpty()) return null
+        val provisional = unwrap(outcome.provisional) as? LocalResolution.Bound ?: return null
+        val declaration = model.declaration(provisional.declaration)
+        if (declaration.kind != LocalDeclarationKind.EXCEPTION) return null
+        if (sameDeclarativePart && declaration.region != reference.region) return null
+        return local(declaration)
     }
 
     private fun unwrap(outcome: LocalResolution) = (outcome as? LocalResolution.SpecificationCovered)?.outcome ?: outcome

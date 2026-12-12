@@ -8,15 +8,13 @@
 package com.felipebz.zpa.symbols.local
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
-import com.felipebz.zpa.api.project.DatatypeFamilies
-import com.felipebz.zpa.api.project.ObjectTypeRef
-import com.felipebz.zpa.api.project.OverloadRank
+import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.project.ProjectBindingCompatibility.Outcome
 import com.felipebz.zpa.api.project.ProjectBindingCompatibility.UnknownReason
-import com.felipebz.zpa.api.project.ProjectCallNarrower
-import com.felipebz.zpa.api.project.ProjectDatatypeFamily
 import com.felipebz.zpa.project.*
+import com.felipebz.zpa.project.ProjectCallArguments
 import com.felipebz.zpa.project.ProjectCallCandidate.Applicability
+import com.felipebz.zpa.project.ProjectCallKind
 
 /** The kind of method a method call is written in: with an instance (a member) or without (a static). */
 internal enum class LocalMethodCaller { MEMBER, STATIC }
@@ -69,7 +67,10 @@ internal class LocalCallCandidate(
  */
 internal class LocalCallResolution(
     val status: Status,
-    /** One per entity of the set, in the set's order; empty for [Status.INCOMPLETE] and [Status.INVALID_NOTATION]. */
+    /**
+     * One per entity of the set, in the set's order; for [Status.INCOMPLETE] those the file shows, which hidden text may
+     * extend; empty for [Status.INVALID_NOTATION].
+     */
     val candidates: List<LocalCallCandidate>,
     /** Present only for [Status.RESOLVED]. */
     val selected: LocalDeclarationId?
@@ -112,7 +113,8 @@ internal class LocalCallResolution(
     override fun toString() = "$status" + (selected?.let { " $it" } ?: "") + " $candidates"
 
     companion object {
-        val incomplete = LocalCallResolution(Status.INCOMPLETE, emptyList(), null)
+        /** The set [candidates] belong to was found provisionally: none is selected, whatever they decide. */
+        fun incomplete(candidates: List<LocalCallCandidate>) = LocalCallResolution(Status.INCOMPLETE, candidates, null)
     }
 }
 
