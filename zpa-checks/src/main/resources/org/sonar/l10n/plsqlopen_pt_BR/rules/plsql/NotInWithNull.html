@@ -6,7 +6,7 @@ também trata <code>''</code> como nulo. <code>x &lt;&gt; ALL (subconsulta)</cod
 </p>
 
 <p>
-Esta regra reporta um <code>NOT IN</code> cuja lista contém o literal <code>NULL</code> ou <code>''</code>, que nunca é
+Esta regra reporta um <code>NOT IN</code> ou <code>&lt;&gt; ALL</code> cuja lista contém o literal <code>NULL</code> ou <code>''</code>, que nunca é
 verdadeiro. Ela também reporta um <code>NOT IN</code> ou <code>&lt;&gt; ALL</code> sobre uma subconsulta cuja única
 coluna pode ser nula: os metadados do banco dizem que a coluna aceita nulo, ou um outer join da subconsulta gera nulos
 para ela, e nenhuma condição do <code>WHERE</code> da subconsulta rejeita nulo para essa coluna. A consulta funciona até

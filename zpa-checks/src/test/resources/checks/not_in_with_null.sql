@@ -20,6 +20,14 @@ begin
   if n not in (1, '') then -- Noncompliant
     null;
   end if;
+  -- The same list after <> ALL, != ALL or ^= ALL.
+  select count(*) into n from shelf where code <> all ('A', null); -- Noncompliant {{This list holds a null, so this <> ALL is never true.}}
+  select count(*) into n from shelf where code != all ('A', ''); -- Noncompliant {{This list holds a null, so this != ALL is never true.}}
+  select count(*) into n from shelf where code ^= all ('A', null); -- Noncompliant {{This list holds a null, so this ^= ALL is never true.}}
+  select count(*) into n from shelf where code <> all (null); -- Noncompliant
+  if 2 <> all (1, null) then -- Noncompliant
+    null;
+  end if;
 
   -- A condition of the subquery rejects null.
   select count(*) into n from shelf where id not in (select shelf_id from crate where shelf_id is not null);
@@ -51,5 +59,9 @@ begin
   select count(*) into n from shelf where code in ('A', null);
   select count(*) into n from shelf where id in (select shelf_id from crate);
   select count(*) into n from shelf where id = all (select shelf_id from crate);
+  select count(*) into n from shelf where not (code <> all ('A', null));
+  select count(*) into n from shelf where code <> all ('A', 'B');
+  select count(*) into n from shelf where code <> any ('A', null);
+  select count(*) into n from shelf where code = all ('A', null);
 end;
 /

@@ -28,7 +28,7 @@ public class NotInWithNullCheck : AbstractBaseCheck() {
                 node.getFirstChildOrNull(DmlGrammar.SELECT_EXPRESSION)
                     ?: return checkList(node)
             }
-            else -> notEqualsAll(node) ?: return
+            else -> notEqualsAll(node) ?: return checkAllList(node)
         }
         // `(a, b) NOT IN (…)`: a null in one column leaves the other comparison to decide.
         if (node.firstChild.hasDirectChildren(PlSqlPunctuator.COMMA) || negated(node)) return
@@ -40,6 +40,21 @@ public class NotInWithNullCheck : AbstractBaseCheck() {
         if (negated(node)) return
         val values = node.children.filter { it.type !is PlSqlKeyword && it.type !is PlSqlPunctuator }.drop(1)
         if (values.any { CheckUtils.isNullLiteralOrEmptyString(it) }) addIssue(node, getLocalizedMessage("listMessage"))
+    }
+
+    /** `x <> ALL (1, NULL)`, `!=` or `^=`: like `x NOT IN (1, NULL)`, never true. */
+    private fun checkAllList(node: AstNode) {
+        val operator = node.getFirstChildOrNull(ConditionsGrammar.RELATIONAL_OPERATOR) ?: return
+        val notEquals = operator.getFirstChildOrNull(PlSqlGrammar.NOTEQUALS_OPERATOR) ?: return
+        if (!operator.hasDirectChildren(PlSqlKeyword.ALL) || negated(node)) return
+        val values = when (node.lastChild.type) {
+            PlSqlGrammar.MULTIPLE_VALUE_EXPRESSION, PlSqlGrammar.BRACKED_EXPRESSION ->
+                node.lastChild.children.filter { it.type !is PlSqlPunctuator }
+            else -> return
+        }
+        if (values.any { CheckUtils.isNullLiteralOrEmptyString(it) }) {
+            addIssue(node, getLocalizedMessage("allListMessage"), notEquals.tokens.joinToString("") { it.originalValue })
+        }
     }
 
     /** The subquery of `x <> ALL (subquery)`, `!= ALL` or `^= ALL`. */
