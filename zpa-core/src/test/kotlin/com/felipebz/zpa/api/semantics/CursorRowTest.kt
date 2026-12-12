@@ -520,4 +520,88 @@ class CursorRowTest {
             "8:r.qty=Unknown[UNSUPPORTED_REFERENCE]"
         )
     }
+
+    /** `line:name=nameBinding / cursorBinding` for the name each `OPEN`, `OPEN … FOR`, `FETCH`, `CLOSE` and `%ROWTYPE` of [text] writes. */
+    private fun bindings(text: String, vararg others: Pair<String, String>) = analyze(text, *others) { root ->
+        val names = root.getDescendants(PlSqlGrammar.OPEN_STATEMENT, PlSqlGrammar.OPEN_FOR_STATEMENT, PlSqlGrammar.FETCH_STATEMENT, PlSqlGrammar.CLOSE_STATEMENT)
+            .map { it.getFirstChild(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION) } +
+            root.getDescendants(PlSqlGrammar.ANCHORED_DATATYPE).filter { it.lastChild.type === PlSqlKeyword.ROWTYPE }.map { it.firstChild }
+        names.sortedWith(compareBy({ it.token.line }, { it.token.column })).map { "${it.token.line}:${text(it)}=${nameBinding(it)} / ${cursorBinding(it)}" }
+    }
+
+    @Test
+    fun anExplicitCursorHasTheSameDeclarationInBothAnswers() {
+        val text = """
+            create procedure p_cur is
+              cursor c_all is select 1 id from dual;
+              cursor c_arg(p number) is select p id from dual;
+              v_all c_all%rowtype;
+              v_arg c_arg%rowtype;
+            begin
+              open c_all;
+              fetch c_all into v_all;
+              close c_all;
+              open c_arg(1);
+              close c_arg;
+            end;
+            /
+            """.trimIndent() + "\n"
+        val all = "Local(CURSOR@2:9) / Local(CURSOR@2:9)"
+        val arg = "Local(CURSOR@3:9) / Local(CURSOR@3:9)"
+        assertThat(bindings(text)).containsExactly(
+            "4:c_all=$all", "5:c_arg=$arg",
+            "7:c_all=Local(CURSOR@2:9) / Local(CURSOR@2:9, BOUND[])", "8:c_all=$all", "9:c_all=$all",
+            "10:c_arg=Local(CURSOR@3:9) / Local(CURSOR@3:9, BOUND[#1->p#1])",
+            "11:c_arg=$arg"
+        )
+    }
+
+    @Test
+    fun aCursorVariableIsAVariableAndNoExplicitCursor() {
+        val specification = "create package pk_rc as\n  type t_ref is ref cursor;\n  g_weak sys_refcursor;\n  g_user t_ref;\nend;\n/\n"
+        val body = """
+            create package body pk_rc as
+              procedure run(p_in sys_refcursor) is
+                v_weak sys_refcursor;
+                type t_loc is ref cursor;
+                v_user t_loc;
+                v number;
+              begin
+                open v_weak for select 1 from dual;
+                fetch v_weak into v;
+                close v_weak;
+                open v_user for select 1 from dual;
+                fetch v_user into v;
+                close v_user;
+                open p_in for select 1 from dual;
+                fetch p_in into v;
+                close p_in;
+                open g_weak for select 1 from dual;
+                fetch g_user into v;
+                close pk_rc.g_user;
+              end;
+            end;
+            /
+            """.trimIndent() + "\n"
+        // The name binds the variable, a parameter or a member of the specification; only an explicit cursor is a cursor binding.
+        val none = "Unavailable(NOT_A_COVERED_NAME)"
+        val weak = "Local(VARIABLE@3:4) / $none"
+        val user = "Local(VARIABLE@5:4) / $none"
+        val formal = "Local(PARAMETER@2:16) / $none"
+        assertThat(bindings(body, "pk_rc.pks" to specification)).containsExactly(
+            "8:v_weak=$weak", "9:v_weak=$weak", "10:v_weak=$weak",
+            "11:v_user=$user", "12:v_user=$user", "13:v_user=$user",
+            "14:p_in=$formal", "15:p_in=$formal", "16:p_in=$formal",
+            // The specification in another file.
+            "17:g_weak=Local(VARIABLE@pk_rc.pks:3:2) / $none",
+            "18:g_user=Local(VARIABLE@pk_rc.pks:4:2) / $none",
+            "19:pk_rc.g_user=Local(VARIABLE@pk_rc.pks:4:2) / $none"
+        )
+        // The specification in the same file.
+        assertThat(bindings(specification + body).filter { "g_" in it.substringBefore('=') }).containsExactly(
+            "23:g_weak=Local(VARIABLE@3:2) / $none",
+            "24:g_user=Local(VARIABLE@4:2) / $none",
+            "25:pk_rc.g_user=Local(VARIABLE@4:2) / $none"
+        )
+    }
 }

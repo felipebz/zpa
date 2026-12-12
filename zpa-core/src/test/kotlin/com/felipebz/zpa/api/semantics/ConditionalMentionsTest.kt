@@ -349,4 +349,120 @@ class ConditionalMentionsTest {
         assertThat(after.first()).isEqualTo(chains(body("select a.x into y from t1;")).first())
         assertThat(after.first()).contains("A=Local(VARIABLE")
     }
+
+    /** The binding of each plain name of [text], as `NAME` to binding, in source order. */
+    private fun plainNames(text: String): List<Pair<String, NameBinding>> {
+        val rows = ArrayList<Pair<String, NameBinding>>()
+        walk(text, object : PlSqlCheck() {
+            override fun leaveFile(node: AstNode) {
+                node.getDescendants(PlSqlGrammar.VARIABLE_NAME).forEach { rows += it.tokenValue to context.nameBinding(it) }
+            }
+        })
+        return rows
+    }
+
+    /** `line:column:NAME` to the binding of each segment after the first of the qualified names of [text]. */
+    private fun segments(text: String): Map<String, NameBinding> {
+        val rows = LinkedHashMap<String, NameBinding>()
+        walk(text, object : PlSqlCheck() {
+            override fun leaveFile(node: AstNode) {
+                node.getDescendants(PlSqlGrammar.MEMBER_EXPRESSION).forEach { member ->
+                    member.getChildren(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.IDENTIFIER_NAME).drop(1).forEach {
+                        rows["${it.token.line}:${it.token.column}:${it.tokenValue}"] = context.nameBinding(it)
+                    }
+                }
+            }
+        })
+        return rows
+    }
+
+    /** `line:column` to the type binding of the name of each datatype of [text]. */
+    private fun typeNames(text: String): Map<String, NameBinding> {
+        val rows = LinkedHashMap<String, NameBinding>()
+        walk(text, object : PlSqlCheck() {
+            override fun leaveFile(node: AstNode) {
+                node.getDescendants(PlSqlGrammar.CUSTOM_DATATYPE).forEach { rows["${it.token.line}:${it.token.column}"] = context.typeBinding(it.firstChild) }
+            }
+        })
+        return rows
+    }
+
+    private fun unknown(binding: NameBinding?): NameBinding.Unknown {
+        assertThat(binding).isInstanceOf(NameBinding.Unknown::class.java)
+        return binding as NameBinding.Unknown
+    }
+
+    /** The read of `g_total` in `p2`, the last name of the file, as an undecided answer. */
+    private fun undecidedTotal(conditional: String): NameBinding.Unknown {
+        val (name, binding) = plainNames(body(conditional)).last()
+        assertThat(name).isEqualTo("G_TOTAL")
+        return unknown(binding)
+    }
+
+    @Test
+    fun anUndecidedNameKeepsTheDeclarationItWouldBind() {
+        val conditionals = listOf(
+            "$debug \$ELSE g_total date; \$END",
+            "$debug \$ELSE procedure dbg is begin g_total := 1; end; \$END",
+            "\$IF pk_cfg.g_total > 0 \$THEN procedure dbg is begin null; end; \$END"
+        )
+        for (conditional in conditionals) {
+            val binding = undecidedTotal(conditional)
+            // The reasons are those of the answer without a candidate.
+            assertThat(binding.toString()).describedAs(conditional).isEqualTo(undecided)
+            assertThat(binding.reasons).describedAs(conditional).containsExactly(Uncertainty.CONDITIONAL_COMPILATION)
+            assertThat(binding.candidate?.toString()).describedAs(conditional).isEqualTo("VARIABLE@6:2")
+        }
+    }
+
+    @Test
+    fun anUndecidedNameThatNoDeclarationBindsHasNoCandidate() {
+        // The only declaration of the name is dropped text, or two declarations survive (one unconditional, one in the retained branch): nothing single would take the name.
+        fun ghost(conditional: String) = "create or replace procedure p_ghost is\n  n number;\n  $conditional\nbegin\n  n := g_ghost;\nend;\n/\n"
+        for (conditional in listOf(
+            "\$IF \$\$debug \$THEN procedure dbg is begin null; end; \$ELSE g_ghost date; \$END",
+            "g_ghost number; \$IF \$\$debug \$THEN g_ghost date; \$ELSE g_ghost clob; \$END"
+        )) {
+            val (name, binding) = plainNames(ghost(conditional)).last()
+            assertThat(name).describedAs(conditional).isEqualTo("G_GHOST")
+            assertThat(unknown(binding).toString()).describedAs(conditional).isEqualTo(undecided)
+            assertThat(unknown(binding).candidate).describedAs(conditional).isNull()
+        }
+    }
+
+    private fun typed(conditional: String) = "create or replace package pk_t is\n  g_x number;\nend;\n/\n" +
+        "create or replace package body pk_t is\n  type t_rec is record (n number);\n  $conditional\n" +
+        "  g_rec t_rec;\n  g_own pk_t.t_rec;\nend;\n/\n"
+
+    @Test
+    fun anUndecidedTypeKeepsTheDeclarationItWouldBind() {
+        val types = typeNames(typed("$debug \$ELSE type t_rec is record (m date); \$END"))
+        // Written alone, and qualified with the package's own name.
+        assertThat(types.keys).containsExactly("8:8", "9:8")
+        for (binding in types.values.map(::unknown)) {
+            assertThat(binding.toString()).isEqualTo(undecided)
+            assertThat(binding.reasons).containsExactly(Uncertainty.CONDITIONAL_COMPILATION)
+            assertThat(binding.candidate?.toString()).isEqualTo("TYPE@6:7")
+        }
+        // Dropped text that does not write the type leaves both decided.
+        assertThat(typeNames(typed("$debug \$ELSE type t_other is record (m date); \$END")).values).allSatisfy {
+            assertThat(it).isInstanceOf(NameBinding.Local::class.java)
+        }
+    }
+
+    private fun qualified(conditional: String) = "create or replace package pk_s is\n  procedure p;\nend;\n/\n" +
+        "create or replace package body pk_s is\n  g_total number;\n  $conditional\n" +
+        "  procedure p is\n    n number;\n  begin\n    n := pk_s.g_total;\n    n := pk_s.g_ghost;\n  end;\nend;\n/\n"
+
+    @Test
+    fun anUndecidedSegmentKeepsTheMemberItWouldBindAndNeverTheQualifier() {
+        val rows = segments(qualified("$debug \$ELSE g_total date; g_ghost date; \$END"))
+        val total = unknown(rows["11:14:G_TOTAL"])
+        assertThat(total.toString()).isEqualTo(undecided)
+        assertThat(total.candidate?.toString()).isEqualTo("VARIABLE@6:2")
+        // The package has no such member: the package itself is not the candidate of its member's name.
+        val ghost = unknown(rows["12:14:G_GHOST"])
+        assertThat(ghost.toString()).isEqualTo(undecided)
+        assertThat(ghost.candidate).isNull()
+    }
 }

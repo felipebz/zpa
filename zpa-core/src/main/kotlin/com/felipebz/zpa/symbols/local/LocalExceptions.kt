@@ -33,6 +33,7 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
     fun binding(name: AstNode): ExceptionBinding {
         if (name.type != PlSqlGrammar.VARIABLE_NAME && name.type != PlSqlGrammar.MEMBER_EXPRESSION) return unavailable()
         val parent = name.parentOrNull?.type
+        if (parent == PlSqlGrammar.EXCEPTION_INIT_PRAGMA) return pragmaTarget(name)
         if (parent != PlSqlGrammar.RAISE_STATEMENT && parent != PlSqlGrammar.EXCEPTION_HANDLER) return unavailable()
         val index = referencesByStart[name.token.line to name.token.column] ?: return unavailable()
         if (codes == null) collectPragmas(name)
@@ -48,6 +49,31 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
                 else ExceptionBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
             else -> decided(reference, unwrap(outcome))
         }
+    }
+
+    /**
+     * The exception named by the first argument of `PRAGMA EXCEPTION_INIT`, which Oracle accepts only for an exception
+     * declared earlier in the same declarative part: a qualified name, an enclosing or specification declaration, a
+     * later one, another kind of name, a predefined or an undeclared exception are all rejected.
+     */
+    private fun pragmaTarget(name: AstNode): ExceptionBinding {
+        val pragma = name.parent
+        if (pragma.getFirstChildOrNull(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION) !== name) return unavailable()
+        val index = referencesByStart[name.token.line to name.token.column] ?: return unavailable()
+        if (name.type == PlSqlGrammar.MEMBER_EXPRESSION) return ExceptionBinding.Invalid
+        if (codes == null) collectPragmas(name)
+        val reference = facts.references[index]
+        return when (val outcome = facts.resolutions[index].last()) {
+            is LocalResolution.Incomplete -> ExceptionBinding.Unknown(reasons(outcome))
+            is LocalResolution.Unsupported -> ExceptionBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
+            else -> sameDeclarativePart(reference, unwrap(outcome))?.let { ExceptionBinding.Declared(local(it)) } ?: ExceptionBinding.Invalid
+        }
+    }
+
+    /** The exception [outcome] binds when it is declared earlier in the declarative part that holds [reference]. */
+    private fun sameDeclarativePart(reference: LocalReference, outcome: LocalResolution): LocalDeclaration? {
+        val declaration = (outcome as? LocalResolution.Bound)?.let { model.declaration(it.declaration) } ?: return null
+        return declaration.takeIf { it.kind == LocalDeclarationKind.EXCEPTION && it.region == reference.region }
     }
 
     private fun unwrap(outcome: LocalResolution) = (outcome as? LocalResolution.SpecificationCovered)?.outcome ?: outcome
@@ -107,14 +133,16 @@ internal class LocalExceptions(private val facts: LocalSemanticFacts) {
         val undecided = HashMap<Pair<LocalRegionId, String>, MutableSet<Uncertainty>>()
         for (pragma in root.getDescendants(PlSqlGrammar.EXCEPTION_INIT_PRAGMA)) {
             val name = pragma.getFirstChildOrNull(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION) ?: continue
+            // A qualified target is a syntax error: it ties no exception.
+            if (name.type != PlSqlGrammar.VARIABLE_NAME) continue
             val index = referencesByStart[name.token.line to name.token.column] ?: continue
             val reference = facts.references[index]
             val outcome = unwrap(facts.resolutions[index].last())
-            val declaration = (outcome as? LocalResolution.Bound)?.let { model.declaration(it.declaration) }
+            val declaration = sameDeclarativePart(reference, outcome)
             if (declaration != null) {
                 val code = pragma.getFirstChildOrNull(PlSqlPunctuator.COMMA)?.nextSibling
                 codes[declaration.id] = code?.tokens?.joinToString("") { it.value }?.toIntOrNull()
-            } else if (outcome is LocalResolution.Incomplete || outcome is LocalResolution.Unsupported) {
+            } else if (outcome is LocalResolution.Incomplete && outcome.provisional !is LocalResolution.DeclaredLater || outcome is LocalResolution.Unsupported) {
                 val reasons = (outcome as? LocalResolution.Incomplete)?.let { reasons(it) } ?: EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE)
                 val key = reference.region to (reference.segments.lastOrNull()?.name ?: reference.name).lookupName
                 undecided.getOrPut(key) { EnumSet.noneOf(Uncertainty::class.java) } += reasons

@@ -8,6 +8,7 @@ package com.felipebz.zpa.symbols.local
 import com.felipebz.flr.api.AstNode
 import com.felipebz.zpa.api.*
 import com.felipebz.zpa.project.*
+import java.util.*
 
 /**
  * Collects the name lookups of one parsed file as detached [LocalReference]s, sorted by range. It is a separate walk
@@ -60,7 +61,7 @@ internal object LocalReferenceCollector {
 
     fun collect(root: AstNode, model: LocalSemanticModel): List<LocalReference> {
         val references = ArrayList<LocalReference>()
-        Walk(model, references).visit(root, State(inSql = false, inValues = false, sql = null, inDefault = false, inTrigger = false, handler = null))
+        Walk(model, references).visit(root, State(inSql = false, inValues = false, sql = null, inDefault = false, formal = null, inTrigger = false, handler = null))
         typeUses(model, references)
         references.sortWith(LocalReference.ORDER)
         return references
@@ -72,6 +73,8 @@ internal object LocalReferenceCollector {
         val inValues: Boolean,
         val sql: LocalSqlScope?,
         val inDefault: Boolean,
+        /** In a default, the formal holding it. */
+        val formal: AstNode?,
         val inTrigger: Boolean,
         val handler: SourceRange?
     ) {
@@ -80,9 +83,10 @@ internal object LocalReferenceCollector {
             inValues: Boolean = this.inValues,
             sql: LocalSqlScope? = this.sql,
             inDefault: Boolean = this.inDefault,
+            formal: AstNode? = this.formal,
             inTrigger: Boolean = this.inTrigger,
             handler: SourceRange? = this.handler
-        ) = State(inSql, inValues, sql, inDefault, inTrigger, handler)
+        ) = State(inSql, inValues, sql, inDefault, formal, inTrigger, handler)
     }
 
     /** Children of a single-table `INSERT` that are not its `VALUES` rows. */
@@ -93,6 +97,9 @@ internal object LocalReferenceCollector {
 
     private class Walk(private val model: LocalSemanticModel, private val out: MutableList<LocalReference>) {
         private val fileId: FileId = model.fileId
+
+        /** The names of the formals of each parameter list a reference in a default was found in, built on first use. */
+        private var formalsByList: IdentityHashMap<AstNode, Set<OracleIdentifier>>? = null
 
         fun visit(node: AstNode, state: State) {
             val type = node.type
@@ -146,9 +153,30 @@ internal object LocalReferenceCollector {
                 type === PlSqlGrammar.CREATE_TRIGGER -> state.with(inTrigger = true)
                 type === PlSqlGrammar.EXCEPTION_HANDLER -> state.with(handler = LocalSyntax.range(fileId, node))
                 type === PlSqlGrammar.DEFAULT_VALUE_ASSIGNMENT && (node.parent.type === PlSqlGrammar.PARAMETER_DECLARATION ||
-                    node.parent.type === PlSqlGrammar.CURSOR_PARAMETER_DECLARATION) -> state.with(inDefault = true)
+                    node.parent.type === PlSqlGrammar.CURSOR_PARAMETER_DECLARATION) ->
+                    state.with(inDefault = true, formal = node.parent)
                 else -> state
             }
+        }
+
+        /** Whether [name] is a formal of the parameter list holding [formal], the one whose default is being walked. */
+        private fun namesFormalOfDefault(formal: AstNode?, name: OracleIdentifier): Boolean {
+            if (formal == null) return false
+            val cache = formalsByList ?: IdentityHashMap<AstNode, Set<OracleIdentifier>>().also { formalsByList = it }
+            return name in cache.getOrPut(formal.parent) { formalNames(formal) }
+        }
+
+        /** The names of the formals written in the parameter list of [formal], itself included. */
+        private fun formalNames(formal: AstNode): Set<OracleIdentifier> {
+            val names = HashSet<OracleIdentifier>()
+            val children = formal.parent.children
+            for (index in 0 until children.size) {
+                val sibling = children[index]
+                if (sibling.type !== formal.type) continue
+                val name = sibling.getFirstChild(PlSqlGrammar.IDENTIFIER_NAME)
+                if (name.hasToken()) names += LocalSyntax.identifier(name)
+            }
+            return names
         }
 
         private fun arguments(node: AstNode, state: State) {
@@ -258,9 +286,11 @@ internal object LocalReferenceCollector {
             val region = innermostRegion(model, range)
             // A trigger heading (WHEN, CALL) is SQL-level and names correlation rows, not PL/SQL declarations.
             if (state.inTrigger && model.region(region).kind == LocalRegionKind.FILE) return
+            val name = LocalSyntax.identifier(identifier)
             out += LocalReference(
-                LocalSyntax.identifier(identifier), range, context, region, segments, whole, state.inDefault, state.handler,
-                if (state.inSql) state.sql else null
+                name, range, context, region, segments, whole, state.inDefault, state.handler,
+                if (state.inSql) state.sql else null, range,
+                namesOwnFormal = namesFormalOfDefault(state.formal, name)
             )
         }
     }

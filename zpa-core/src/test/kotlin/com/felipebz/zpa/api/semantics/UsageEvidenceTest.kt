@@ -256,6 +256,124 @@ class UsageEvidenceTest {
         )
     }
 
+    /** Runs [visit] on the context of [text] analyzed with [others] as the project's other files. */
+    private fun visitFile(text: String, vararg others: Pair<String, String>, prepared: Boolean = false, visit: (PlSqlVisitorContext, AstNode) -> Unit) {
+        val project = if (!prepared) ProjectAnalysisContext.NOT_PREPARED else ProjectAnalysisContext.prepared(
+            ProjectIndexPreparation().prepare((others.toList() + ("u.sql" to text)).map { (id, t) -> ProjectSource(FileId(id)) { t } }, concurrent = false)
+        )
+        val root = PlSqlParser.create(PlSqlConfiguration(StandardCharsets.UTF_8, false)).parse(text)
+        val check = object : PlSqlCheck() {
+            override fun leaveFile(node: AstNode) = visit(this.context, node)
+        }
+        PlSqlAstWalker(SemanticAnalysisPipeline(project).create(FileId("u.sql")).all + check)
+            .walk(PlSqlVisitorContext(root, Source("u.sql", text), null), SemanticScanCapabilities(createProjectAnalysis(project)))
+    }
+
+    /** `line:binding` of the first argument of each `EXCEPTION_INIT` pragma of [text]. */
+    private fun pragmaTargets(text: String, vararg others: Pair<String, String>, prepared: Boolean = false): List<String> {
+        val rows = ArrayList<String>()
+        visitFile(text, *others, prepared = prepared) { context, file ->
+            file.getDescendants(PlSqlGrammar.EXCEPTION_INIT_PRAGMA).sortedBy { it.token.line * 1000 + it.token.column }.forEach {
+                val target = it.getFirstChild(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION)
+                rows += "${target.token.line}:${context.exceptionBinding(target)}"
+            }
+        }
+        return rows
+    }
+
+    /** `NAME=code` of each exception that a `RAISE e` of [text] names: its error code, or the binding when not declared. */
+    private fun raisedCodes(text: String, vararg others: Pair<String, String>, prepared: Boolean = false): List<String> {
+        val rows = ArrayList<String>()
+        visitFile(text, *others, prepared = prepared) { context, file ->
+            file.getDescendants(PlSqlGrammar.RAISE_STATEMENT).sortedBy { it.token.line * 1000 + it.token.column }.forEach {
+                val name = it.getFirstChild(PlSqlGrammar.VARIABLE_NAME)
+                val binding = context.exceptionBinding(name)
+                rows += "${name.tokenValue}=" + ((binding as? ExceptionBinding.Declared)?.exception?.errorCode ?: binding)
+            }
+        }
+        return rows
+    }
+
+    @Test
+    fun anExceptionInitTargetIsTheExceptionDeclaredEarlierInTheSamePart() {
+        val block = "declare\n  e1 exception;\n  pragma exception_init(e1, -20001);\nbegin\n  raise e1;\nend;\n/\n"
+        assertThat(pragmaTargets(block)).containsExactly("3:Declared(BLOCK@2:2 Associated(-20001))")
+        assertThat(raisedCodes(block)).containsExactly("E1=Associated(-20001)")
+        val procedure = "create procedure run_it is\n  e1 exception;\n  pragma exception_init(e1, -20003);\nbegin\n  raise e1;\nend;\n/\n"
+        assertThat(pragmaTargets(procedure)).containsExactly("3:Declared(SUBPROGRAM@2:2 Associated(-20003))")
+        assertThat(raisedCodes(procedure)).containsExactly("E1=Associated(-20003)")
+        val specification = "create package pk as\n  e1 exception;\n  pragma exception_init(e1, -20004);\nend;\n/\n"
+        assertThat(pragmaTargets(specification)).containsExactly("3:Declared(PACKAGE_SPECIFICATION@2:2 Associated(-20004))")
+    }
+
+    @Test
+    fun theErrorCodeArgumentOfAPragmaIsNoExceptionName() {
+        val text = "declare\n  c_code constant number := -20001;\n  e1 exception;\n  pragma exception_init(e1, c_code);\nbegin\n  raise e1;\nend;\n/\n"
+        val rows = ArrayList<String>()
+        visitFile(text) { context, file ->
+            val pragma = file.getFirstDescendant(PlSqlGrammar.EXCEPTION_INIT_PRAGMA)
+            rows += context.exceptionBinding(pragma.getChildren(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.MEMBER_EXPRESSION)[1]).toString()
+        }
+        assertThat(rows).containsExactly("Unavailable(NOT_A_COVERED_NAME)")
+        // A code that is not an integer literal is still the pragma's code, not the lack of one.
+        assertThat(raisedCodes(text)).containsExactly("E1=Associated(null)")
+    }
+
+    @Test
+    fun anEnclosingDeclarationIsNoTargetAndTiesNoCode() {
+        val text = "declare\n  e1 exception;\nbegin\n  declare\n    v number;\n    pragma exception_init(e1, -20001);\n  begin\n    raise e1;\n  end;\nend;\n/\n"
+        assertThat(pragmaTargets(text)).containsExactly("6:Invalid")
+        assertThat(raisedCodes(text)).containsExactly("E1=None")
+    }
+
+    @Test
+    fun aLaterDeclarationIsNoTargetAndTiesNoCode() {
+        val text = "declare\n  pragma exception_init(e1, -20001);\n  e1 exception;\nbegin\n  raise e1;\nend;\n/\n"
+        assertThat(pragmaTargets(text)).containsExactly("2:Invalid")
+        assertThat(raisedCodes(text)).containsExactly("E1=None")
+    }
+
+    @Test
+    fun aNameThatIsNoLocalExceptionIsNoTarget() {
+        val text = "declare\n  v number;\n  e1 exception;\n  pragma exception_init(v, -20001);\n  pragma exception_init(no_data_found, -20001);\n" +
+            "  pragma exception_init(undeclared_name, -20001);\n  pragma exception_init(pk.e1, -20001);\n  pragma exception_init(e1, -20002);\nbegin\n  raise e1;\nend;\n/\n"
+        assertThat(pragmaTargets(text)).containsExactly(
+            "4:Invalid", "5:Invalid", "6:Invalid", "7:Invalid", "8:Declared(BLOCK@3:2 Associated(-20002))"
+        )
+        assertThat(raisedCodes(text)).containsExactly("E1=Associated(-20002)")
+    }
+
+    @Test
+    fun aQualifiedTargetIsInvalidEvenForTheDeclarationOfItsOwnPackage() {
+        val text = "create package pk as\n  e1 exception;\n  pragma exception_init(pk.e1, -20001);\nend;\n/\n"
+        assertThat(pragmaTargets(text)).containsExactly("3:Invalid")
+    }
+
+    @Test
+    fun aPackageBodyPragmaCannotTieAnExceptionOfItsSpecification() {
+        val text = "create package pk as\n  e_app exception;\n  pragma exception_init(e_app, -20001);\n  procedure run;\nend;\n/\n" +
+            "create package body pk as\n  g number;\n  pragma exception_init(e_app, -20002);\n  procedure run is\n  begin\n    raise e_app;\n  end;\nend;\n/\n"
+        assertThat(pragmaTargets(text)).containsExactly("3:Declared(PACKAGE_SPECIFICATION@2:2 Associated(-20001))", "9:Invalid")
+        assertThat(raisedCodes(text)).containsExactly("E_APP=Associated(-20001)")
+    }
+
+    @Test
+    fun aPackageBodyPragmaForAnExceptionOfASpecificationInAnotherFile() {
+        val spec = "create package pk as\n  e_app exception;\n  pragma exception_init(e_app, -20001);\n  procedure run;\nend;\n/\n"
+        val body = "create package body pk as\n  g number;\n  pragma exception_init(e_app, -20002);\n  procedure run is\n  begin\n    raise e_app;\n  end;\nend;\n/\n"
+        assertThat(pragmaTargets(body, "s.sql" to spec, prepared = true)).containsExactly("3:Invalid")
+        // The specification's exception is declared elsewhere: the body's pragma is no part of its code.
+        assertThat(raisedCodes(body, "s.sql" to spec, prepared = true)).containsExactly("E_APP=Unknown[DECLARATION_OUTSIDE_FILE]")
+        // Without the project the name is not decided: the pragma may be the invalid one or the specification's own.
+        assertThat(pragmaTargets(body).single()).startsWith("3:Unknown[")
+    }
+
+    @Test
+    fun aTargetTextTheAnalysisCannotSeeStaysUndecided() {
+        val text = "declare\n  \$if \$\$x \$then e1 exception; \$end\n  pragma exception_init(e1, -20001);\nbegin\n  null;\nend;\n/\n"
+        assertThat(pragmaTargets(text).single()).startsWith("3:Unknown[").contains("CONDITIONAL_COMPILATION")
+    }
+
     @Test
     fun plainNamesBindLocalDeclarationsOrNothing() {
         val text = "declare\n  v date;\n  user varchar2(30);\nbegin\n  v := sysdate;\n  select sysdate into v from t;\n" +

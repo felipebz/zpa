@@ -59,6 +59,32 @@ internal class LocalSpecificationCoverage private constructor(
     private val specifications = HashMap<LocalRegionId, Optional<IndexedDeclaration>>()
 
     fun refine(reference: LocalReference, steps: List<LocalResolution>): List<LocalResolution> {
+        recordCandidates(reference, steps)
+        return refineSteps(reference, steps)
+    }
+
+    /**
+     * The member the project's specification names, recorded in [specificationMembers] for a segment the resolver left
+     * incomplete: a first name whose provisional outcome is absent, or the member after the package's own name whose
+     * provisional outcome is undeclared, when the body's specification is in another file and holds exactly one
+     * declaration of the name. Region reasons do not stop it: this is the declaration visible if the regions are
+     * complete, evidence for a consumer that decides nothing, and the resolution stays incomplete.
+     */
+    private fun recordCandidates(reference: LocalReference, steps: List<LocalResolution>) {
+        val first = steps.first() as? LocalResolution.Incomplete ?: return
+        val body = packageBody(LocalResolver.chain(model, reference.region)) ?: return
+        if (first.provisional == LocalResolution.ProvenAbsent) {
+            if (LocalLookupGap.SPECIFICATION_NOT_IN_FILE in first.lookupReasons) record(reference.range, body, reference.name)
+            return
+        }
+        val member = steps.getOrNull(1) as? LocalResolution.Incomplete ?: return
+        if (member.provisional != LocalResolution.Undeclared || LocalLookupGap.SPECIFICATION_NOT_IN_FILE !in member.lookupReasons ||
+            !isOwnUnit(first.provisional, body)) return
+        val segment = reference.segments.firstOrNull()?.takeUnless { it.isAttribute } ?: return
+        record(segment.range, body, segment.name)
+    }
+
+    private fun refineSteps(reference: LocalReference, steps: List<LocalResolution>): List<LocalResolution> {
         (steps.first() as? LocalResolution.Unsupported)?.let { return partlyLater(reference, it)?.let(::listOf) ?: steps }
         val first = steps.first() as? LocalResolution.Incomplete ?: return steps
         typeBody(reference, first)?.let { return listOf(LocalResolution.SpecificationCovered(it)) }
@@ -228,7 +254,8 @@ internal class LocalSpecificationCoverage private constructor(
     /**
      * The one declaration of the specification in another file that a name decided as [LocalResolution.SpecificationMember]
      * names, by the position of that name's segment (the first, or the member after the package's own name). An
-     * unqualified SQL name is listed when the member is its only reading besides a column.
+     * unqualified SQL name is listed when the member is its only reading besides a column. A segment the resolver left
+     * incomplete is listed too (see [recordCandidates]): the entry is a candidate there, never a decision.
      */
     val specificationMembers = HashMap<Pair<Int, Int>, LocalSpecificationMember>()
 

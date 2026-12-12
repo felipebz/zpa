@@ -437,11 +437,11 @@ class LocalResolverTest {
         // A subtype name applied like a call converts its argument.
         assertThat(outcome("create procedure t is\n  subtype k1 is number;\n  x number;\nbegin\n  x := k1(5);\nend;\n/\n", "k1", context = CALL_EXPRESSION))
             .isEqualTo("Bound(SUBTYPE k1@2)")
-        // A variable anchors %ROWTYPE only when it is a cursor variable, which needs its type.
+        // A variable or parameter binds as a %ROWTYPE anchor; whether it is a cursor variable is typing.
         assertThat(outcome("create procedure t is\n  k1 number;\n  v k1%rowtype;\nbegin\n  null;\nend;\n/\n", "k1", context = ANCHOR_ROWTYPE))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT VARIABLE ANCHOR_ROWTYPE)")
+            .isEqualTo("Bound(VARIABLE k1@2)")
         assertThat(outcome("create procedure t(k1 sys_refcursor) is\n  v k1%rowtype;\nbegin\n  null;\nend;\n/\n", "k1", context = ANCHOR_ROWTYPE))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT PARAMETER ANCHOR_ROWTYPE)")
+            .isEqualTo("Bound(PARAMETER k1@1)")
         // A procedure used as a value (PLS-00222), a function called as a statement (PLS-00221).
         assertThat(outcome("create procedure t is\n  x number;\n  procedure k1 is begin null; end;\nbegin\n  x := k1;\nend;\n/\n", "k1"))
             .isEqualTo("WrongKind(PROCEDURE k1@3)")
@@ -477,11 +477,41 @@ class LocalResolverTest {
         // In an object type specification only single-segment type names are observed.
         assertThat(outcome("create type ot as object (a pkg.t, member function f return number);\n/\n", "pkg"))
             .isEqualTo("Unsupported(OBJECT_TYPE_SPECIFICATION)")
-        // Parameter defaults follow neither the body's rules nor the enclosing region's.
-        assertThat(outcome("create procedure t is\n  k1 number := 10;\n  procedure q(a number := k1) is begin null; end;\nbegin\n  q;\nend;\n/\n", "k1"))
-            .isEqualTo("Unsupported(PARAMETER_DEFAULT)")
         assertThat(outcome("declare\n  cursor c is with function g return number is begin return x; end; select g from dual;\nbegin\n  null;\nend;\n/\n", "x"))
             .isEqualTo("Unsupported(SQL_WITH_SUBPROGRAM)")
+    }
+
+    @Test
+    fun parameterDefaultsAreResolvedWhereTheHeadingIsWritten() {
+        // An earlier declaration of the enclosing region.
+        assertThat(outcome("create procedure t is\n  k1 constant number := 10;\n  procedure q(a number := k1) is begin null; end;\nbegin\n  q;\nend;\n/\n", "k1"))
+            .isEqualTo("Bound(VARIABLE k1@2)")
+        // A declaration after the heading is declared too late (PLS-00320).
+        assertThat(outcome("create procedure t is\n  procedure q(a number := k1) is begin null; end;\n  k1 constant number := 10;\nbegin\n  q;\nend;\n/\n", "k1"))
+            .isEqualTo("DeclaredLater(VARIABLE k1@3)")
+        // A formal of the same parameter list is not denotable: earlier (PLS-00227), itself or later (PLS-00320).
+        assertThat(outcome("create procedure t is\n  a constant number := 10;\n  procedure q(a number, b number := a) is begin null; end;\nbegin\n  q(1);\nend;\n/\n", "a", context = VALUE))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        assertThat(outcome("create procedure t is\n  a constant number := 10;\n  procedure q(a number := a) is begin null; end;\nbegin\n  q;\nend;\n/\n", "a", context = VALUE))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        assertThat(outcome("create procedure t is\n  b constant number := 10;\n  procedure q(a number := b, b number := 1) is begin null; end;\nbegin\n  q;\nend;\n/\n", "b", context = VALUE))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        // A cursor's formals too, and a qualified first segment.
+        assertThat(outcome("declare\n  cursor c(a number, b number := a) is select 1 from dual;\nbegin\n  null;\nend;\n/\n", "a", context = VALUE))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        assertThat(outcome("create procedure t is\n  procedure q(a number, b number := a.x) is begin null; end;\nbegin\n  null;\nend;\n/\n", "a", context = QUALIFIER))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        // A local of the body captures the name too.
+        assertThat(outcome("create procedure t is\n  k1 constant number := 10;\n  procedure q(a number := k1) is\n    k1 constant number := 2;\n  begin null; end;\nbegin\n  q;\nend;\n/\n", "k1", occurrence = 0))
+            .isEqualTo("DeclaredLater(VARIABLE k1@4)")
+        // A formal of an enclosing subprogram is visible in a nested default.
+        assertThat(outcome("create procedure t(k1 number) is\n  procedure q(a number := k1) is begin null; end;\nbegin\n  q;\nend;\n/\n", "k1"))
+            .isEqualTo("Bound(PARAMETER k1@1)")
+        // A heading without body: its formals are not denotable either; an earlier constant of the specification is.
+        assertThat(outcome("create package pk is\n  k1 constant number := 1;\n  procedure q(k1 number, b number := k1);\nend;\n/\n", "k1", context = VALUE))
+            .isEqualTo("Unsupported(NOT_DENOTABLE_FORMAL)")
+        assertThat(outcome("create package pk is\n  k1 constant number := 1;\n  procedure q(b number := k1);\nend;\n/\n", "k1", context = VALUE))
+            .isEqualTo("Bound(VARIABLE k1@2)")
     }
 
     @Test
@@ -611,7 +641,7 @@ class LocalResolverTest {
     @Test
     fun unsupportedIsNeverWrapped() {
         assertThat(outcome("create procedure t is\n  k1 number;\n  v k1%rowtype;\nbegin\n  \$IF \$\$x \$THEN NULL; \$END\nend;\n/\n", "k1", context = ANCHOR_ROWTYPE))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT VARIABLE ANCHOR_ROWTYPE)")
+            .isEqualTo("Bound(VARIABLE k1@2)")
     }
 
     companion object {

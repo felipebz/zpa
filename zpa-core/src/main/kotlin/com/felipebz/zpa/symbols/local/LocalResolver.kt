@@ -68,19 +68,9 @@ internal object LocalResolver {
     }
 
     private fun lookup(model: LocalSemanticModel, reference: LocalReference): LocalResolution {
-        if (reference.inParameterDefault) return LocalResolution.Unsupported(LocalUnsupportedConstruct.PARAMETER_DEFAULT)
-        // A relation of the SQL statement qualifies a column or object path, whatever the local regions declare.
-        if (reference.context == Ctx.QUALIFIER && reference.sql?.qualifies(reference.name, reference.segments) == true) {
-            return LocalResolution.SqlRelation
-        }
+        earlyOutcome(reference)?.let { return it }
         val chain = chain(model, reference.region)
-        if (chain.any { it.kind == LocalRegionKind.SQL_WITH }) {
-            return LocalResolution.Unsupported(LocalUnsupportedConstruct.SQL_WITH_SUBPROGRAM)
-        }
-        // In a specification only type names are observed: attributes and methods capture them.
-        if (chain.any { it.kind == LocalRegionKind.OBJECT_TYPE } && reference.context != Ctx.TYPE) {
-            return LocalResolution.Unsupported(LocalUnsupportedConstruct.OBJECT_TYPE_SPECIFICATION)
-        }
+        chainOutcome(chain, reference)?.let { return it }
         val method = LocalTypeScope.method(model, chain)
         val relied = ArrayList<LocalRegion>()
         val gaps = EnumSet.noneOf(LocalLookupGap::class.java)
@@ -90,17 +80,8 @@ internal object LocalResolver {
             relied += scope.regions
             val candidates = scope.named(reference.name).filter { LocalTypeScope.capturesIn(it, reference.context) }
             gaps += if (candidates.isEmpty()) scope.gaps + scope.absenceGaps else scope.gaps
-            val implicitSelf = method != null && region.id == method.region && reference.name == SELF &&
-                (method.declaration.details as LocalSubprogram).implicitSelf != null
-            if (implicitSelf) {
-                outcome = implicitSelfOutcome(reference, candidates, method)
-                break
-            }
-            if (candidates.isNotEmpty()) {
-                outcome = decide(model, reference, scope, candidates, chain)
-                if (region.kind == LocalRegionKind.TYPE_BODY && method != null) outcome = LocalTypeScope.rejectAcrossInstance(model, outcome, method.isStatic)
-                break
-            }
+            outcome = regionOutcome(model, reference, chain, method, region, scope, candidates)
+            if (outcome != null) break
         }
         if (outcome == null) {
             outcome = fileOutcome(model, reference, chain, method)
@@ -109,6 +90,66 @@ internal object LocalResolver {
         if (reference.context == Ctx.SQL_VALUE) outcome = sqlOutcome(outcome, gaps)
         // An unmodeled construct is reported as such, whatever the regions' verdicts.
         if (outcome is LocalResolution.Unsupported) return outcome
+        val reasons = incompleteness(model, reference, chain, relied)
+        return if (reasons.isEmpty() && gaps.isEmpty()) outcome else LocalResolution.Incomplete(reasons, gaps, outcome)
+    }
+
+    /** The outcomes that need no region: a relation of the SQL statement, and a formal named in its own default. */
+    private fun earlyOutcome(reference: LocalReference): LocalResolution? = when {
+        // A relation of the SQL statement qualifies a column or object path, whatever the local regions declare.
+        reference.context == Ctx.QUALIFIER && reference.sql?.qualifies(reference.name, reference.segments) == true ->
+            LocalResolution.SqlRelation
+        // A formal of the parameter list holding the default is never denotable there, whatever the regions declare.
+        reference.namesOwnFormal -> LocalResolution.Unsupported(LocalUnsupportedConstruct.NOT_DENOTABLE_FORMAL)
+        else -> null
+    }
+
+    /** The outcomes decided by the kinds of regions in the [chain] alone. */
+    private fun chainOutcome(chain: List<LocalRegion>, reference: LocalReference): LocalResolution? = when {
+        chain.any { it.kind == LocalRegionKind.SQL_WITH } ->
+            LocalResolution.Unsupported(LocalUnsupportedConstruct.SQL_WITH_SUBPROGRAM)
+        // In a specification only type names are observed: attributes and methods capture them.
+        chain.any { it.kind == LocalRegionKind.OBJECT_TYPE } && reference.context != Ctx.TYPE ->
+            LocalResolution.Unsupported(LocalUnsupportedConstruct.OBJECT_TYPE_SPECIFICATION)
+        else -> null
+    }
+
+    /** What one [region] of the chain decides, given the [candidates] it declares for the name; null to look further out. */
+    private fun regionOutcome(
+        model: LocalSemanticModel,
+        reference: LocalReference,
+        chain: List<LocalRegion>,
+        method: LocalTypeScope.Method?,
+        region: LocalRegion,
+        scope: Scope,
+        candidates: List<LocalDeclaration>
+    ): LocalResolution? {
+        if (method != null && declaresImplicitSelf(reference, region, method)) {
+            return if (reference.inParameterDefault && reference.region == region.id) {
+                LocalResolution.Unsupported(LocalUnsupportedConstruct.NOT_DENOTABLE_FORMAL)
+            } else {
+                implicitSelfOutcome(reference, candidates, method)
+            }
+        }
+        if (candidates.isEmpty()) return null
+        val outcome = decide(model, reference, scope, candidates, chain)
+        return if (region.kind == LocalRegionKind.TYPE_BODY && method != null) {
+            LocalTypeScope.rejectAcrossInstance(model, outcome, method.isStatic)
+        } else {
+            outcome
+        }
+    }
+
+    /** Whether [reference] names the implicit SELF that [method] declares in [region]. */
+    private fun declaresImplicitSelf(reference: LocalReference, region: LocalRegion, method: LocalTypeScope.Method) =
+        region.id == method.region && reference.name == SELF && (method.declaration.details as LocalSubprogram).implicitSelf != null
+
+    private fun incompleteness(
+        model: LocalSemanticModel,
+        reference: LocalReference,
+        chain: List<LocalRegion>,
+        relied: List<LocalRegion>
+    ): EnumSet<LocalIncompleteness> {
         val reasons = EnumSet.noneOf(LocalIncompleteness::class.java)
         // Hidden text changes what the lookup finds only in a declarative part it passes through, or at the use itself;
         // conditional text only when it writes the name, or may change the block structure.
@@ -116,7 +157,7 @@ internal object LocalResolver {
         // A label written in undecided text, in a region around the use, may label the block or loop the use is in.
         chain.forEach { reasons += it.completeness.labelReasonsFor(reference.name) }
         reasons += model.hiddenAt(reference.range)
-        return if (reasons.isEmpty() && gaps.isEmpty()) outcome else LocalResolution.Incomplete(reasons, gaps, outcome)
+        return reasons
     }
 
     /** SELF in a method of a type body with an implicit SELF parameter, given the [candidates] its region declares. */
@@ -323,66 +364,91 @@ internal object LocalResolver {
             (inner.endLine < outer.endLine || inner.endLine == outer.endLine && inner.endColumn <= outer.endColumn)
 
     /**
-     * Whether a declaration of [kind] can be what [context] names. WRONG pairs fail at the use on Oracle without falling
-     * back to an outer declaration; APPLICABLE pairs compile.
+     * Whether a declaration of [kind] can be what [context] names, judged by the name alone. WRONG pairs fail at the
+     * use on Oracle without falling back to an outer declaration. APPLICABLE only means the kind is acceptable at
+     * name lookup: it does not prove the use type-checks, which is typing and is decided later.
      */
     private fun fit(kind: LocalDeclarationKind, context: Ctx): Fit = when (context) {
         Ctx.QUALIFIER -> Fit.APPLICABLE
-        // An attribute is a value in a member method, and captures type names (PLS-00488).
-        Ctx.VALUE, Ctx.SQL_VALUE, Ctx.INSERT_VALUE -> when {
-            kind in VALUES || kind == ATTRIBUTE -> Fit.APPLICABLE
-            kind == EXCEPTION || kind == CURSOR || kind == LABEL || kind in TYPES -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        Ctx.CALL_STATEMENT -> when {
-            kind == CURSOR_PARAMETER -> Fit.UNSUPPORTED
-            kind in VALUES || kind in TYPES || kind == EXCEPTION || kind == CURSOR || kind == LABEL -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        // Element access, a subtype conversion or a constructor: whether the call fits is typing.
-        Ctx.CALL_EXPRESSION -> when (kind) {
-            VARIABLE, PARAMETER, LOOP_INDEX, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE -> Fit.APPLICABLE
-            EXCEPTION, CURSOR, LABEL, REF_CURSOR_TYPE -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        Ctx.TYPE -> when {
-            kind in TYPES -> Fit.APPLICABLE
-            kind == ATTRIBUTE || kind == VARIABLE || kind == PARAMETER || kind == LOOP_INDEX || kind == LABEL || kind == EXCEPTION || kind == CURSOR -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        // A parameter or loop index cannot anchor %TYPE (PLS-00206); a constant can.
-        Ctx.ANCHOR_TYPE -> when (kind) {
-            VARIABLE -> Fit.APPLICABLE
-            PARAMETER, LOOP_INDEX, LABEL, EXCEPTION, CURSOR, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE, REF_CURSOR_TYPE -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        // A variable or parameter anchors %ROWTYPE only when it is a cursor variable: typing.
-        Ctx.ANCHOR_ROWTYPE -> when (kind) {
-            CURSOR -> Fit.APPLICABLE
-            LOOP_INDEX, LABEL, EXCEPTION, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE, REF_CURSOR_TYPE -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        Ctx.EXCEPTION -> when {
-            kind == EXCEPTION -> Fit.APPLICABLE
-            kind in VALUES && kind != CURSOR_PARAMETER || kind in TYPES || kind == CURSOR || kind == LABEL -> Fit.WRONG
-            else -> Fit.UNSUPPORTED
-        }
-        // A variable or parameter is a cursor variable or not, which is typing.
-        Ctx.CURSOR_OPERAND -> when (kind) {
-            CURSOR -> Fit.APPLICABLE
-            EXCEPTION, LABEL, LOOP_INDEX, SUBTYPE, RECORD_TYPE -> Fit.WRONG // PLS-00456, PLS-00330
-            else -> Fit.UNSUPPORTED
-        }
-        Ctx.OPEN_FOR_OPERAND -> if (kind == CURSOR) Fit.WRONG else Fit.UNSUPPORTED // PLS-00382
-        // A cursor, or a value iterated once; a weak cursor variable fails on its type.
-        Ctx.FOR_CONTROL -> when (kind) {
-            CURSOR, VARIABLE, PARAMETER -> Fit.APPLICABLE
-            EXCEPTION, SUBTYPE -> Fit.WRONG // PLS-00320, PLS-00330
-            else -> Fit.UNSUPPORTED
-        }
+        Ctx.VALUE, Ctx.SQL_VALUE, Ctx.INSERT_VALUE -> valueFit(kind)
+        Ctx.CALL_STATEMENT -> callStatementFit(kind)
+        Ctx.CALL_EXPRESSION -> callExpressionFit(kind)
+        Ctx.TYPE -> typeFit(kind)
+        Ctx.ANCHOR_TYPE -> anchorTypeFit(kind)
+        Ctx.ANCHOR_ROWTYPE -> anchorRowtypeFit(kind)
+        Ctx.EXCEPTION -> exceptionFit(kind)
+        Ctx.CURSOR_OPERAND -> cursorOperandFit(kind)
+        Ctx.OPEN_FOR_OPERAND -> openForOperandFit(kind)
+        Ctx.FOR_CONTROL -> forControlFit(kind)
         Ctx.SQL_CALL -> Fit.UNSUPPORTED // variables and parameters are decided before; other kinds are not observed
         // Labels are decided by the label-target rule; any other kind there is not observed.
         Ctx.GOTO_TARGET, Ctx.LOOP_TARGET -> Fit.UNSUPPORTED
+    }
+
+    // An attribute is a value in a member method, and captures type names (PLS-00488).
+    private fun valueFit(kind: LocalDeclarationKind): Fit = when {
+        kind in VALUES || kind == ATTRIBUTE -> Fit.APPLICABLE
+        kind == EXCEPTION || kind == CURSOR || kind == LABEL || kind in TYPES -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    private fun callStatementFit(kind: LocalDeclarationKind): Fit = when {
+        kind == CURSOR_PARAMETER -> Fit.UNSUPPORTED
+        kind in VALUES || kind in TYPES || kind == EXCEPTION || kind == CURSOR || kind == LABEL -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    // Element access, a subtype conversion or a constructor: whether the call fits is typing.
+    private fun callExpressionFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        VARIABLE, PARAMETER, LOOP_INDEX, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE -> Fit.APPLICABLE
+        EXCEPTION, CURSOR, LABEL, REF_CURSOR_TYPE -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    private fun typeFit(kind: LocalDeclarationKind): Fit = when {
+        kind in TYPES -> Fit.APPLICABLE
+        kind == ATTRIBUTE || kind == VARIABLE || kind == PARAMETER || kind == LOOP_INDEX || kind == LABEL || kind == EXCEPTION || kind == CURSOR -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    // A parameter or loop index cannot anchor %TYPE (PLS-00206); a constant can.
+    private fun anchorTypeFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        VARIABLE -> Fit.APPLICABLE
+        PARAMETER, LOOP_INDEX, LABEL, EXCEPTION, CURSOR, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE, REF_CURSOR_TYPE -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    // A variable or parameter anchors %ROWTYPE as a cursor variable; whether it is one is typing, decided later.
+    private fun anchorRowtypeFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        CURSOR, VARIABLE, PARAMETER -> Fit.APPLICABLE
+        LOOP_INDEX, LABEL, EXCEPTION, SUBTYPE, RECORD_TYPE, COLLECTION_TYPE, REF_CURSOR_TYPE -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    private fun exceptionFit(kind: LocalDeclarationKind): Fit = when {
+        kind == EXCEPTION -> Fit.APPLICABLE
+        kind in VALUES && kind != CURSOR_PARAMETER || kind in TYPES || kind == CURSOR || kind == LABEL -> Fit.WRONG
+        else -> Fit.UNSUPPORTED
+    }
+
+    // A variable or parameter is a cursor variable or not, which is typing.
+    private fun cursorOperandFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        CURSOR, VARIABLE, PARAMETER -> Fit.APPLICABLE
+        EXCEPTION, LABEL, LOOP_INDEX, SUBTYPE, RECORD_TYPE -> Fit.WRONG // PLS-00456, PLS-00330
+        else -> Fit.UNSUPPORTED
+    }
+
+    private fun openForOperandFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        VARIABLE, PARAMETER -> Fit.APPLICABLE
+        CURSOR -> Fit.WRONG // PLS-00382
+        else -> Fit.UNSUPPORTED
+    }
+
+    // A cursor, or a value iterated once; a weak cursor variable fails on its type.
+    private fun forControlFit(kind: LocalDeclarationKind): Fit = when (kind) {
+        CURSOR, VARIABLE, PARAMETER -> Fit.APPLICABLE
+        EXCEPTION, SUBTYPE -> Fit.WRONG // PLS-00320, PLS-00330
+        else -> Fit.UNSUPPORTED
     }
 
     /** In SQL a column of the same name wins over a local: a single local is only one of two readings. */

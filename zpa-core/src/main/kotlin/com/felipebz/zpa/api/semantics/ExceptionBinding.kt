@@ -7,7 +7,10 @@ package com.felipebz.zpa.api.semantics
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 
-/** The exception a name in a `RAISE` statement or a `WHEN` handler names, as the local name resolution decides it. */
+/**
+ * The exception a name in a `RAISE` statement, a `WHEN` handler or the first argument of `PRAGMA EXCEPTION_INIT` names,
+ * as the local name resolution decides it.
+ */
 @ZpaExperimentalApi
 public sealed interface ExceptionBinding {
     /** A user-defined exception: two names name the same exception when their [exception]s are equal. */
@@ -15,7 +18,10 @@ public sealed interface ExceptionBinding {
         override fun toString(): String = "Declared($exception)"
     }
 
-    /** A predefined exception of package STANDARD (`NO_DATA_FOUND`…) that no declaration of the file redeclares. */
+    /**
+     * A predefined exception of package STANDARD (`NO_DATA_FOUND`…) that no declaration of the file redeclares. Never
+     * the target of `PRAGMA EXCEPTION_INIT`, which is [Invalid] for it.
+     */
     public class Predefined(public val name: String) : ExceptionBinding {
         override fun equals(other: Any?): Boolean = other is Predefined && name == other.name
 
@@ -24,12 +30,20 @@ public sealed interface ExceptionBinding {
         override fun toString(): String = "Predefined($name)"
     }
 
-    /** No declaration of the file and not predefined: a schema object's exception (`pkg.e`), or an undeclared name. */
+    /**
+     * No declaration of the file and not predefined: a schema object's exception (`pkg.e`), or an undeclared name. Never
+     * the target of `PRAGMA EXCEPTION_INIT`, which is [Invalid] for it.
+     */
     public object NotLocal : ExceptionBinding {
         override fun toString(): String = "NotLocal"
     }
 
-    /** The name binds something Oracle rejects here: another kind of declaration, a duplicate, a later declaration. */
+    /**
+     * The name binds something Oracle rejects here: another kind of declaration, a duplicate, a later declaration. For
+     * the target of `PRAGMA EXCEPTION_INIT` also every exception not declared earlier in the same declarative part: an
+     * enclosing block's or subprogram's, a package specification's (from a package body), a predefined or an undeclared
+     * one, and a qualified name.
+     */
     public object Invalid : ExceptionBinding {
         override fun toString(): String = "Invalid"
     }
@@ -93,7 +107,8 @@ public class ExceptionDeclaration internal constructor(
 /**
  * Whether a `PRAGMA EXCEPTION_INIT` ties a user-defined exception to an error code. Oracle raises such an exception as
  * that error, and handlers match it by the code: any handler naming an exception with the same code, or the predefined
- * exception for it, catches it.
+ * exception for it, catches it. Only a pragma whose target is [ExceptionBinding.Declared] (the exception declared earlier
+ * in the pragma's own declarative part) gives a code; a pragma elsewhere ties nothing.
  */
 @ZpaExperimentalApi
 public sealed interface ExceptionErrorCode {

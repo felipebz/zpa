@@ -115,10 +115,13 @@ class LocalForwardCallTest {
         val recovered = analyze(block("  pkg NUMBER;\n  ??? garbage;", "pkg.processar(1);"), snapshot, recovery = true).calls
             .filter { it.target.toString().endsWith("processar") }
         assertThat(recovered).allSatisfy { assertThat(it.typed).isNull() }
-        // An unmodeled outcome: a reference in a parameter default.
-        val unsupported = analyze("create procedure p(a number := pkg.f(1)) is begin null; end;\n/\n", snapshot).calls.single()
-        assertThat(unsupported.outcome).isEqualTo(LocalCallOutcome.UNSUPPORTED)
-        assertThat(unsupported.typed).isNull()
+    }
+
+    @Test
+    fun aCallInAParameterDefaultCanReachTheProject() {
+        val call = analyze("create procedure p(a number := pkg.f(1)) is begin null; end;\n/\n", snapshot).calls.single()
+        assertThat(call.firstSegment).isEqualTo(LocalResolution.ProvenAbsent)
+        assertThat(call.outcome).isEqualTo(LocalCallOutcome.PROJECT)
     }
 
     @Test

@@ -54,13 +54,20 @@ public sealed interface NameBinding {
         override fun toString(): String = if (sqlColumnPossible) "NothingLocal(column possible)" else "NothingLocal"
     }
 
-    /** Not decided; [reasons] says what the analysis could not see. Never a proof. */
-    public class Unknown(reasons: Set<Uncertainty>) : NameBinding {
+    /**
+     * Not decided; [reasons] says what the analysis could not see. Never a proof.
+     *
+     * [candidate] is the one declaration the name would bind if the [reasons] did not apply, as far as the declarations
+     * already visible tell: for a qualified name, the one its last segment would bind (never its qualifier when the
+     * member is missing). It is null when no declaration is visible, when several are (overloads, duplicates), or when
+     * the one found is declared after the name. It is a hint, not a binding: it takes no part in the textual form.
+     */
+    public class Unknown(reasons: Set<Uncertainty>, public val candidate: NameDeclaration? = null) : NameBinding {
         public val reasons: Set<Uncertainty> = reasons.toSet()
 
-        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons
+        override fun equals(other: Any?): Boolean = other is Unknown && reasons == other.reasons && candidate == other.candidate
 
-        override fun hashCode(): Int = reasons.hashCode()
+        override fun hashCode(): Int = reasons.hashCode() * 31 + candidate.hashCode()
 
         override fun toString(): String = "Unknown$reasons"
     }

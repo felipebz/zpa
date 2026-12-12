@@ -200,12 +200,6 @@ internal enum class LocalUnsupportedConstruct {
     /** A reference inside a subprogram declared by a SQL `WITH` clause: no evidence on what it sees. */
     SQL_WITH_SUBPROGRAM,
 
-    /**
-     * A parameter default expression: resolved in the subprogram's own region with the order check, but the parameters
-     * are not denotable there (PLS-00227) and the subprogram's own name is not visible (PLS-00313).
-     */
-    PARAMETER_DEFAULT,
-
     /** A declaration kind in a context where Oracle's behavior has not been observed, or depends on its datatype. */
     KIND_IN_CONTEXT,
 
@@ -225,5 +219,8 @@ internal enum class LocalUnsupportedConstruct {
     MEMBER_OF_STATEMENT_LABEL,
 
     /** A member of a parameterless cursor written inside the cursor's own declaration: not observed. */
-    CURSOR_MEMBER_INSIDE_CURSOR
+    CURSOR_MEMBER_INSIDE_CURSOR,
+
+    /** A name in a parameter default that is a formal of the same parameter list, or the implicit SELF of its method. */
+    NOT_DENOTABLE_FORMAL
 }

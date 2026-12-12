@@ -740,5 +740,127 @@ class FieldBindingTest {
             "8:19:ITEMS=$items"
         )
     }
+
+    private class Bindings(val names: Map<String, NameBinding>, val types: Map<String, NameBinding>)
+
+    /**
+     * What `nameBinding` answers for each name and segment of [file], and `typeBinding` for each datatype name, by
+     * `line:column`, with every source in the prepared project.
+     */
+    private fun bindingsOf(file: String, recovery: Boolean, vararg sources: Pair<String, String>): Bindings {
+        val configuration = PlSqlConfiguration(StandardCharsets.UTF_8, recovery, ConditionalCompilationSettings.NONE)
+        val project = ProjectAnalysisContext.prepared(
+            ProjectIndexPreparation(ProjectDeclarationExtractor(configuration)).prepare(sources.map { (id, text) -> ProjectSource(FileId(id)) { text } }, concurrent = false)
+        )
+        val names = LinkedHashMap<String, NameBinding>()
+        val types = LinkedHashMap<String, NameBinding>()
+        val check = object : PlSqlCheck() {
+            override fun leaveFile(node: AstNode) {
+                node.getDescendants(PlSqlGrammar.CUSTOM_DATATYPE).forEach { types["${it.token.line}:${it.token.column}"] = this.context.typeBinding(it.firstChild) }
+                node.getDescendants(PlSqlGrammar.VARIABLE_NAME, PlSqlGrammar.IDENTIFIER_NAME)
+                    .filter { it.type == PlSqlGrammar.VARIABLE_NAME || it.parent.type != PlSqlGrammar.VARIABLE_NAME }
+                    .forEach { names["${it.token.line}:${it.token.column}"] = this.context.nameBinding(it) }
+            }
+        }
+        AstScanner(emptyList(), null, recovery, StandardCharsets.UTF_8, project, ConditionalCompilationSettings.NONE)
+            .scanFile(Source(file, sources.toMap().getValue(file)), listOf(check), FileId(file))
+        return Bindings(names, types)
+    }
+
+    private fun unknown(binding: NameBinding?): NameBinding.Unknown {
+        assertThat(binding).isInstanceOf(NameBinding.Unknown::class.java)
+        return binding as NameBinding.Unknown
+    }
+
+    private val tallySpec = "create or replace package tally_api is\n  type t_nums is table of number index by pls_integer;\nend;\n/\n"
+
+    // The garbage leaves the procedure's own text, with the collection it declares, at the top of the file.
+    private val recoveredBody = "create or replace package body dispatch is\n" +
+        "  ??? garbage;\n" +
+        "  procedure send(p_ids tally_api.t_nums) is\n" +
+        "    type t_ids is table of number index by pls_integer;\n" +
+        "    l_ids t_ids;\n" +
+        "    l_nums tally_api.t_nums;\n" +
+        "  begin\n" +
+        "    l_ids(1) := 0;\n" +
+        "    l_ids(1) := p_ids(1);\n" +
+        "    l_nums(1) := l_ids(1);\n" +
+        "  end;\n" +
+        "end;\n/\n"
+
+    @Test
+    fun aCollectionOfARecoveredBodyIsUndecidedButKeepsItsDeclaration() {
+        val bindings = bindingsOf("dispatch.pkb", true, "tally.pks" to tallySpec, "dispatch.pkb" to recoveredBody)
+        fun name(position: String) = unknown(bindings.names[position])
+        fun type(position: String) = unknown(bindings.types[position])
+        // Each element write and read names the declaration of the procedure, whatever the parser lost around it.
+        assertThat(name("8:4").candidate?.toString()).isEqualTo("VARIABLE@5:4")
+        assertThat(name("9:4").candidate?.toString()).isEqualTo("VARIABLE@5:4")
+        assertThat(name("9:16").candidate?.toString()).isEqualTo("PARAMETER@3:17")
+        assertThat(name("10:4").candidate?.toString()).isEqualTo("VARIABLE@6:4")
+        assertThat(name("10:17").candidate?.toString()).isEqualTo("VARIABLE@5:4")
+        assertThat(type("5:10").candidate?.toString()).isEqualTo("TYPE@4:9")
+        // A type of another package is no declaration of the file: nothing is the candidate, not even the qualifier.
+        assertThat(type("6:11").candidate).isNull()
+        assertThat(type("3:23").candidate).isNull()
+        // The reasons are those the answer has without a candidate.
+        for (binding in listOf(name("8:4"), name("9:16"), type("5:10"), type("6:11"))) {
+            assertThat(binding.reasons).contains(Uncertainty.PARSE_RECOVERY)
+        }
+        assertThat(name("8:4").reasons).isEqualTo(type("5:10").reasons)
+    }
+
+    @Test
+    fun aCollectionInTextWithASubstitutionIsUndecidedButKeepsItsDeclaration() {
+        val body = "create or replace package body dispatch is\n" +
+            "  procedure send(p_ids tally_api.t_nums) is\n" +
+            "    l_ids tally_api.t_nums;\n" +
+            "  begin\n" +
+            "    l_ids(1) := 0;\n" +
+            "    &&extra\n" +
+            "    l_ids(1) := p_ids(1);\n" +
+            "  end;\n" +
+            "end;\n/\n"
+        val bindings = bindingsOf("dispatch.pkb", false, "tally.pks" to tallySpec, "dispatch.pkb" to body)
+        for (position in listOf("5:4", "7:4")) {
+            val binding = unknown(bindings.names[position])
+            assertThat(binding.reasons).contains(Uncertainty.SUBSTITUTION)
+            assertThat(binding.candidate?.toString()).isEqualTo("VARIABLE@3:4")
+        }
+        val parameter = unknown(bindings.names["7:16"])
+        assertThat(parameter.reasons).contains(Uncertainty.SUBSTITUTION)
+        assertThat(parameter.candidate?.toString()).isEqualTo("PARAMETER@2:17")
+        // The qualified type names a package of another file: no candidate.
+        for (position in listOf("2:23", "3:10")) {
+            val type = unknown(bindings.types[position])
+            assertThat(type.reasons).contains(Uncertainty.SUBSTITUTION)
+            assertThat(type.candidate).isNull()
+        }
+    }
+
+    @Test
+    fun aNameWrittenInSkippedTextHasNoCandidate() {
+        // The parser skipped the declaration of `pkg`: the analysis cannot place it, and does not invent one.
+        val text = "declare\n  pkg number;\n  ??? garbage;\nbegin\n  pkg.processar(1);\nend;\n/\n"
+        val binding = unknown(bindingsOf("u.sql", true, "u.sql" to text).names["5:2"])
+        assertThat(binding.reasons).containsExactlyInAnyOrder(Uncertainty.INCOMPLETE_SOURCE, Uncertainty.PARSE_RECOVERY)
+        assertThat(binding.candidate).isNull()
+    }
+
+    @Test
+    fun aMemberOfTheSpecificationInAnotherFileIsTheCandidateOfAnUndecidedName() {
+        val spec = "create or replace package dispatch is\n  g_total number;\n  procedure send;\nend;\n/\n"
+        val body = "create or replace package body dispatch is\n" +
+            "  procedure send is\n" +
+            "    n number;\n" +
+            "  begin\n" +
+            "    &&extra\n" +
+            "    n := g_total;\n" +
+            "  end;\n" +
+            "end;\n/\n"
+        val binding = unknown(bindingsOf("dispatch.pkb", false, "dispatch.pks" to spec, "dispatch.pkb" to body).names["6:9"])
+        assertThat(binding.reasons).contains(Uncertainty.SUBSTITUTION)
+        assertThat(binding.candidate?.toString()).isEqualTo("VARIABLE@dispatch.pks:2:2")
+    }
 }
 

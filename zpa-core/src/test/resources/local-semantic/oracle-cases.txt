@@ -295,7 +295,7 @@ case locals_named_like_tables: case_a: PLS-00310 (local tb captures the name, so
 source locals_named_like_tables
 oracle LEGACY_ACCEPTS_ERROR | PLS-00310 (local tb captures the name, so not a table)
 target out-of-scope: typing: the error depends on the datatype, which lookup does not decide
-ref tb ANCHOR_ROWTYPE 0 = Unsupported(KIND_IN_CONTEXT VARIABLE ANCHOR_ROWTYPE)
+ref tb ANCHOR_ROWTYPE 0 = Bound(VARIABLE tb@3:2)
 
 case locals_named_like_tables: case_b: tb.a → local record field (VARCHAR2(10))
 source locals_named_like_tables

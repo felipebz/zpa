@@ -69,13 +69,13 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
         // Over DUAL alone no column but DUMMY exists: the SQL reading is decided.
         val noColumn = reference.sql?.excludesColumn(reference.name) == true
         return when (val decided = unwrap(outcome)) {
-            is LocalResolution.Incomplete -> specificationMember(reference, decided, noColumn) ?: incomplete(decided, noColumn)
+            is LocalResolution.Incomplete -> specificationMember(reference, decided, noColumn) ?: incomplete(decided, noColumn, candidateOf(decided, reference.range))
             is LocalResolution.SqlColumnOrLocal ->
                 if (noColumn) NameBinding.Local(declaration(decided.declaration)) else NameBinding.ColumnOrLocal(declaration(decided.declaration))
             // A table, view or alias of the statement takes the first name of `x.f` when it has the column `f`.
             LocalResolution.SqlRelation -> facts.sqlRelationAlternatives[index]?.let { columnOr(first(index, it.first())) }
                 ?: NameBinding.NothingLocal(sqlColumnPossible = true)
-            else -> decided(decided, reference.range)
+            else -> decided(decided, reference.range, late(reference))
         }
     }
 
@@ -97,9 +97,15 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
             LocalResolution.SpecificationMember -> NameBinding.Unknown(EnumSet.of(Uncertainty.DECLARATION_OUTSIDE_FILE))
             is LocalResolution.Incomplete -> {
                 val provisional = unwrap(outcome.provisional)
-                val mayBeValue = value(provisional) != null || provisional == LocalResolution.ProvenAbsent ||
+                val value = value(provisional)
+                val mayBeValue = value != null || provisional == LocalResolution.ProvenAbsent ||
                     provisional == LocalResolution.SpecificationMember
-                if (mayBeValue) NameBinding.Unknown(reasons(outcome)) else unavailable()
+                if (mayBeValue) {
+                    val candidate = value?.let { declaration(it) } ?: candidateOf(outcome, reference.range)
+                    NameBinding.Unknown(reasons(outcome), candidate)
+                } else {
+                    unavailable()
+                }
             }
             else -> unavailable()
         }
@@ -125,23 +131,25 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
         val segments = reference.segments
         if (segments[position - 1].isAttribute) return unavailable()
         if (reference.lastSegmentContext == LocalReferenceContext.CALL_STATEMENT && position == segments.size) return unavailable()
+        if (late(reference) && steps.take(position + 1).any { unwrap(it) is LocalResolution.DeclaredLater }) return unsupported()
+        fun unknown(reasons: Set<Uncertainty>) = NameBinding.Unknown(reasons, memberCandidate(reference, steps, position))
         when (val first = unwrap(steps.first())) {
             LocalResolution.ProvenAbsent -> return NameBinding.NothingLocal(sqlColumnPossible = false)
             LocalResolution.SqlRelation -> return facts.sqlRelationAlternatives[index]?.let { columnOr(segment(index, position, it)) }
                 ?: NameBinding.NothingLocal(sqlColumnPossible = true)
-            else -> if (first is LocalResolution.Incomplete) return NameBinding.Unknown(reasons(first))
+            else -> if (first is LocalResolution.Incomplete) return unknown(reasons(first))
         }
         for (step in 0 until position) {
-            when (val before = unwrap(steps.getOrNull(step) ?: return NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE)))) {
-                is LocalResolution.Incomplete -> return NameBinding.Unknown(reasons(before))
+            when (val before = unwrap(steps.getOrNull(step) ?: return unsupported())) {
+                is LocalResolution.Incomplete -> return unknown(reasons(before))
                 is LocalResolution.Bound -> if (model.declaration(before.declaration).kind !in QUALIFIERS) return unavailable()
                 else -> return unavailable()
             }
         }
-        return when (val own = unwrap(steps.getOrNull(position) ?: return NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE)))) {
-            is LocalResolution.Incomplete -> NameBinding.Unknown(reasons(own))
+        return when (val own = unwrap(steps.getOrNull(position) ?: return unsupported())) {
+            is LocalResolution.Incomplete -> unknown(reasons(own))
             is LocalResolution.Field, is LocalResolution.CollectionMethod, is LocalResolution.Unsupported -> unavailable()
-            else -> decided(own, segments[position - 1].range)
+            else -> decided(own, segments[position - 1].range, late(reference))
         }
     }
 
@@ -166,13 +174,14 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
     private fun qualifiedOutcome(reference: LocalReference, steps: List<LocalResolution>): NameBinding {
         val first = unwrap(steps.first())
         if (first == LocalResolution.ProvenAbsent) return NameBinding.NothingLocal(sqlColumnPossible = false)
+        if (late(reference) && steps.any { unwrap(it) is LocalResolution.DeclaredLater }) return unsupported()
         val last = unwrap(steps.last())
         return when {
-            last is LocalResolution.Incomplete -> NameBinding.Unknown(reasons(last))
-            steps.size != reference.segments.size + 1 -> NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
+            last is LocalResolution.Incomplete -> NameBinding.Unknown(reasons(last), memberCandidate(reference, steps, steps.size - 1))
+            steps.size != reference.segments.size + 1 -> unsupported()
             last is LocalResolution.Bound -> NameBinding.Local(declaration(last.declaration))
             last == LocalResolution.SpecificationMember -> decided(last, reference.segments.last().range)
-            else -> NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
+            else -> unsupported()
         }
     }
 
@@ -180,8 +189,9 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
     private val typesByStart = referenceStarts(facts.references) { it.lastSegmentContext == LocalReferenceContext.TYPE }
 
     /**
-     * A datatype name, as written (a `VARIABLE_NAME`, or a `MEMBER_EXPRESSION` such as `pkg.t_rec`): the type declaration
-     * of the file its whole name binds, nothing local when its first segment is not declared in the file, else Unknown.
+     * A datatype name, as written (a `VARIABLE_NAME`, or a `MEMBER_EXPRESSION` such as `pkg.t_rec`): the declaration of
+     * the file its whole name binds, nothing local when its first segment is not declared in the file, else Unknown. The
+     * names anchored by `%TYPE` or `%ROWTYPE` are answered by [binding], not here.
      */
     fun typeBinding(name: AstNode): NameBinding {
         if (name.type != PlSqlGrammar.VARIABLE_NAME && name.type != PlSqlGrammar.MEMBER_EXPRESSION) return unavailable()
@@ -196,11 +206,54 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
         if (reference.segments.size != written || reference.segments.any { it.isAttribute }) return unavailable()
         val steps = facts.resolutions[index]
         if (unwrap(steps.first()) == LocalResolution.ProvenAbsent) return NameBinding.NothingLocal(sqlColumnPossible = false)
+        if (late(reference) && steps.any { unwrap(it) is LocalResolution.DeclaredLater }) return unsupported()
         val last = unwrap(steps.last())
         return when {
-            last is LocalResolution.Incomplete -> NameBinding.Unknown(reasons(last))
-            steps.size != reference.segments.size + 1 -> NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
-            else -> decided(last, reference.segments.lastOrNull()?.range ?: reference.range)
+            last is LocalResolution.Incomplete -> NameBinding.Unknown(reasons(last), memberCandidate(reference, steps, steps.size - 1))
+            steps.size != reference.segments.size + 1 -> unsupported()
+            else -> decided(last, reference.segments.lastOrNull()?.range ?: reference.range, late(reference))
+        }
+    }
+
+    /** An anchor or a parameter default: a name declared later is rejected there (PLS-00320), not bound. */
+    private fun late(reference: LocalReference) = reference.inParameterDefault || reference.lastSegmentContext in ANCHORS
+
+    private fun unsupported() = NameBinding.Unknown(EnumSet.of(Uncertainty.UNSUPPORTED_REFERENCE))
+
+    /**
+     * The one declaration visible for the step [position] of [steps] (0 for the first name) when it is not decided, if
+     * every step before it names a unit or a block and the steps cover the written name; never a qualifier.
+     */
+    private fun memberCandidate(reference: LocalReference, steps: List<LocalResolution>, position: Int): NameDeclaration? {
+        if (steps.size != reference.segments.size + 1 || position < 0 || position >= steps.size) return null
+        for (step in 0 until position) if (!isQualifier(steps[step])) return null
+        val range = if (position == 0) reference.range else reference.segments[position - 1].range
+        return candidateOf(steps[position], range)
+    }
+
+    private fun isQualifier(step: LocalResolution): Boolean {
+        val outcome = unwrap(step).let { if (it is LocalResolution.Incomplete) unwrap(it.provisional) else it }
+        return outcome is LocalResolution.Bound && model.declaration(outcome.declaration).kind in QUALIFIERS
+    }
+
+    /**
+     * The one declaration the provisional outcome of an incomplete [outcome] names, if it is visible: not ambiguous (an
+     * overload set, duplicates), not declared later, not out of scope. A specification member of another file counts
+     * only when the project names it at [range]; the project records it there for a name the body does not declare
+     * ([LocalResolution.ProvenAbsent], [LocalResolution.Undeclared]) as well. It is a hint, never a proof.
+     */
+    private fun candidateOf(outcome: LocalResolution, range: SourceRange): NameDeclaration? {
+        val incomplete = unwrap(outcome) as? LocalResolution.Incomplete ?: return null
+        return when (val provisional = unwrap(incomplete.provisional)) {
+            is LocalResolution.Bound -> declaration(provisional.declaration)
+            is LocalResolution.SqlColumnOrLocal -> declaration(provisional.declaration)
+            is LocalResolution.OverloadSet -> provisional.declarations.singleOrNull()?.let(::declaration)
+            is LocalResolution.LocalFunctionInSql -> provisional.declarations.singleOrNull()?.let(::declaration)
+            is LocalResolution.WrongKind -> declaration(provisional.declaration)
+            LocalResolution.SpecificationMember, LocalResolution.ProvenAbsent, LocalResolution.Undeclared ->
+                facts.specificationMembers[range.startLine to range.startColumn]
+                ?.let { NameDeclaration(kind(it.kind), it.line, it.column, it.fileId) }
+            else -> null
         }
     }
 
@@ -223,26 +276,27 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
     }
 
     /** Only a missing column scope keeps "nothing local" decided: the rest is Unknown. */
-    private fun incomplete(outcome: LocalResolution.Incomplete, noColumn: Boolean): NameBinding {
+    private fun incomplete(outcome: LocalResolution.Incomplete, noColumn: Boolean, candidate: NameDeclaration?): NameBinding {
         val provisional = unwrap(outcome.provisional)
         return if (outcome.regionReasons.isEmpty() && outcome.lookupReasons == setOf(LocalLookupGap.SQL_COLUMN_UNKNOWN) &&
             provisional == LocalResolution.ProvenAbsent
         ) {
             NameBinding.NothingLocal(sqlColumnPossible = !noColumn)
         } else {
-            NameBinding.Unknown(reasons(outcome))
+            NameBinding.Unknown(reasons(outcome), candidate)
         }
     }
 
     /** [outcome] of the name written at [range]: a specification member is the one the project names there, when one does. */
-    private fun decided(outcome: LocalResolution, range: SourceRange): NameBinding = when (outcome) {
+    private fun decided(outcome: LocalResolution, range: SourceRange, late: Boolean = false): NameBinding = when (outcome) {
         LocalResolution.ProvenAbsent -> NameBinding.NothingLocal(sqlColumnPossible = false)
         is LocalResolution.Bound -> NameBinding.Local(declaration(outcome.declaration))
         is LocalResolution.OverloadSet -> NameBinding.Local(declaration(outcome.declarations.first()))
         is LocalResolution.LocalFunctionInSql -> NameBinding.Local(declaration(outcome.declarations.first()))
         // A declaration Oracle rejects here still takes the name.
         is LocalResolution.WrongKind -> NameBinding.Local(declaration(outcome.declaration))
-        is LocalResolution.DeclaredLater -> NameBinding.Local(declaration(outcome.declaration))
+        // In an anchor or a default it is rejected without binding (PLS-00320).
+        is LocalResolution.DeclaredLater -> if (late) unsupported() else NameBinding.Local(declaration(outcome.declaration))
         is LocalResolution.Duplicate -> NameBinding.Local(declaration(outcome.declarations.first()))
         is LocalResolution.OutOfScope -> NameBinding.Local(declaration(outcome.declaration))
         LocalResolution.SpecificationMember -> facts.specificationMembers[range.startLine to range.startColumn]
@@ -298,19 +352,23 @@ internal class LocalNames(private val facts: LocalSemanticFacts) {
             for (index in references.indices) {
                 if (resolutions[index].first() != LocalResolution.SqlRelation) continue
                 val r = references[index]
-                result[index] = outcomes.steps(LocalReference(r.name, r.range, r.context, r.region, r.segments, r.lastSegmentContext, r.inParameterDefault, r.handler, null, r.nameRange))
+                result[index] = outcomes.steps(LocalReference(r.name, r.range, r.context, r.region, r.segments, r.lastSegmentContext, r.inParameterDefault, r.handler, null, r.nameRange, r.namesOwnFormal))
             }
             return result
         }
 
         /**
          * A plain name read in an expression, the name of a call in a PL/SQL expression (`f`, `f()`, `f(x)`), the
-         * cursor of `OPEN`, `FETCH` or `CLOSE`, or the cursor (or value) a cursor `FOR` loop iterates over.
+         * cursor of `OPEN`, `FETCH` or `CLOSE`, the cursor (or value) a cursor `FOR` loop iterates over, or the name a
+         * `%TYPE` or `%ROWTYPE` anchors.
          */
         val CONTEXTS = EnumSet.of(
             LocalReferenceContext.VALUE, LocalReferenceContext.SQL_VALUE, LocalReferenceContext.INSERT_VALUE,
-            LocalReferenceContext.CALL_EXPRESSION, LocalReferenceContext.CURSOR_OPERAND, LocalReferenceContext.FOR_CONTROL
+            LocalReferenceContext.CALL_EXPRESSION, LocalReferenceContext.CURSOR_OPERAND, LocalReferenceContext.OPEN_FOR_OPERAND,
+            LocalReferenceContext.FOR_CONTROL, LocalReferenceContext.ANCHOR_TYPE, LocalReferenceContext.ANCHOR_ROWTYPE
         )
+
+        private val ANCHORS = EnumSet.of(LocalReferenceContext.ANCHOR_TYPE, LocalReferenceContext.ANCHOR_ROWTYPE)
 
         /** The positions of a qualified name whose segments are answered: [CONTEXTS], and a call statement (`v.delete;`). */
         val CHAIN_CONTEXTS: EnumSet<LocalReferenceContext> = EnumSet.copyOf(CONTEXTS).apply { add(LocalReferenceContext.CALL_STATEMENT) }

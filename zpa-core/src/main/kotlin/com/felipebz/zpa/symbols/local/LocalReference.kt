@@ -99,7 +99,12 @@ internal class LocalReference(
      * The range of the first segment's own token: [range], except for a written datatype, whose [range] is the type
      * use's. Null when the datatype's name is not written as `name(.name)*` (a multi-word built-in type).
      */
-    val nameRange: SourceRange? = range
+    val nameRange: SourceRange? = range,
+    /**
+     * Written in a parameter default, where the first name is a formal of the same parameter list: a formal is not
+     * denotable there, whether earlier (PLS-00227), itself or later (PLS-00320).
+     */
+    val namesOwnFormal: Boolean = false
 ) {
     val segments: List<LocalSegment> = immutableList(segments)
 

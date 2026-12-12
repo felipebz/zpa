@@ -138,8 +138,17 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
 
     /**
      * The exception that [name] names: a `VARIABLE_NAME` or `MEMBER_EXPRESSION` written in a `RAISE` statement or as a
-     * handler's exception in `WHEN`. User-defined exceptions are compared with [ExceptionBinding.Declared.exception];
-     * a predefined exception and a local exception that redeclares its name are told apart.
+     * handler's exception in `WHEN`, or the first argument of `PRAGMA EXCEPTION_INIT` (its error code is no exception
+     * name: [ExceptionBinding.Unavailable]). User-defined exceptions are compared with
+     * [ExceptionBinding.Declared.exception]; a predefined exception and a local exception that redeclares its name are
+     * told apart.
+     *
+     * The pragma's target is [ExceptionBinding.Declared] only for an exception declared earlier in the same declarative
+     * part; Oracle rejects any other: an exception of an enclosing block or subprogram (PLS-00700), one of the package
+     * specification named from the body (PLS-00109), a later one, a predefined or undeclared one, a name of another
+     * kind and a qualified name (PLS-00103) are [ExceptionBinding.Invalid], and the exception's
+     * [ExceptionDeclaration.errorCode] takes the code of a valid pragma only. A pragma the analysis cannot decide leaves
+     * the target [ExceptionBinding.Unknown] and a declaration of its part [ExceptionErrorCode.Unknown].
      * [ExceptionBinding.Unknown] is never a proof.
      */
     @ZpaExperimentalApi
@@ -155,9 +164,9 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
 
     /**
      * What [name], a `VARIABLE_NAME` read in an expression (in PL/SQL, or in SQL inside PL/SQL), naming a call in a
-     * PL/SQL expression, naming the cursor of `OPEN`, `FETCH` or `CLOSE`, or naming what a cursor `FOR` loop iterates
-     * over (`c` of `for r in c` and of `for r in c(10)`, whose actuals are read as any other name), binds among the
-     * file's declarations. A qualified name there (a `MEMBER_EXPRESSION` such as `fn.v` or `block.v`) binds the
+     * PL/SQL expression, naming the cursor of `OPEN`, `FETCH` or `CLOSE`, the cursor variable of `OPEN … FOR`, the
+     * anchor of `%TYPE` or `%ROWTYPE`, or naming what a cursor `FOR` loop iterates over (`c` of `for r in c` and of
+     * `for r in c(10)`, whose actuals are read as any other name), binds among the file's declarations. A qualified name there (a `MEMBER_EXPRESSION` such as `fn.v` or `block.v`) binds the
      * declaration of its last segment. In a package body whose specification is in another project file, a member of
      * that specification is [NameBinding.Local] with the specification's file when the project names one declaration of
      * it. Only [NameBinding.NothingLocal] proves that no declaration of the file takes the name; in SQL a column
@@ -176,6 +185,29 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * For a call name and for the cursor of `OPEN`, `FETCH`, `CLOSE` or a cursor `FOR` loop, this answers among the
      * file's declarations only: [callBinding] and [cursorBinding] give the full answer, the project's declarations,
      * overloads and built-ins included.
+     *
+     * A cursor variable is a variable or parameter, and binds as one where Oracle reads a cursor: the name after `OPEN`,
+     * `FETCH` or `CLOSE`, the name before `%ROWTYPE`, and the variable of `OPEN v FOR …` are [NameBinding.Local] with the
+     * variable or parameter declared earlier that takes the name. Whether that value is a cursor variable is typing,
+     * which this binding does not decide ([valueCategory] does); an explicit cursor is not what `OPEN … FOR` takes
+     * (PLS-00382), and [cursorBinding] answers only for explicit cursors.
+     *
+     * The name of an anchor, written before `%TYPE` or `%ROWTYPE` in a declared datatype (`l_v pkg.g_v%TYPE`,
+     * `l_r some_cursor%ROWTYPE`; the `VARIABLE_NAME`, or the `MEMBER_EXPRESSION` of a qualified name), binds the
+     * declaration of its last segment as any other name does. A declaration written after the anchor, and the declaration
+     * the anchor itself types (`memo memo.text%TYPE`), are declared too late for Oracle (PLS-00320): such a name is
+     * [NameBinding.Unknown] with [Uncertainty.UNSUPPORTED_REFERENCE] and binds no declaration, and the same name is no
+     * proof that a table or view is meant. A formal is no such declaration: the formals of a heading are not visible in
+     * its datatypes, so `p(memo memo.text%TYPE)` anchors the relation. A name nothing local declares, that no unseen text
+     * may declare, is [NameBinding.NothingLocal]: a relation or another object of the schema takes it.
+     *
+     * A name in the default value of a formal of a subprogram or of a cursor (`p_n number := c_limit`) is resolved
+     * where the heading is written, as Oracle does, and not in the subprogram's own region: a constant or variable
+     * declared earlier in the region that holds the heading (in a package body, also one of its specification), binds as
+     * usual. A formal captures its name in the heading: an earlier formal cannot be denoted in the default
+     * (PLS-00227), and the formal itself, a later one, a local of the subprogram's body and a declaration written after
+     * the heading are declared too late (PLS-00320). These are never bound: the answer is [NameBinding.Unknown] with
+     * [Uncertainty.UNSUPPORTED_REFERENCE], whatever an enclosing region declares under the same name.
      *
      * A name of a dynamic SQL text this context parsed ([dynamicSql]) is answered among the text's own declarations, as
      * Oracle compiles the text on its own: no declaration of the file is visible there.
@@ -395,6 +427,10 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      * named ones, a parameter with a default left out ([CursorArguments.omittedParameters]); a list Oracle rejects says
      * why ([CursorArguments.Status]). No written list binds no actual. `FETCH`, `CLOSE` and `%ROWTYPE` pass none:
      * their [CursorBinding.Local.arguments] and [CursorBinding.Project.arguments] are null.
+     *
+     * The name of `%ROWTYPE` aligns with [nameBinding]: an explicit cursor there is the declaration [nameBinding] binds,
+     * and a variable or parameter (a cursor variable) is bound by [nameBinding] and [CursorBinding.Unavailable] here,
+     * as is the variable of `OPEN v FOR …`, which names no explicit cursor.
      */
     @ZpaExperimentalApi
     public fun cursorBinding(name: AstNode): CursorBinding =

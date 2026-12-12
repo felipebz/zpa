@@ -325,16 +325,16 @@ class LocalQualifiedResolverTest {
         // OPEN … FOR on an explicit cursor (PLS-00382).
         assertThat(steps("create procedure t is\n  cursor c is select 1 a from dual;\nbegin\n  open c for select 1 a from dual;\nend;\n/\n", "c", context = OPEN_FOR_OPERAND))
             .isEqualTo("WrongKind(CURSOR c@2)")
-        // A variable is a cursor variable or not: typing.
+        // A variable or parameter binds; whether it is a cursor variable is typing.
         assertThat(steps("create procedure t is\n  k1 number;\nbegin\n  close k1;\nend;\n/\n", "k1"))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT VARIABLE CURSOR_OPERAND)")
+            .isEqualTo("Bound(VARIABLE k1@2)")
         assertThat(steps("create procedure t(k1 sys_refcursor) is\nbegin\n  close k1;\nend;\n/\n", "k1", context = CURSOR_OPERAND))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT PARAMETER CURSOR_OPERAND)")
-        // OPEN … FOR on a variable or parameter: a cursor variable or not, which is typing too.
+            .isEqualTo("Bound(PARAMETER k1@1)")
+        // OPEN … FOR on a variable or parameter binds too.
         assertThat(steps("create procedure t is\n  k1 sys_refcursor;\nbegin\n  open k1 for select 1 a from dual;\nend;\n/\n", "k1", context = OPEN_FOR_OPERAND))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT VARIABLE OPEN_FOR_OPERAND)")
+            .isEqualTo("Bound(VARIABLE k1@2)")
         assertThat(steps("create procedure t(k1 in out sys_refcursor) is\nbegin\n  open k1 for select 1 a from dual;\nend;\n/\n", "k1", context = OPEN_FOR_OPERAND))
-            .isEqualTo("Unsupported(KIND_IN_CONTEXT PARAMETER OPEN_FOR_OPERAND)")
+            .isEqualTo("Bound(PARAMETER k1@1)")
         // An exception or a procedure captures the operand (PLS-00456).
         assertThat(steps("create procedure t is\n  cursor k1 is select 1 a from dual;\nbegin\n  declare k1 exception; begin open k1; end;\nend;\n/\n", "k1", context = CURSOR_OPERAND))
             .isEqualTo("WrongKind(EXCEPTION k1@4)")
