@@ -250,7 +250,7 @@ class ProjectApiJavaConsumerTest {
         };
         for (List<?> list : lists) {
             assertThatThrownBy(list::clear).isInstanceOf(UnsupportedOperationException.class);
-            assertThatThrownBy(() -> ((List<Object>) list).add(null)).isInstanceOf(UnsupportedOperationException.class);
+            assertThatThrownBy(() -> list.add(null)).isInstanceOf(UnsupportedOperationException.class);
             if (!list.isEmpty()) {
                 Iterator<?> iterator = list.iterator();
                 iterator.next();

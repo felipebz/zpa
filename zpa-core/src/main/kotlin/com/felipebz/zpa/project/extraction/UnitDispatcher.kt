@@ -178,7 +178,7 @@ internal class UnitDispatcher(fileId: FileId, tokens: List<Token>, private val d
             // REPLACE restates the whole specification.
             if (stream.valueAt(name.second) == "REPLACE") {
                 methods += name.first
-                altered.getOrPut(name.first) { HashSet() }
+                val _ = altered.getOrPut(name.first, ::HashSet)
                 continue
             }
             if ((name.second..end).any { (stream.valueAt(it) == "ADD" || stream.valueAt(it) == "DROP") && isMethodClause(it + 1) }) methods += name.first

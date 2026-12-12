@@ -163,8 +163,9 @@ class ProjectApiKotlinConsumerTest {
         @Suppress("UNCHECKED_CAST")
         val mutable = declarations as MutableList<Any?>
         assertThatThrownBy { mutable.clear() }.isInstanceOf(UnsupportedOperationException::class.java)
-        assertThatThrownBy { mutable.iterator().apply { next() }.remove() }
-            .isInstanceOf(UnsupportedOperationException::class.java)
+        val iterator = mutable.iterator()
+        val _ = iterator.next()
+        assertThatThrownBy { iterator.remove() }.isInstanceOf(UnsupportedOperationException::class.java)
     }
 
     private fun standalone(): ProjectSnapshot = ProjectSnapshots.prepare(listOf(counted("db/standalone.sql", "standalone.sql")), false)

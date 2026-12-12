@@ -396,7 +396,7 @@ internal class LocalSpecificationCoverage private constructor(
         for (declaration in model.declarations) {
             if (declaration.kind != LocalDeclarationKind.VARIABLE && declaration.kind != LocalDeclarationKind.EXCEPTION) continue
             for (body in bodiesWithoutSpecification(declaration.region)) {
-                result.getOrPut(body.id to declaration.name.lookupName) { specificationValue(body, declaration.name) }
+                val _ = result.getOrPut(body.id to declaration.name.lookupName) { specificationValue(body, declaration.name) }
             }
         }
         return result

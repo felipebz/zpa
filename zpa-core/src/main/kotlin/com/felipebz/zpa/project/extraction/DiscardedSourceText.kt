@@ -175,20 +175,20 @@ internal class DiscardedSourceText(private val source: String) {
      */
     private inline fun visitGaps(tokens: List<Token>, from: Int, to: Int, visit: (CallableCoverageGap, Int, Boolean, Boolean) -> Boolean) {
         var previousEnd = end(tokens[from]) ?: run {
-            visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, from, false, false)
+            val _ = visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, from, false, false)
             return
         }
         for (index in from + 1..to) {
             val token = tokens[index]
             val start = start(token) ?: run {
-                visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, index, false, false)
+                val _ = visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, index, false, false)
                 return
             }
             var cursor = previousEnd
             for (trivia in token.trivia) {
                 for (piece in trivia.tokens) {
                     val pieceStart = start(piece) ?: run {
-                        visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, index, false, false)
+                        val _ = visit(CallableCoverageGap.UNVERIFIED_SOURCE_POSITIONS, index, false, false)
                         return
                     }
                     if (!visitSegment(cursor, pieceStart, index, visit)) return

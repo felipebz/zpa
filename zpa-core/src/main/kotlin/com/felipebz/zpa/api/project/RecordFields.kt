@@ -23,7 +23,7 @@ internal enum class FieldBase {
     TIMESTAMP_TZ, TIMESTAMP_LTZ, INTERVAL_DS, INTERVAL_YM, BOOLEAN, UROWID;
 
     companion object {
-        fun of(rank: OverloadRank): FieldBase? = when (rank) {
+        fun of(rank: OverloadRank): FieldBase = when (rank) {
             OverloadRank.NUMBER -> NUMBER
             OverloadRank.PLS_INTEGER -> PLS_INTEGER
             OverloadRank.BINARY_FLOAT -> BINARY_FLOAT
@@ -39,7 +39,6 @@ internal enum class FieldBase {
             OverloadRank.INTERVAL_DS -> INTERVAL_DS
             OverloadRank.INTERVAL_YM -> INTERVAL_YM
             OverloadRank.BOOLEAN -> BOOLEAN
-            else -> null
         }
     }
 }

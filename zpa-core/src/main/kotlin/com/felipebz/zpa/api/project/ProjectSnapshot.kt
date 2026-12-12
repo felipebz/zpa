@@ -645,7 +645,7 @@ public class ProjectSnapshot private constructor(
     public fun callCompletion(resolution: ProjectTypedCallResolution): ProjectCallCompletion {
         if (preparationState == ProjectPreparationState.NOT_PREPARED) return ProjectCallCompletion.UNKNOWN
         val index = preparationResult.index
-        val flow = resolution.selected.map { selected ->
+        val flow: Flow = resolution.selected.map { selected ->
             occurrenceOf(selected.declaration.id)?.declaration?.let(index.procedureFlows::ofDeclaration) ?: Flow.UNKNOWN
         }.orElseGet { OracleSuppliedPackages.flow(resolution.structural.target.name.name, index) ?: Flow.UNKNOWN }
         return when (flow) {
