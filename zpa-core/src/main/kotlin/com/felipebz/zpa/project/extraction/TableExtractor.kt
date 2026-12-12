@@ -6,12 +6,15 @@
 package com.felipebz.zpa.project.extraction
 
 import com.felipebz.flr.api.GenericTokenType
+import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.ProjectCheckConditions
 import com.felipebz.zpa.project.*
 
 /**
  * `CREATE [GLOBAL TEMPORARY] TABLE` and `ALTER TABLE` statements, read with the value-based token operations. A
  * statement holding text the lexer discarded (conditional compilation, unreadable text) is left out.
  */
+@OptIn(ZpaExperimentalApi::class)
 internal class TableExtractor(private val stream: TokenStream, private val bounds: UnitBounds, private val discardedText: DiscardedSourceText) {
 
     fun tables(): List<SourceTable> = statements("CREATE", ::tableAt)
@@ -62,13 +65,13 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         val query = isQuery(after, end)
         val items = items(open, close)
         if (query) return SourceTable(stream.fileId, owner, name, emptyList(), columnsComplete = false, tokenIndex = create)
-        val primaryKey = items.flatMap(::primaryKeyColumns).toSet()
+        val notNull = items.flatMap(::notNullColumns).toSet()
         val columnItems = items.filter { !isConstraint(it.first) }
         val columns = columnItems.map { column(it) ?: return null }
         if (columns.map { it.name }.toSet().size != columns.size) return null
         return SourceTable(
             stream.fileId, owner, name,
-            columns.map { if (it.name in primaryKey && !it.notNull) SourceColumn(it.name, it.datatype, it.invisible, true) else it },
+            columns.map { if (it.name in notNull && !it.notNull) SourceColumn(it.name, it.datatype, it.invisible, true) else it },
             columnsComplete = true, tokenIndex = create, typeNames = columnItems.mapNotNull(::datatypeName)
         )
     }
@@ -123,15 +126,39 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
     private fun word(index: Int): String =
         if (stream.tokens.getOrNull(index)?.originalValue?.startsWith('"') == true) "" else stream.valueAt(index)
 
-    /** The columns an enforced out-of-line `PRIMARY KEY (…)` lists. */
-    private fun primaryKeyColumns(item: IntRange): List<OracleIdentifier> {
+    /**
+     * The columns an enforced out-of-line constraint keeps from null: those a `PRIMARY KEY (…)` lists, or those its
+     * `CHECK (…)` condition requires to be not null ([ProjectCheckConditions.notNullColumns]).
+     */
+    private fun notNullColumns(item: IntRange): List<OracleIdentifier> {
         if (!isConstraint(item.first)) return emptyList()
-        val key = (item.first until item.last).firstOrNull { word(it) == "PRIMARY" && word(it + 1) == "KEY" } ?: return emptyList()
-        if (item.any { word(it) in NOT_ENFORCED }) return emptyList()
+        val top = item.filter { depthAt(item.first, it) == 0 }
+        if (top.any(::unenforcedAt)) return emptyList()
+        val key = top.firstOrNull { word(it) == "CHECK" || word(it) == "PRIMARY" && word(it + 1) == "KEY" } ?: return emptyList()
+        if (word(key) == "CHECK") return checkedColumns(key)
         val open = key + 2
         if (word(open) != "(") return emptyList()
         val close = stream.matching(open)
         return items(open, close).mapNotNull { part -> stream.identifierAt(part.first)?.first?.takeIf { part.first == part.last } }
+    }
+
+    /** The columns the condition of the `CHECK` at [check] requires to be not null. */
+    private fun checkedColumns(check: Int): List<OracleIdentifier> {
+        val open = check + 1
+        if (word(open) != "(") return emptyList()
+        val condition = (open + 1 until stream.matching(open)).joinToString(" ") { stream.tokens[it].originalValue }
+        return ProjectCheckConditions.notNullColumns(condition).map { it.identifier }
+    }
+
+    /**
+     * Whether the word at [index] leaves a constraint unenforced for every row: `DISABLE`, `NOVALIDATE`, which leaves
+     * the rows already there unchecked, or `DEFERRABLE` and `INITIALLY DEFERRED`, which let a row in until the commit.
+     */
+    private fun unenforcedAt(index: Int): Boolean = when (word(index)) {
+        "DISABLE", "NOVALIDATE" -> true
+        "DEFERRABLE" -> word(index - 1) != "NOT"
+        "INITIALLY" -> word(index + 1) == "DEFERRED"
+        else -> false
     }
 
     /** A column definition: its name, the datatype written up to its first clause, and its inline constraints. */
@@ -142,18 +169,21 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         val clauses = (typeEnd..item.last).filter { depthAt(typeEnd, it) == 0 }
         // An identity column has an implicit NOT NULL constraint.
         val identity = clauses.any { word(it) == "IDENTITY" }
-        return SourceColumn(name, datatype, clauses.any { word(it) == "INVISIBLE" }, identity || enforced(clauses))
+        return SourceColumn(name, datatype, clauses.any { word(it) == "INVISIBLE" }, identity || enforced(name, clauses))
     }
 
-    /** Whether the inline constraints of [clauses] hold an enforced `NOT NULL` or `PRIMARY KEY`. */
-    private fun enforced(clauses: List<Int>): Boolean {
-        val starts = clauses.filter { word(it) in INLINE_STARTS && !(word(it) == "NULL" && word(it - 1) == "NOT") }
+    /** Whether the inline constraints of [clauses] hold an enforced `NOT NULL`, `PRIMARY KEY` or `CHECK` keeping [column] from null. */
+    private fun enforced(column: OracleIdentifier, clauses: List<Int>): Boolean {
+        val starts = clauses.filter {
+            word(it) in INLINE_STARTS && !(word(it) == "NULL" && word(it - 1) == "NOT") && !(word(it) == "NOT" && word(it + 1) == "DEFERRABLE")
+        }
         return starts.indices.any { i ->
             val start = starts[i]
             val strong = (word(start) == "NOT" && word(start + 1) == "NULL") ||
-                (word(start) == "PRIMARY" && word(start + 1) == "KEY")
+                (word(start) == "PRIMARY" && word(start + 1) == "KEY") ||
+                (word(start) == "CHECK" && column in checkedColumns(start))
             val until = starts.getOrNull(i + 1) ?: (clauses.last() + 1)
-            strong && clauses.none { it in start until until && word(it) in NOT_ENFORCED }
+            strong && clauses.none { it in start until until && unenforcedAt(it) }
         }
     }
 
@@ -199,10 +229,23 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
         val (name, afterName) = stream.qualifiedName(alter + 2) ?: return null
         if (name.segments.size > 2) return null
         val end = minOf(bounds.statementEnd(afterName), stream.tokens.size - 1)
-        val changes = (afterName..end).filter { depthAt(afterName, it) == 0 && stream.tokens[it].type !== GenericTokenType.EOF }
-            .mapNotNullTo(HashSet(), ::change)
+        val actions = (afterName..end).filter { depthAt(afterName, it) == 0 && stream.tokens[it].type !== GenericTokenType.EOF }
+        val changes = actions.mapNotNullTo(HashSet(), ::change)
         if (changes.isEmpty()) return null
-        return AlteredTable(name.segments.takeIf { it.size == 2 }?.first(), name.last, changes)
+        val notNull = actions.filter { word(it) == "ADD" }.flatMapTo(HashSet()) { addedNotNull(it, actions) }
+        return AlteredTable(name.segments.takeIf { it.size == 2 }?.first(), name.last, changes, notNull)
+    }
+
+    /**
+     * The columns the constraints the `ADD` at [add] adds keep from null, as out-of-line constraints of a `CREATE TABLE`
+     * do. Without parentheses, the constraint runs up to the next action of the statement, among its top-level [actions].
+     */
+    private fun addedNotNull(add: Int, actions: List<Int>): List<OracleIdentifier> {
+        val next = add + 1
+        if (word(next) == "(") return items(next, stream.matching(next)).flatMap(::notNullColumns)
+        val following = actions.firstOrNull { it > next && word(it) in ACTIONS }
+        val last = following?.minus(1) ?: actions.last()
+        return if (last >= next) notNullColumns(next..last) else emptyList()
     }
 
     /** The change the action word at [index] of an `ALTER TABLE` makes, null for a word that starts none. */
@@ -249,7 +292,7 @@ internal class TableExtractor(private val stream: TokenStream, private val bound
             "VISIBLE", "ENCRYPT", "COLLATE", "SORT", "VIRTUAL", "DOMAIN", "ANNOTATIONS", "RESERVABLE"
         )
         val INLINE_STARTS = setOf("NOT", "NULL", "CONSTRAINT", "PRIMARY", "UNIQUE", "REFERENCES", "CHECK")
-        val NOT_ENFORCED = setOf("DISABLE", "NOVALIDATE")
+        val ACTIONS = setOf("ADD", "MODIFY", "DROP", "RENAME", "SET")
         val QUERY_STARTS = setOf("SELECT", "WITH")
         val CONSTRAINT_TARGETS = setOf("CONSTRAINT", "PRIMARY", "UNIQUE", "FOREIGN", "CHECK")
         val PARTITIONS = setOf("PARTITION", "SUBPARTITION")

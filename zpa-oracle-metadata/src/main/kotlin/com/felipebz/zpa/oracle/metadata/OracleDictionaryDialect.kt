@@ -21,6 +21,35 @@ private const val VIEW_LIST =
     "SELECT v.owner, v.view_name, v.view_type_owner, v.view_type, 'VIEW', (SELECT o.status FROM all_objects o " +
         "WHERE o.owner = v.owner AND o.object_name = v.view_name AND o.object_type = 'VIEW') FROM all_views v "
 
+/**
+ * The check constraints that hold for every row, enabled, validated and not deferrable, over at least one column whose
+ * `NULLABLE` is `Y`: a `NOT NULL` is a check constraint too, and leaves its column at `N`. `SEARCH_CONDITION` is a
+ * `LONG`, which SQL cannot filter nor select in a subquery, so the outer query reads it and its text is matched after
+ * the query. [scope] is a condition on `OWNER` and `TABLE_NAME` with the given alias prefix.
+ *
+ * The joins of these dictionary views need a different plan in each release family. Before 12c, the correlated
+ * `EXISTS` is the fast one. From 12c on it takes several times as long on a large schema, and each view read apart
+ * ([scope] in each), joined by hash, is fast instead; before 12c that plan does not finish in minutes.
+ */
+private fun checkList(scope: (String) -> String, apart: Boolean): String {
+    fun enforced(p: String) =
+        "${p}constraint_type = 'C' AND ${p}status = 'ENABLED' AND ${p}validated = 'VALIDATED' AND ${p}deferrable = 'NOT DEFERRABLE'"
+    if (!apart) {
+        return "SELECT c.owner, c.table_name, c.search_condition FROM all_constraints c WHERE ${scope("c.")} AND ${enforced("c.")}" +
+            " AND EXISTS (SELECT 1 FROM all_cons_columns k, all_tab_cols t WHERE k.owner = c.owner " +
+            "AND k.constraint_name = c.constraint_name AND k.table_name = c.table_name AND t.owner = k.owner " +
+            "AND t.table_name = k.table_name AND t.column_name = k.column_name AND t.nullable = 'Y')"
+    }
+    return "SELECT c.owner, c.table_name, c.search_condition FROM all_constraints c, " +
+        "(SELECT /*+ NO_MERGE LEADING(e k t) USE_HASH(k t) */ DISTINCT e.owner, e.constraint_name FROM " +
+        "(SELECT /*+ NO_MERGE */ owner, table_name, constraint_name FROM all_constraints WHERE ${scope("")} AND ${enforced("")}) e, " +
+        "(SELECT /*+ NO_MERGE */ owner, table_name, constraint_name, column_name FROM all_cons_columns WHERE ${scope("")}) k, " +
+        "(SELECT /*+ NO_MERGE */ owner, table_name, column_name FROM all_tab_cols WHERE ${scope("")} AND nullable = 'Y') t " +
+        "WHERE k.owner = e.owner AND k.table_name = e.table_name AND k.constraint_name = e.constraint_name " +
+        "AND t.owner = k.owner AND t.table_name = k.table_name AND t.column_name = k.column_name) n " +
+        "WHERE c.owner = n.owner AND c.constraint_name = n.constraint_name"
+}
+
 private fun placeholders(pairs: Int) = List(pairs) { "(?, ?)" }.joinToString(", ")
 
 private const val NAME = "\u0000name\u0000"
@@ -65,17 +94,21 @@ internal class OracleTypeScope private constructor(private val template: String,
 internal enum class OracleDictionaryDialect(
     private val containerExpression: String,
     private val columnFilter: String,
-    private val attributeCharUsed: String
+    private val attributeCharUsed: String,
+    private val checksApart: Boolean
 ) {
     /**
      * Before 12c: no `CON_NAME` and no `USER_GENERATED`; there are no invisible columns, so every hidden column is
      * system-generated. The oldest releases have no `CHAR_USED` in `ALL_TYPE_ATTRS`: an attribute's length semantics
      * stay unknown.
      */
-    LEGACY("NULL", "hidden_column = 'NO'", "NULL"),
+    LEGACY("NULL", "hidden_column = 'NO'", "NULL", false),
 
     /** 12c and later. */
-    CURRENT("SYS_CONTEXT('USERENV', 'CON_NAME')", "user_generated = 'YES'", "char_used");
+    CURRENT("SYS_CONTEXT('USERENV', 'CON_NAME')", "user_generated = 'YES'", "char_used", true);
+
+    /** How many times the check queries take their scope's parameters, one after the other. */
+    val checkScopes: Int get() = if (checksApart) 3 else 1
 
     /** Session user, current schema, container (NULL for [LEGACY]) and database unique name, in this order. */
     val sessionSql: String =
@@ -100,6 +133,12 @@ internal enum class OracleDictionaryDialect(
     fun targetedColumnsSql(pairs: Int): String =
         COLUMN_LIST + "WHERE (owner, table_name) IN (${placeholders(pairs)}) AND $columnFilter " +
             "ORDER BY owner, table_name, internal_column_id"
+
+    /** The enforced check constraints of the tables of one owner; the parameter is the owner, [checkScopes] times. */
+    val schemaChecksSql: String = checkList({ "${it}owner = ?" }, checksApart)
+
+    /** The enforced check constraints of [pairs] `(owner, table_name)` pairs; parameters are the pairs [checkScopes] times. */
+    fun targetedChecksSql(pairs: Int): String = checkList({ "(${it}owner, ${it}table_name) IN (${placeholders(pairs)})" }, checksApart)
 
     /**
      * Object names of one owner, of the types that can start a qualified name. A materialized view is read too (its

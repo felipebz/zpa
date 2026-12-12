@@ -6,14 +6,9 @@
 package com.felipebz.zpa.oracle.metadata
 
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.project.*
 import com.felipebz.zpa.api.project.ProjectExternalDatatype.LengthSemantics
-import com.felipebz.zpa.api.project.ProjectExternalLookup
-import com.felipebz.zpa.api.project.ProjectExternalMetadata
-import com.felipebz.zpa.api.project.ProjectExternalMethodParameter
 import com.felipebz.zpa.api.project.ProjectExternalObject.Kind
-import com.felipebz.zpa.api.project.ProjectExternalObjectType
-import com.felipebz.zpa.api.project.ProjectIdentifier
-import com.felipebz.zpa.api.project.ProjectStandardRoutines
 import org.assertj.core.api.Assertions.assertThat
 import org.assertj.core.api.Assertions.assertThatThrownBy
 import org.junit.jupiter.api.Test
@@ -103,6 +98,65 @@ class OracleDictionaryMappingTest {
         assertThat(hull("FLEET")).contains(false)
         assertThat(hull("FLEET_V")).contains(false)
         assertThat(hull("STALE_V")).isEmpty()
+    }
+
+    /** The columns of a table where each column but `C` has `NULLABLE` `Y`, and the check rows the query returns for it. */
+    private val boxColumns = listOf("A", "B", "C", "D", "E", "F", "G", "H").mapIndexed { index, name ->
+        col(name, index + 1, "NUMBER", relation = "BIN_BOX", nullable = if (name == "C") "N" else "Y")
+    }
+    private val boxChecks = listOf("a is not null", "b is not null", "e is not null and e > 0", "f is not null").map { CheckRow("APP", "BIN_BOX", it) }
+
+    @Test
+    fun aCheckConstraintKeepsTheColumnsItRequiresFromNull() {
+        val result = OracleDictionaryMapping.assemble(
+            OracleMetadataRequest.builder().schema("APP").build(), session,
+            listOf(RelationRow("APP", "BIN_BOX", null, null, true), RelationRow("APP", "BIN_BOX_V", null, null, true, view = true)),
+            boxColumns + col("A", 1, "NUMBER", relation = "BIN_BOX_V", nullable = "Y"), at,
+            checks = boxChecks + CheckRow("APP", "BIN_BOX_V", "a is not null")
+        )
+        fun nullable(relation: String) = result.metadata.findRelation(id("APP"), id(relation)).relation.get().columns
+            .associate { it.name.originalSpelling.trim('"') to it.nullable.orElse(null) }
+        // D (novalidate), G (disabled) and H (deferrable) have no row: the query leaves those constraints out.
+        assertThat(nullable("BIN_BOX")).isEqualTo(
+            mapOf("A" to false, "B" to false, "C" to false, "D" to true, "E" to false, "F" to false, "G" to true, "H" to true)
+        )
+        // A view keeps the NULLABLE of its columns.
+        assertThat(nullable("BIN_BOX_V")).isEqualTo(mapOf("A" to true))
+    }
+
+    @Test
+    fun onlyAConditionThatRequiresTheColumnProvesIt() {
+        fun checked(vararg conditions: String?) = OracleDictionaryMapping.checkedColumns(conditions.map { CheckRow("APP", "T", it) })
+        assertThat(checked("\"D\" IS NOT NULL", " ( \"K\" is not null ) and (m > 0)", "((Lid IS NOT NULL))")).containsExactlyInAnyOrder(id("D"), id("K"), id("LID"))
+        assertThat(checked("\"Mixed\" is not null")).containsExactly(id("Mixed"))
+        assertThat(checked("m is not null or k > 0", "not (m is null)", "nvl(m, 0) is not null", "m is not null = true", null)).isEmpty()
+    }
+
+    @Test
+    fun theCheckQueryReadsTheEnforcedConstraintsOverNullableColumnsOnly() {
+        for (major in listOf(10, 23)) {
+            val scripted = Scripted(major) { sql ->
+                when {
+                    sql.contains("all_constraints") -> boxChecks.map { listOf(it.schema, it.relation, it.condition) }
+                    sql.contains("all_all_tables") -> listOf(listOf("APP", "BIN_BOX", null, null, "TABLE", null))
+                    sql.contains("FROM all_tab_cols ") -> boxColumns.map {
+                        listOf(it.schema, it.relation, it.name, it.columnId?.toPlainString(), "NUMBER", null, null, null, null, null, null, it.nullable)
+                    }
+                    else -> emptyList()
+                }
+            }
+            val metadata = OracleMetadataAcquisition.acquire(scripted.dataSource, OracleMetadataRequest.builder().schema("APP").build()).metadata
+            val sql = scripted.statements.keys.single { it.contains("all_constraints") }
+            assertThat(sql).describedAs("release $major").contains("status = 'ENABLED' AND ", "validated = 'VALIDATED' AND ", "deferrable = 'NOT DEFERRABLE'", "nullable = 'Y'")
+                .doesNotContain("search_condition_vc", "ORDER BY")
+            // The scope is bound in each dictionary view the query reads apart.
+            assertThat(scripted.parameters("all_constraints")).containsExactly(List(if (major < 12) 1 else 3) { "APP" })
+            val columns = metadata.findRelation(id("APP"), id("BIN_BOX")).relation.get().columns
+            assertThat(columns.filter { it.nullable.orElse(true) == false }.map { it.name }).containsExactly(id("A"), id("B"), id("C"), id("E"), id("F"))
+        }
+        val targeted = Scripted { emptyList() }
+        OracleMetadataAcquisition.acquire(targeted.dataSource, OracleMetadataRequest.builder().relation("APP", "BIN_BOX").relation("APP", "BIN_LID").build())
+        assertThat(targeted.parameters("all_constraints")).containsExactly(List(3) { listOf("APP", "BIN_BOX", "APP", "BIN_LID") }.flatten())
     }
 
     private val session = SessionInfo("APP", "APP", "FREEPDB1", "FREE")

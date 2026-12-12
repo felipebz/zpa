@@ -95,6 +95,46 @@ class ProjectSourceRelationsTest {
     }
 
     @Test
+    fun aCheckConstraintThatHoldsForEveryRowKeepsItsColumnFromNull() {
+        val snapshot = snapshot(
+            "create table bin_box (\n" +
+                "  a number check (a is not null),\n" +
+                "  b number,\n" +
+                "  c number not null,\n" +
+                "  d number,\n" +
+                "  e number,\n" +
+                "  f number,\n" +
+                "  g number check (g is not null) disable,\n" +
+                "  h number,\n" +
+                "  constraint bin_box_b check (b is not null),\n" +
+                "  constraint bin_box_d check (\"D\" IS NOT NULL) novalidate,\n" +
+                "  constraint bin_box_e check (e is not null and e > 0),\n" +
+                "  constraint bin_box_h check (h is not null) deferrable initially deferred\n" +
+                ");\n" +
+                "alter table bin_box add constraint bin_box_f check (f is not null);\n" +
+                "create table bin_lid (c number not null deferrable, k number, m number, n number not null not deferrable, " +
+                "p number constraint bin_lid_p check (p is not null) not deferrable, q number check (q > 0 or q is not null), " +
+                "r number check (nvl(r, 0) > 0));\n" +
+                "alter table bin_lid add primary key (k) add constraint bin_lid_m check ((m is not null)) enable validate;\n" +
+                "create table bin_cap (s number, t number, u number);\n" +
+                "alter table bin_cap add (constraint bin_cap_s check (s is not null), check (t is not null) novalidate);\n" +
+                "alter table bin_cap add check (u is not null) deferrable;\n"
+        )
+        fun nullable(table: String) = snapshot.findRelation(depot, id(table), ProjectExternalMetadata.none()).relation.get().columns
+            .associate { it.name.identifier.lookupName to it.nullable.orElse(null) }
+        assertThat(nullable("bin_box")).isEqualTo(
+            mapOf("A" to false, "B" to false, "C" to false, "D" to true, "E" to false, "F" to false, "G" to true, "H" to true)
+        )
+        assertThat(nullable("bin_lid")).isEqualTo(
+            mapOf("C" to true, "K" to false, "M" to false, "N" to false, "P" to false, "Q" to true, "R" to true)
+        )
+        assertThat(nullable("bin_cap")).isEqualTo(mapOf("S" to false, "T" to true, "U" to true))
+        // A constraint dropped, disabled or modified later leaves the nullability unknown.
+        val dropped = snapshot("create table bin_rim (v number check (v is not null));\nalter table bin_rim drop constraint bin_rim_v;\n")
+        assertThat(dropped.findColumn(depot, id("bin_rim"), id("v"), ProjectExternalMetadata.none()).column.get().nullable).isEmpty()
+    }
+
+    @Test
     fun aQuotedNameThatSpellsAKeywordIsAColumn() {
         val snapshot = snapshot(
             "create table crate_mark (\"CHECK\" number, qty number);\n" +

@@ -11,7 +11,7 @@ internal class SourceColumn(
     /** The datatype as written, null for a virtual column written without one. */
     val datatype: String?,
     val invisible: Boolean,
-    /** Written `NOT NULL`, or part of the primary key, by a constraint that is enforced. */
+    /** Kept from null by an enforced `NOT NULL`, primary key or `CHECK (column IS NOT NULL …)`. */
     val notNull: Boolean
 )
 
@@ -46,8 +46,16 @@ internal enum class TableChange {
     COLUMNS
 }
 
-/** `ALTER TABLE [owner.]name` that changes the table's columns or constraints, written in a project source. */
-internal class AlteredTable(val owner: OracleIdentifier?, val name: OracleIdentifier, val changes: Set<TableChange>)
+/**
+ * `ALTER TABLE [owner.]name` that changes the table's columns or constraints, written in a project source; [notNull]
+ * are the columns an enforced primary key or check constraint it adds keeps from null.
+ */
+internal class AlteredTable(
+    val owner: OracleIdentifier?,
+    val name: OracleIdentifier,
+    val changes: Set<TableChange>,
+    val notNull: Set<OracleIdentifier> = emptySet()
+)
 
 /** The `CREATE TABLE` and column-changing `ALTER TABLE` statements of one source. */
 internal class SourceTables(val created: List<SourceTable>, val altered: List<AlteredTable>) {

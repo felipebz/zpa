@@ -74,6 +74,18 @@ class OracleMetadataAcquisitionIT {
             "CREATE TABLE nl_base (code VARCHAR2(10) NOT NULL)",
             "CREATE VIEW nl_stale_v AS SELECT code FROM nl_base",
             "ALTER TABLE nl_base MODIFY (code NULL)",
+            """
+            CREATE TABLE bin_box (
+              a NUMBER CHECK (a IS NOT NULL), b NUMBER, c NUMBER NOT NULL, d NUMBER, e NUMBER, f NUMBER,
+              g NUMBER CHECK (g IS NOT NULL) DISABLE, h NUMBER,
+              CONSTRAINT bin_box_b CHECK (b IS NOT NULL),
+              CONSTRAINT bin_box_d CHECK ("D" IS NOT NULL) NOVALIDATE,
+              CONSTRAINT bin_box_e CHECK (e IS NOT NULL AND e > 0),
+              CONSTRAINT bin_box_h CHECK (h IS NOT NULL) DEFERRABLE INITIALLY DEFERRED
+            )
+            """.trimIndent(),
+            "ALTER TABLE bin_box ADD CONSTRAINT bin_box_f CHECK (f IS NOT NULL)",
+            "CREATE VIEW bin_box_v AS SELECT a, c FROM bin_box",
             "GRANT SELECT ON test_table TO ${reader.name}",
             "CREATE TYPE crate_base AS OBJECT (qty NUMBER(6), MEMBER FUNCTION label(p_width NUMBER) RETURN VARCHAR2) NOT FINAL",
             "CREATE TYPE crate_item UNDER crate_base (tag VARCHAR2(5 CHAR), STATIC FUNCTION make(p_qty NUMBER) RETURN crate_item)",
@@ -176,8 +188,10 @@ class OracleMetadataAcquisitionIT {
         fun code(relation: String) = relation(relation).columns.first { it.name == id("CODE") }.nullable
         // An enabled, validated, not deferrable NOT NULL, a primary key, and a valid view's column over one.
         assertThat(listOf("NL_STRICT", "NL_KEY", "NL_STRICT_V").map(::code)).allSatisfy { assertThat(it).contains(false) }
-        // NOVALIDATE over existing nulls, DISABLE, DEFERRABLE, a CHECK constraint, and a view's outer-joined column.
-        assertThat(listOf("NL_LOOSE", "NL_OFF", "NL_LATE", "NL_CHECK", "NL_OUTER_V").map(::code)).allSatisfy { assertThat(it).contains(true) }
+        // NOVALIDATE over existing nulls, DISABLE, DEFERRABLE, and a view's outer-joined column.
+        assertThat(listOf("NL_LOOSE", "NL_OFF", "NL_LATE", "NL_OUTER_V").map(::code)).allSatisfy { assertThat(it).contains(true) }
+        // A CHECK constraint shows NULLABLE = 'Y', and keeps every row from null all the same.
+        assertThat(code("NL_CHECK")).contains(false)
         assertThat(relation("NL_STRICT").columns.first { it.name == id("NOTE") }.nullable).contains(true)
         // The view is invalid since its table's column became nullable, and keeps the NULLABLE of its last compilation.
         val stale = owner.dataSource.connection.use { c ->
@@ -185,6 +199,23 @@ class OracleMetadataAcquisitionIT {
         }
         assertThat(stale).isEqualTo("N")
         assertThat(code("NL_STALE_V")).isEmpty()
+    }
+
+    @Test
+    fun aCheckConstraintThatHoldsForEveryRowKeepsItsColumnFromNull() {
+        fun nullable(name: String, result: OracleMetadataResult) =
+            relation(name, result).columns.associate { it.name.originalSpelling.trim('"') to it.nullable.orElse(null) }
+        val expected = mapOf("A" to false, "B" to false, "C" to false, "D" to true, "E" to false, "F" to false, "G" to true, "H" to true)
+        val targeted = OracleMetadataRequest.builder().relation(owner.name, "BIN_BOX").relation(owner.name, "BIN_BOX_V").build()
+        for (dialect in OracleDictionaryDialect.entries) {
+            val schema = OracleMetadataAcquisition.acquire(owner.dataSource, OracleMetadataRequest.builder().schema(owner.name).build(), dialect)
+            val listed = OracleMetadataAcquisition.acquire(owner.dataSource, targeted, dialect)
+            for (result in listOf(schema, listed)) {
+                assertThat(nullable("BIN_BOX", result)).describedAs(dialect.name).isEqualTo(expected)
+                // The view's A keeps its NULLABLE = 'Y'; its C is over a NOT NULL column.
+                assertThat(nullable("BIN_BOX_V", result)).describedAs(dialect.name).isEqualTo(mapOf("A" to true, "C" to false))
+            }
+        }
     }
 
     @Test

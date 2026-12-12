@@ -74,9 +74,11 @@ public object OracleMetadataAcquisition {
             val columns = ArrayList<ColumnRow>()
             val objects = ArrayList<ObjectRow>()
             val synonyms = ArrayList<SynonymRow>()
+            val checks = ArrayList<CheckRow>()
             for (schema in request.schemas) {
                 query(connection, dialect.schemaRelationsSql, listOf(schema, schema), timeout) { relations += relationRow(it) }
                 query(connection, dialect.schemaColumnsSql, listOf(schema), timeout) { columns += columnRow(it) }
+                query(connection, dialect.schemaChecksSql, List(dialect.checkScopes) { schema }, timeout) { checks += checkRow(it) }
                 query(connection, dialect.schemaObjectsSql, listOf(schema), timeout) { objects += ObjectRow(it.getString(1), it.getString(2), it.getString(3)) }
                 query(connection, dialect.schemaSynonymsSql, listOf(schema), timeout) { synonyms += synonymRow(it) }
             }
@@ -85,6 +87,7 @@ public object OracleMetadataAcquisition {
                 val pairs = chunk.flatMap { listOf(it.schema, it.name) }
                 query(connection, dialect.targetedRelationsSql(chunk.size), pairs + pairs, timeout) { relations += relationRow(it) }
                 query(connection, dialect.targetedColumnsSql(chunk.size), pairs, timeout) { columns += columnRow(it) }
+                query(connection, dialect.targetedChecksSql(chunk.size), List(dialect.checkScopes) { pairs }.flatten(), timeout) { checks += checkRow(it) }
             }
             if (request.publicSynonyms && request.publicSynonymTargets.isEmpty()) {
                 query(connection, dialect.publicSynonymsSql, emptyList(), timeout) { synonyms += synonymRow(it) }
@@ -103,7 +106,7 @@ public object OracleMetadataAcquisition {
             val argumentsReadIn = Duration.ofNanos(System.nanoTime() - argumentsStarted)
             return OracleDictionaryMapping.assemble(
                 request, session, relations, columns, acquiredAt, version, objects, synonyms, types, typesReadIn, arguments, argumentsReadIn,
-                standardRoutines
+                standardRoutines, checks
             )
         } catch (e: Throwable) {
             failure = e
@@ -316,6 +319,9 @@ public object OracleMetadataAcquisition {
         scale = rs.getBigDecimal(11),
         nullable = rs.getString(12)
     )
+
+    /** The `LONG` `SEARCH_CONDITION` is read after the columns before it, as the driver streams it. */
+    private fun checkRow(rs: ResultSet) = CheckRow(rs.getString(1), rs.getString(2), rs.getString(3))
 
     private fun synonymRow(rs: ResultSet) = SynonymRow(rs.getString(1), rs.getString(2), rs.getString(3), rs.getString(4), rs.getString(5))
 

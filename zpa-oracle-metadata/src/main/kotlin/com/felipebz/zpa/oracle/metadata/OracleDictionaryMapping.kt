@@ -47,6 +47,9 @@ internal class ColumnRow(
     val nullable: String? = null
 )
 
+/** One `ALL_CONSTRAINTS` row of a check constraint that holds for every row of its table; [condition] is `SEARCH_CONDITION`. */
+internal class CheckRow(val schema: String, val relation: String, val condition: String?)
+
 /** One `ALL_OBJECTS` row. */
 internal class ObjectRow(val schema: String, val name: String, val type: String)
 
@@ -155,17 +158,22 @@ internal object OracleDictionaryMapping {
     /**
      * The column descriptor; a NULL `COLUMN_ID` (invisible column) stays without position. `NULLABLE` is `N` only for a
      * column under an enabled, validated, not deferrable `NOT NULL` or primary key, or for a view's column Oracle derives
-     * from one; a disabled, `NOVALIDATE` or deferrable constraint shows `Y`. An invalid view's `NULLABLE` may be out of
-     * date ([trusted] false): its `N` is not kept.
+     * from one; a disabled, `NOVALIDATE` or deferrable constraint shows `Y`, and so does a check constraint, which keeps
+     * the [checked] columns from null all the same. An invalid view's `NULLABLE` may be out of date ([trusted] false):
+     * its `N` is not kept.
      */
-    fun column(row: ColumnRow, trusted: Boolean = true): ProjectExternalColumn {
+    fun column(row: ColumnRow, trusted: Boolean = true, checked: Set<ProjectIdentifier> = emptySet()): ProjectExternalColumn {
         val nullable = when {
-            row.nullable == "Y" -> true
+            row.nullable == "Y" -> checked.isEmpty() || ProjectIdentifier.fromSource("\"${row.name}\"") !in checked
             row.nullable == "N" && trusted -> false
             else -> null
         }
         return ProjectExternalColumn.of(row.name, row.columnId?.intValueExact(), datatype(row), nullable)
     }
+
+    /** The columns the conditions of [checks] keep from null ([ProjectCheckConditions.notNullColumns]). */
+    fun checkedColumns(checks: List<CheckRow>): Set<ProjectIdentifier> =
+        checks.flatMapTo(HashSet()) { check -> check.condition?.let(ProjectCheckConditions::notNullColumns).orEmpty() }
 
     /**
      * The kind of an `ALL_OBJECTS` `OBJECT_TYPE`, or null for a type that cannot start a qualified name (bodies,
@@ -292,6 +300,8 @@ internal object OracleDictionaryMapping {
      * returned by the relation queries are ignored. Public synonyms are declared complete only when every public
      * synonym was requested ([OracleMetadataRequest.publicSynonyms] without targets). The [standardRoutines] the database
      * declares in `SYS.STANDARD` and `SYS.DBMS_STANDARD` are kept as the names of those packages; none read keeps none.
+     * The [checks] of a table keep the columns their conditions require to be not null from null; a view keeps the
+     * `NULLABLE` of its columns.
      *
      * @throws OracleMetadataException if a relation or synonym appears twice, an object name appears with two kinds,
      * or the rows violate a descriptor invariant (duplicate column names or positions, a synonym without target)
@@ -309,7 +319,8 @@ internal object OracleDictionaryMapping {
         typesReadIn: Duration = Duration.ZERO,
         arguments: List<ArgumentRow> = emptyList(),
         argumentsReadIn: Duration = Duration.ZERO,
-        standardRoutines: List<String> = emptyList()
+        standardRoutines: List<String> = emptyList(),
+        checks: List<CheckRow> = emptyList()
     ): OracleMetadataResult {
         val database = if (session.container.isBlank()) session.database else "${session.database}/${session.container}"
         val origin = "oracle $database as ${session.sessionUser} at $acquiredAt"
@@ -317,7 +328,7 @@ internal object OracleDictionaryMapping {
         val complete = request.schemas.filter { it == session.sessionUser || it in request.completeSchemas }
         complete.forEach { builder.completeSchema(it) }
         val seen = HashSet<Pair<String, String>>()
-        val columnCount = addRelations(builder, relations, columns, seen)
+        val columnCount = addRelations(builder, relations, columns, checks, seen)
         val objectCount = addObjects(builder, objects)
         addSynonyms(builder, synonyms)
         val objectTypes = addObjectTypes(builder, types)
@@ -336,16 +347,22 @@ internal object OracleDictionaryMapping {
 
     /** Adds each relation with its columns, recording it in [seen]; returns the number of columns added. */
     private fun addRelations(
-        builder: ProjectExternalMetadata.Builder, relations: List<RelationRow>, columns: List<ColumnRow>, seen: MutableSet<Pair<String, String>>
+        builder: ProjectExternalMetadata.Builder,
+        relations: List<RelationRow>,
+        columns: List<ColumnRow>,
+        checks: List<CheckRow>,
+        seen: MutableSet<Pair<String, String>>
     ): Int {
         val columnsByRelation = columns.groupBy { it.schema to it.relation }
+        val checksByRelation = checks.groupBy { it.schema to it.relation }
         var columnCount = 0
         for (relation in relations) {
             val key = relation.schema to relation.name
             if (!seen.add(key)) throw OracleMetadataException("The dictionary returned relation ${relation.schema}.${relation.name} more than once", null)
             val rows = columnsByRelation[key].orEmpty()
             try {
-                builder.relation(relation(relation, rows))
+                val checked = if (relation.view) emptySet() else checkedColumns(checksByRelation[key].orEmpty())
+                builder.relation(relation(relation, rows, checked))
             } catch (e: IllegalArgumentException) {
                 throw OracleMetadataException("Inconsistent dictionary metadata for ${relation.schema}.${relation.name}: ${e.message}", e)
             } catch (e: ArithmeticException) {
@@ -356,8 +373,8 @@ internal object OracleDictionaryMapping {
         return columnCount
     }
 
-    private fun relation(relation: RelationRow, rows: List<ColumnRow>): ProjectExternalRelation {
-        val descriptors = rows.map { column(it, relation.valid) }
+    private fun relation(relation: RelationRow, rows: List<ColumnRow>, checked: Set<ProjectIdentifier>): ProjectExternalRelation {
+        val descriptors = rows.map { column(it, relation.valid, checked) }
         val rowType = relation.typeName?.let { ProjectExternalDatatype.of(it, relation.typeOwner, null, null, null, null) }
         return when {
             relation.view && rowType != null -> ProjectExternalRelation.objectView(relation.schema, relation.name, rowType, relation.columnsAcquired, descriptors)

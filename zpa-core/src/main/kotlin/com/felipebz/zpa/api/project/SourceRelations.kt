@@ -28,10 +28,12 @@ internal class SourceRelations private constructor(val byName: Map<Pair<ProjectI
         ): SourceRelations {
             if (tablesByFile.isEmpty()) return NONE
             val changes = HashMap<Pair<OracleIdentifier, OracleIdentifier>, MutableSet<TableChange>>()
+            val notNull = HashMap<Pair<OracleIdentifier, OracleIdentifier>, MutableSet<OracleIdentifier>>()
             for ((fileId, altered) in alteredByFile) {
                 for (table in altered) {
                     val schema = table.owner ?: schemasByFile[fileId] ?: continue
                     changes.getOrPut(schema to table.name) { EnumSet.noneOf(TableChange::class.java) } += table.changes
+                    notNull.getOrPut(schema to table.name, ::HashSet) += table.notNull
                 }
             }
             val relations = LinkedHashMap<Pair<ProjectIdentifier, ProjectIdentifier>, ProjectExternalRelation>()
@@ -40,13 +42,18 @@ internal class SourceRelations private constructor(val byName: Map<Pair<ProjectI
                     val schema = table.owner ?: schemasByFile[fileId] ?: continue
                     val key = stored(schema, "schema") to stored(table.name, "relation")
                     if (key in relations) continue
-                    relations[key] = relation(key, table, changes[schema to table.name].orEmpty())
+                    relations[key] = relation(key, table, changes[schema to table.name].orEmpty(), notNull[schema to table.name].orEmpty())
                 }
             }
             return SourceRelations(Collections.unmodifiableMap(relations))
         }
 
-        private fun relation(key: Pair<ProjectIdentifier, ProjectIdentifier>, table: SourceTable, changes: Set<TableChange>): ProjectExternalRelation {
+        private fun relation(
+            key: Pair<ProjectIdentifier, ProjectIdentifier>,
+            table: SourceTable,
+            changes: Set<TableChange>,
+            addedNotNull: Set<OracleIdentifier>
+        ): ProjectExternalRelation {
             if (TableChange.COLUMNS in changes) return ProjectExternalRelation.fromSource(key.first, key.second, false, emptyList())
             val nullabilityKnown = TableChange.CONSTRAINTS !in changes
             var position = 0
@@ -55,7 +62,7 @@ internal class SourceRelations private constructor(val byName: Map<Pair<ProjectI
                     stored(column.name, "column"),
                     if (column.invisible) null else ++position,
                     column.datatype?.let(::datatype),
-                    if (nullabilityKnown) !column.notNull else null
+                    if (nullabilityKnown) !(column.notNull || column.name in addedNotNull) else null
                 )
             }
             val complete = table.columnsComplete && changes.all { it == TableChange.ADDS_CONSTRAINTS }

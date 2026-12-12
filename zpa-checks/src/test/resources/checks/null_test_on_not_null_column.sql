@@ -29,7 +29,7 @@ begin
   select count(*) into n from disabled_tab where code is null;
   select count(*) into n from deferred_tab where code is null;
   select count(*) into n from pk_tab where code is null; -- Noncompliant
-  select count(*) into n from check_tab where code is null;
+  select count(*) into n from check_tab where code is null; -- Noncompliant
   select count(*) into n from nn_view where code is null; -- Noncompliant
   select count(*) into n from oj_view where code is null;
   select count(*) into n from unstated_tab where code is null;

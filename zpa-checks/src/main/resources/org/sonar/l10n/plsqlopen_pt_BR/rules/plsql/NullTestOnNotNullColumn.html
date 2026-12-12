@@ -1,15 +1,13 @@
 <p>
-Uma coluna com uma restrição <code>NOT NULL</code> habilitada, ou que faz parte de uma chave primária, nunca contém
-null. Uma condição <code>IS NULL</code> sobre ela é sempre falsa, então um <code>WHERE</code> que a exige não seleciona
-nenhuma linha, e uma condição <code>IS NOT NULL</code> sobre ela é sempre verdadeira e não filtra nada. Ou a condição é
-inútil, ou ela testa uma coluna diferente da pretendida.
+Uma coluna que o banco mantém não nula, por uma restrição <code>NOT NULL</code>, uma chave primária ou uma restrição
+<code>CHECK</code>, nunca contém null. Uma condição <code>IS NULL</code> sobre ela é sempre falsa, e uma condição
+<code>IS NOT NULL</code> sobre ela é sempre verdadeira. Ou a condição é inútil, ou ela testa uma coluna diferente da
+pretendida.
 </p>
 
 <p>
-Esta regra usa os metadados de tabelas e views lidos do banco de dados, e não reporta nada sem eles. Uma coluna só é
-reportada quando o banco garante que nenhuma linha contém null: uma restrição <code>NOT NULL</code> desabilitada,
-<code>NOVALIDATE</code> ou adiável não conta, e uma restrição <code>CHECK</code> também não. Uma coluna lida do lado de
-um outer join que não tem linha correspondente é nula mesmo quando a tabela não permite, então ela nunca é reportada.
+As definições das colunas vêm dos metadados do banco de dados ou das tabelas criadas nos fontes do projeto. Uma coluna
+lida do lado de um outer join preenchido com nulos não é reportada.
 </p>
 
 <!-- section: fix -->
