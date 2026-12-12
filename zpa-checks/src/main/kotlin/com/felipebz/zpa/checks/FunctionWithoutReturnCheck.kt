@@ -69,7 +69,10 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
     /** The "can complete normally" analysis of one file, with the local procedures its functions asked about. */
     private inner class Walk {
         private val procedures = HashMap<AstNode, Flow>()
-        private val visiting = HashSet<AstNode>()
+        private val answers = HashMap<AstNode, Flow>()
+        private val callers = HashMap<AstNode, MutableSet<AstNode>>()
+        private val pending = LinkedHashSet<AstNode>()
+        private var current: AstNode? = null
         private val declarations: Map<Pair<Int, Int>, AstNode> by lazy(LazyThreadSafetyMode.NONE) {
             val root = context.rootTree() ?: return@lazy emptyMap()
             root.getDescendants(PlSqlGrammar.PROCEDURE_DECLARATION, PlSqlGrammar.CREATE_PROCEDURE)
@@ -101,13 +104,13 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
         }
 
         private fun statement(node: AstNode): Flow = when (node.type) {
-            PlSqlGrammar.RETURN_STATEMENT -> if (visiting.isEmpty()) Flow.STOPS else Flow.RETURNS
+            PlSqlGrammar.RETURN_STATEMENT -> if (current == null) Flow.STOPS else Flow.RETURNS
             PlSqlGrammar.RAISE_STATEMENT -> Flow.STOPS
             // Execution goes on after the loop, or to the next iteration: not to the next statement.
             PlSqlGrammar.EXIT_STATEMENT, PlSqlGrammar.CONTINUE_STATEMENT -> Flow.of(node.hasDirectChildren(PlSqlKeyword.WHEN))
             PlSqlGrammar.IF_STATEMENT -> when {
                 node.hasDirectChildren(PlSqlGrammar.ELSE_CLAUSE) -> any(branches(node))
-                visiting.isNotEmpty() && any(branches(node)) == Flow.RETURNS -> Flow.RETURNS
+                current != null && any(branches(node)) == Flow.RETURNS -> Flow.RETURNS
                 else -> Flow.CONTINUES
             }
             // Without ELSE, Oracle raises CASE_NOT_FOUND when no branch is taken.
@@ -119,7 +122,7 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
         }
 
         private fun loop(node: AstNode): Flow {
-            if (visiting.isNotEmpty() && completes(node.getFirstChild(PlSqlGrammar.STATEMENTS)) == Flow.RETURNS) return Flow.RETURNS
+            if (current != null && completes(node.getFirstChild(PlSqlGrammar.STATEMENTS)) == Flow.RETURNS) return Flow.RETURNS
             if (node.type === PlSqlGrammar.FOR_STATEMENT) return Flow.CONTINUES
             if (node.type === PlSqlGrammar.WHILE_STATEMENT &&
                 !alwaysTrue(node.children[node.children.indexOfFirst { it.type === PlSqlKeyword.WHILE } + 1])) return Flow.CONTINUES
@@ -184,18 +187,41 @@ public class FunctionWithoutReturnCheck : AbstractBaseCheck() {
             ProjectCallCompletion.UNKNOWN -> Flow.UNKNOWN
         }
 
-        private fun procedure(procedure: AstNode): Flow = procedures[procedure] ?: run {
-            val section = procedure.getFirstChildOrNull(PlSqlGrammar.STATEMENTS_SECTION)
-            if (section != null && !analyzable(procedure, section)) return Flow.UNKNOWN
-            // A recursive call is taken to complete normally.
-            if (section == null || !visiting.add(procedure)) return Flow.CONTINUES
-            val flow = when (val end = section(section)) {
-                Flow.RETURNS -> Flow.CONTINUES
-                else -> end
+        private fun procedure(procedure: AstNode): Flow {
+            procedures[procedure]?.let { return it }
+            val section = procedure.getFirstChildOrNull(PlSqlGrammar.STATEMENTS_SECTION) ?: return Flow.CONTINUES
+            if (!analyzable(procedure, section)) return Flow.UNKNOWN
+            val caller = current ?: return solve(procedure)
+            callers.getOrPut(procedure, ::HashSet).add(caller)
+            return answers.getOrPut(procedure) {
+                pending += procedure
+                Flow.CONTINUES
             }
-            visiting.remove(procedure)
-            procedures[procedure] = flow
-            flow
+        }
+
+        /**
+         * Answers [root] together with every procedure it reaches. Each starts as completing normally, and the callers
+         * of an answer that changes are evaluated again until none changes, so a recursive call completes normally
+         * unless every path of the recursion raises, whichever procedure of it is asked first.
+         */
+        private fun solve(root: AstNode): Flow {
+            answers[root] = Flow.CONTINUES
+            pending += root
+            while (pending.isNotEmpty()) {
+                val next = pending.first()
+                pending.remove(next)
+                current = next
+                val answer = when (val end = section(next.getFirstChild(PlSqlGrammar.STATEMENTS_SECTION))) {
+                    Flow.RETURNS -> Flow.CONTINUES
+                    else -> end
+                }
+                if (answers.put(next, answer) != answer) pending += callers[next].orEmpty()
+            }
+            current = null
+            procedures.putAll(answers)
+            answers.clear()
+            callers.clear()
+            return procedures.getValue(root)
         }
     }
 

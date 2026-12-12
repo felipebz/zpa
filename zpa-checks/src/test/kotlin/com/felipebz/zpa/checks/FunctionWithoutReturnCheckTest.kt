@@ -84,6 +84,53 @@ class FunctionWithoutReturnCheckTest : BaseCheckTest() {
     }
 
     @Test
+    fun mutualRecursionInTheSamePackage() = verifyMutualRecursion(true)
+
+    @Test
+    fun mutualRecursionInAnotherFile() = verifyMutualRecursion(false)
+
+    /**
+     * `p_a` raises after calling `p_b`, and `p_b` only calls `p_a`: neither returns. `p_c` and `p_d` call each other
+     * until `n` reaches 0, then return. Two packages hold them in opposite orders, with the functions in opposite orders.
+     */
+    private fun verifyMutualRecursion(local: Boolean) {
+        val sources = listOf("ab" to false, "ba" to true).flatMap { (suffix, reversed) -> mutualRecursion(suffix, reversed, local) }
+        ProjectPlSqlCheckVerifier.verify(sources, FunctionWithoutReturnCheck())
+    }
+
+    private fun mutualRecursion(suffix: String, reversed: Boolean, local: Boolean): List<ProjectTestSource> {
+        val owner = "pk_loop_$suffix"
+        val prefix = if (local) "" else "$owner."
+        val create = if (local) "" else "create or replace "
+        val procedures = listOf(
+            "procedure p_a is begin p_b; raise program_error; end;",
+            "procedure p_b is begin p_a; end;",
+            "procedure p_c(n number) is begin if n > 0 then p_d(n - 1); end if; end;",
+            "procedure p_d(n number) is begin p_c(n); end;",
+        )
+        val functions = listOf(
+            "${create}function f_a_$suffix return number is begin ${prefix}p_a; end;",
+            "${create}function f_b_$suffix return number is begin ${prefix}p_b; end;",
+            "${create}function f_d_$suffix return number is begin ${prefix}p_d(1); end; -- Noncompliant",
+        )
+        fun ordered(lines: List<String>) = if (reversed) lines.reversed() else lines
+        val body = ordered(procedures) + if (local) ordered(functions) else emptyList()
+        val unit = buildString {
+            appendLine("create or replace package $owner as")
+            appendLine("  procedure p_a; procedure p_b; procedure p_c(n number); procedure p_d(n number);")
+            appendLine("end;")
+            appendLine("/")
+            appendLine("create or replace package body $owner as")
+            body.forEach { appendLine("  $it") }
+            appendLine("end;")
+            appendLine("/")
+        }
+        val sources = mutableListOf(ProjectTestSource("$owner.sql", unit))
+        if (!local) sources += ProjectTestSource("callers_$suffix.sql", ordered(functions).joinToString("") { "$it\n/\n" })
+        return sources
+    }
+
+    @Test
     fun test() {
         PlSqlCheckVerifier.verify(getPath("function_without_return.sql"), FunctionWithoutReturnCheck())
     }
