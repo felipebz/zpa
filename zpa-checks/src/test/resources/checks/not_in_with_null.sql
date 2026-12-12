@@ -28,6 +28,13 @@ begin
   if 2 <> all (1, null) then -- Noncompliant
     null;
   end if;
+  -- An even number of NOTs around the condition.
+  select count(*) into n from shelf where not (not (code not in ('A', null))); -- Noncompliant
+  select count(*) into n from shelf where not (not (code <> all ('A', null))); -- Noncompliant
+  select count(*) into n from shelf where not (not (id not in (select shelf_id from crate))); -- Noncompliant
+  if not (not (not (not (2 not in (1, null))))) then -- Noncompliant
+    null;
+  end if;
 
   -- A condition of the subquery rejects null.
   select count(*) into n from shelf where id not in (select shelf_id from crate where shelf_id is not null);
@@ -63,5 +70,8 @@ begin
   select count(*) into n from shelf where code <> all ('A', 'B');
   select count(*) into n from shelf where code <> any ('A', null);
   select count(*) into n from shelf where code = all ('A', null);
+  select count(*) into n from shelf where not (not (not (code not in ('A', null))));
+  select count(*) into n from shelf where not (not (not (code <> all ('A', null))));
+  select count(*) into n from shelf where not (not (not (id not in (select shelf_id from crate))));
 end;
 /

@@ -37,7 +37,7 @@ class NotInWithNullCheckTest : BaseCheckTest() {
     @Test
     fun withoutMetadataOnlyTheListsAreReported(@TempDir dir: File) {
         val text = File(fixture).readLines().joinToString("\n") { line ->
-            val list = Regex("(not in|all) \\((?!select)").containsMatchIn(line) && !line.contains("not (")
+            val list = Regex("(not in|all) \\((?!select)").containsMatchIn(line)
             if (list) line else line.replace("-- Noncompliant", "--")
         }
         val unmarked = File(dir, "lists.sql").apply { writeText(text) }

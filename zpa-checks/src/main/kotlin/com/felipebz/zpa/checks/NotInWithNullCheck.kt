@@ -65,14 +65,18 @@ public class NotInWithNullCheck : AbstractBaseCheck() {
         return node.lastChild.takeIf { it.children.size == 3 }?.children?.get(1)?.takeIf { it.type === DmlGrammar.SELECT_EXPRESSION }
     }
 
-    /** Whether a `NOT` applies to [node]: `NOT (x NOT IN (1, NULL))` is true for `x = 1`. */
+    /**
+     * Whether an odd number of `NOT`s applies to [node]: `NOT (x NOT IN (1, NULL))` is true for `x = 1`, while
+     * `NOT (NOT (x NOT IN (1, NULL)))` is never true.
+     */
     private fun negated(node: AstNode): Boolean {
+        var negated = false
         var current = node.parentOrNull
         while (current != null && current.type in CONNECTIVES) {
-            if (current.type === PlSqlGrammar.NOT_EXPRESSION && current.hasDirectChildren(PlSqlKeyword.NOT)) return true
+            if (current.type === PlSqlGrammar.NOT_EXPRESSION && current.hasDirectChildren(PlSqlKeyword.NOT)) negated = !negated
             current = current.parentOrNull
         }
-        return false
+        return negated
     }
 
     /**
