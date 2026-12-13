@@ -6,11 +6,9 @@ with it returns no rows, and an <code>IF</code> never takes its branch. Oracle t
 </p>
 
 <p>
-This rule reports a <code>NOT IN</code> or <code>&lt;&gt; ALL</code> whose list holds the literal <code>NULL</code> or <code>''</code>, which is never
-true. It also reports a <code>NOT IN</code> or <code>&lt;&gt; ALL</code> over a subquery whose only column may be null:
-the database metadata says the column is nullable, or an outer join in the subquery gives nulls for it, and no
-condition of the subquery's <code>WHERE</code> rejects null for that column. The query is right until a null is
-selected, and then it silently returns no rows. Without the metadata only the lists are checked.
+This rule reports a <code>NOT IN</code> or <code>&lt;&gt; ALL</code> whose list holds <code>NULL</code> or
+<code>''</code>, or whose subquery selects a column that may be null without filtering out its nulls. The column
+definitions come from the database metadata or from the tables created in the project's sources.
 </p>
 
 <!-- section: fix -->

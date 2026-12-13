@@ -6,11 +6,8 @@ but the rows without a match disappear.
 </p>
 
 <p>
-Comparisons, <code>LIKE</code>, <code>BETWEEN</code>, <code>IN</code> with a list and <code>IS NOT NULL</code> on a
-column of the outer-joined source are reported when they apply to the whole query: alone or joined to the rest of the
-condition by <code>AND</code>. A condition that keeps the null rows, such as <code>IS NULL</code>, <code>NVL</code> or
-an <code>OR</code> with <code>IS NULL</code>, is not reported. In the old join syntax, a condition whose column is
-marked <code>(+)</code> belongs to the outer join and is not reported either.
+This rule reports such a condition on a column of the outer-joined source. A condition that keeps the null rows, such
+as <code>IS NULL</code>, <code>NVL</code> or an <code>OR</code> with <code>IS NULL</code>, is not reported.
 </p>
 
 <!-- section: fix -->

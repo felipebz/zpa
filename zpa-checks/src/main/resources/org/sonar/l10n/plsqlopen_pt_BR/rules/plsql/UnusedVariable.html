@@ -5,10 +5,7 @@ existe, e muitas vezes sobra depois de uma alteração que removeu o código que
 
 <p>
 Esta regra reporta uma variável, constante ou exceção local, ou de um package body, que nenhum código do arquivo usa.
-Declarações de uma especificação de pacote não são reportadas: outras unidades podem usá-las. Uma declaração só é
-reportada quando a análise prova que ela não é usada: não é reportada quando uma compilação condicional que pode ser
-compilada menciona o seu nome, quando um nome em SQL pode lê-la a menos que uma tabela tenha uma coluna com esse nome,
-ou quando um erro de sintaxe, uma variável de substituição ou código que a análise não modela está no seu escopo.
+Declarações de uma especificação de pacote não são reportadas: outras unidades podem usá-las.
 </p>
 
 <!-- section: fix -->

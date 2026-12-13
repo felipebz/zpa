@@ -8,12 +8,8 @@ consultas, que passam a falhar depois de uma atualização.
 </p>
 
 <p>
-Esta regra reporta uma expressão do <code>ORDER BY</code> de um <code>SELECT DISTINCT</code> que usa uma coluna da
-consulta que não é selecionada. Uma expressão selecionada é reconhecida como o Oracle a compara: nomes sem aspas sem
-diferenciar maiúsculas de minúsculas, uma coluna com ou sem o nome da sua tabela ou alias, e sem considerar parênteses,
-espaços e comentários. Uma expressão feita de expressões selecionadas, aliases, literais, funções, nomes PL/SQL e
-valores como <code>SYSDATE</code> é aceita (<code>ORDER BY LOWER(alias)</code>), assim como uma posição
-(<code>ORDER BY 1</code>). Uma consulta que seleciona <code>*</code> não é verificada.
+Esta regra reporta uma expressão do <code>ORDER BY</code> de um <code>SELECT DISTINCT</code> que usa uma coluna que
+não é selecionada.
 </p>
 
 <!-- section: fix -->

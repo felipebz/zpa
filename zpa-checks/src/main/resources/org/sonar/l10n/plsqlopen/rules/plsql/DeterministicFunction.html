@@ -5,11 +5,9 @@ An incorrect declaration can therefore allow queries to use stale or incorrect r
 </p>
 
 <p>
-This rule reports deterministic functions whose implementation contains clear evidence of a dependency on changing
-time, session or sequence state, reads mutable database data, or performs a side effect.
-The analysis is intentionally conservative and does not prove that an unreported function is deterministic.
-It does not infer impurity from calls to user-defined routines, unresolved package or global state, or NLS-sensitive expressions.
-For package functions, the declaration must be DETERMINISTIC in the matched package specification.
+This rule reports a deterministic function that clearly depends on something that changes, such as the current time,
+the session, a sequence or the data of a table, or that has a side effect. Not being reported does not prove that a
+function is deterministic.
 </p>
 
 <!-- section: fix -->

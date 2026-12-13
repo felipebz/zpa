@@ -7,11 +7,8 @@ falha ou fica lento com certos dados.
 </p>
 
 <p>
-Esta regra reporta uma comparação em uma condição SQL (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>,
-<code>&gt;</code>, <code>IN</code> com lista, <code>BETWEEN</code>) entre uma coluna <code>VARCHAR2</code>,
-<code>CHAR</code>, <code>NVARCHAR2</code> ou <code>NCHAR</code> e um número ou uma data: um literal, uma variável ou um
-parâmetro PL/SQL, ou uma coluna de outra origem. Ela usa os tipos das colunas lidos do banco, ou os das tabelas criadas
-nos fontes do projeto, e não reporta nada sem eles.
+Esta regra reporta uma comparação em uma condição SQL entre uma coluna de caracteres e um número ou uma data. Os tipos
+das colunas vêm dos metadados do banco de dados ou das tabelas criadas nos fontes do projeto.
 </p>
 
 <!-- section: fix -->

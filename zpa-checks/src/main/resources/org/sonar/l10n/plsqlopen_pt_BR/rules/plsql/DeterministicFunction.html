@@ -5,11 +5,9 @@ Uma declaração incorreta pode fazer com que consultas usem resultados desatual
 </p>
 
 <p>
-Esta regra identifica funções determinísticas cuja implementação contém evidências claras de dependência de estado variável
-de tempo, sessão ou sequência, leitura de dados mutáveis do banco ou efeito colateral.
-A análise é deliberadamente conservadora e não prova que uma função não reportada seja determinística.
-Ela não infere impureza a partir de chamadas para rotinas definidas pelo usuário, estado de pacote ou global não resolvido, ou expressões sensíveis a NLS.
-Para funções de pacote, a declaração deve ser DETERMINISTIC na especificação de pacote correspondente.
+Esta regra reporta uma função determinística que depende claramente de algo que muda, como a hora atual, a sessão, uma
+sequence ou os dados de uma tabela, ou que tem um efeito colateral. Não ser reportada não prova que uma função é
+determinística.
 </p>
 
 <!-- section: fix -->

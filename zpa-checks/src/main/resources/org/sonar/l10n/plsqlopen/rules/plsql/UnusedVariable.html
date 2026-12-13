@@ -5,10 +5,7 @@ that does not exist, and it often remains after a change removed the code that u
 
 <p>
 This rule reports a local variable, constant or exception, or one of a package body, that no code of the file uses.
-Declarations of a package specification are not reported: other units may use them. A declaration is reported only
-when the analysis proves it unused: it is not reported when conditional compilation that may be compiled mentions its
-name, when a SQL name may read it unless a table has a column of that name, or when a syntax error, a substitution
-variable or code the analysis does not model is in its scope.
+Declarations of a package specification are not reported: other units may use them.
 </p>
 
 <!-- section: fix -->

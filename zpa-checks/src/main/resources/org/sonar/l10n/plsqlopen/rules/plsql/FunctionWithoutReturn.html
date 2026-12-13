@@ -6,12 +6,9 @@ through. That handler is the usual cause: it logs the error and then reaches the
 </p>
 
 <p>
-This rule reports a function when execution can reach its <code>END</code>, or the end of one of its own exception
-handlers, without a <code>RETURN</code>. A <code>RAISE</code>, a call to <code>raise_application_error</code>, or a call
-to a procedure of the same file that always raises ends the path. A <code>CASE</code> statement without
-<code>ELSE</code> does not fall through when no branch matches: Oracle raises <code>CASE_NOT_FOUND</code>. A loop
-without an <code>EXIT</code> does not fall through either. Pipelined functions, functions with a <code>GOTO</code> and
-functions with conditional compilation are not checked.
+This rule reports a function when execution can reach its <code>END</code>, or the end of one of its exception
+handlers, without a <code>RETURN</code>. A <code>RAISE</code>, a call to <code>raise_application_error</code> or a call
+to a procedure of the project that always raises ends the path.
 </p>
 
 <!-- section: fix -->

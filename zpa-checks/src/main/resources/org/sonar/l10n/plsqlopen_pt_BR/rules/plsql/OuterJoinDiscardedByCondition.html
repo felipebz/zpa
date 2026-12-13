@@ -6,11 +6,8 @@ que um inner join. O código executa, mas as linhas sem correspondência desapar
 </p>
 
 <p>
-Comparações, <code>LIKE</code>, <code>BETWEEN</code>, <code>IN</code> com uma lista e <code>IS NOT NULL</code> sobre
-uma coluna da origem do outer join são reportados quando se aplicam à consulta inteira: sozinhos ou ligados ao resto
-da condição por <code>AND</code>. Uma condição que mantém as linhas nulas, como <code>IS NULL</code>, <code>NVL</code>
-ou um <code>OR</code> com <code>IS NULL</code>, não é reportada. Na sintaxe antiga de join, uma condição cuja coluna é
-marcada com <code>(+)</code> pertence ao outer join e também não é reportada.
+Esta regra reporta uma condição assim sobre uma coluna da origem do outer join. Uma condição que mantém as linhas
+nulas, como <code>IS NULL</code>, <code>NVL</code> ou um <code>OR</code> com <code>IS NULL</code>, não é reportada.
 </p>
 
 <!-- section: fix -->

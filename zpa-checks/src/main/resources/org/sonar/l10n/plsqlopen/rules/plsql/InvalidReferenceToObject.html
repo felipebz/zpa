@@ -12,39 +12,11 @@ compiles, and the list of values that uses the group fails only at run time.
 </p>
 
 <p>
-This rule reports, compared case-insensitively:
+This rule reports a form object name that the form does not have, written as a literal in a built-in such as
+<code>FIND_ITEM</code> or <code>GO_BLOCK</code>, or in a host variable such as <code>:block.item</code>. It runs only
+when Oracle Forms metadata is given: the <code>sonar.zpa.forms.metadata</code> property in SonarQube, or the
+<code>--forms-metadata</code> option of zpa-cli.
 </p>
-
-<ul>
-<li>a name written as a string literal in one of the built-ins below that the form does not have. An item is named with
-its block, as <code>'block.item'</code>. Names built at run time are not checked;</li>
-<li>a host variable <code>:block.item</code> whose block is not in the form, or whose block has no item of that name;</li>
-<li>a host variable <code>:parameter.name</code> that names no parameter of the form, when the metadata lists some
-parameters.</li>
-</ul>
-
-<p>
-<code>:global.name</code>, <code>:system.name</code>, a host variable without a qualifier, and the correlation names of
-a database trigger (<code>:new</code>, <code>:old</code>, <code>:parent</code> and the names its
-<code>REFERENCING</code> clause gives them) are not checked. The rule runs only when Oracle Forms metadata is given:
-the <code>sonar.zpa.forms.metadata</code> property in SonarQube, or the <code>--forms-metadata</code> option of zpa-cli.
-The checked built-ins are:
-</p>
-
-<ul>
-<li>Alerts: <code>FIND_ALERT</code>, <code>SET_ALERT_BUTTON_PROPERTY</code>, <code>SET_ALERT_PROPERTY</code>,
-<code>SHOW_ALERT</code>.</li>
-<li>Blocks: <code>FIND_BLOCK</code>, <code>GET_BLOCK_PROPERTY</code>, <code>GO_BLOCK</code>,
-<code>SET_BLOCK_PROPERTY</code>.</li>
-<li>Items: <code>CHECKBOX_CHECKED</code>, <code>CONVERT_OTHER_VALUE</code>, <code>DISPLAY_ITEM</code>,
-<code>FIND_ITEM</code>, <code>GET_ITEM_INSTANCE_PROPERTY</code>, <code>GET_ITEM_PROPERTY</code>,
-<code>GET_RADIO_BUTTON_PROPERTY</code>, <code>GO_ITEM</code>, <code>IMAGE_SCROLL</code>, <code>IMAGE_ZOOM</code>,
-<code>PLAY_SOUND</code>, <code>READ_IMAGE_FILE</code>, <code>READ_SOUND_FILE</code>, <code>RECALCULATE</code>,
-<code>SET_ITEM_INSTANCE_PROPERTY</code>, <code>SET_ITEM_PROPERTY</code>, <code>SET_RADIO_BUTTON_PROPERTY</code>,
-<code>WRITE_IMAGE_FILE</code>, <code>WRITE_SOUND_FILE</code>.</li>
-<li>Lists of values: <code>FIND_LOV</code>, <code>GET_LOV_PROPERTY</code>, <code>SET_LOV_COLUMN_PROPERTY</code>,
-<code>SET_LOV_PROPERTY</code>, <code>SHOW_LOV</code>.</li>
-</ul>
 
 <!-- section: fix -->
 <h2>Noncompliant Code Example</h2>

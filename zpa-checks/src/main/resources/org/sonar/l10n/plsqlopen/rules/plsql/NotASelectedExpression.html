@@ -8,12 +8,8 @@ upgrade.
 </p>
 
 <p>
-This rule reports an <code>ORDER BY</code> expression of a <code>SELECT DISTINCT</code> that uses a column of the query
-that is not selected. A selected expression is recognized as Oracle compares it: unquoted names without regard to
-case, a column with or without the name of its table or alias, and parentheses, spacing and comments aside. An
-expression made of selected expressions, aliases, literals, functions, PL/SQL names and values such as
-<code>SYSDATE</code> is accepted (<code>ORDER BY LOWER(alias)</code>), and so is a position (<code>ORDER BY 1</code>).
-A query that selects <code>*</code> is not checked.
+This rule reports an <code>ORDER BY</code> expression of a <code>SELECT DISTINCT</code> that uses a column that is not
+selected.
 </p>
 
 <!-- section: fix -->

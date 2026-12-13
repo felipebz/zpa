@@ -12,40 +12,11 @@ inexistente compila, e a lista de valores que usa o grupo só falha em tempo de 
 </p>
 
 <p>
-Esta regra reporta, comparando sem diferenciar maiúsculas de minúsculas:
+Esta regra reporta um nome de objeto que o form não tem, escrito como literal em um built-in como <code>FIND_ITEM</code>
+ou <code>GO_BLOCK</code>, ou numa variável de host como <code>:bloco.item</code>. Ela só é executada quando os
+metadados do Oracle Forms são informados: a propriedade <code>sonar.zpa.forms.metadata</code> no SonarQube, ou a opção
+<code>--forms-metadata</code> do zpa-cli.
 </p>
-
-<ul>
-<li>um nome escrito como literal de string em um dos built-ins abaixo que o form não tem. Um item é nomeado com o seu
-bloco, como <code>'bloco.item'</code>. Nomes montados em tempo de execução não são verificados;</li>
-<li>uma variável de host <code>:bloco.item</code> cujo bloco não existe no form, ou cujo bloco não tem um item com esse
-nome;</li>
-<li>uma variável de host <code>:parameter.nome</code> que não nomeia nenhum parâmetro do form, quando os metadados
-listam algum parâmetro.</li>
-</ul>
-
-<p>
-<code>:global.nome</code>, <code>:system.nome</code>, uma variável de host sem qualificador e os nomes de correlação
-de um trigger de banco (<code>:new</code>, <code>:old</code>, <code>:parent</code> e os nomes que a cláusula
-<code>REFERENCING</code> dá a eles) não são verificados. A regra só é executada quando os metadados do Oracle Forms são
-informados: a propriedade <code>sonar.zpa.forms.metadata</code> no SonarQube, ou a opção <code>--forms-metadata</code>
-do zpa-cli. Os built-ins verificados são:
-</p>
-
-<ul>
-<li>Alerts: <code>FIND_ALERT</code>, <code>SET_ALERT_BUTTON_PROPERTY</code>, <code>SET_ALERT_PROPERTY</code>,
-<code>SHOW_ALERT</code>.</li>
-<li>Blocos: <code>FIND_BLOCK</code>, <code>GET_BLOCK_PROPERTY</code>, <code>GO_BLOCK</code>,
-<code>SET_BLOCK_PROPERTY</code>.</li>
-<li>Itens: <code>CHECKBOX_CHECKED</code>, <code>CONVERT_OTHER_VALUE</code>, <code>DISPLAY_ITEM</code>,
-<code>FIND_ITEM</code>, <code>GET_ITEM_INSTANCE_PROPERTY</code>, <code>GET_ITEM_PROPERTY</code>,
-<code>GET_RADIO_BUTTON_PROPERTY</code>, <code>GO_ITEM</code>, <code>IMAGE_SCROLL</code>, <code>IMAGE_ZOOM</code>,
-<code>PLAY_SOUND</code>, <code>READ_IMAGE_FILE</code>, <code>READ_SOUND_FILE</code>, <code>RECALCULATE</code>,
-<code>SET_ITEM_INSTANCE_PROPERTY</code>, <code>SET_ITEM_PROPERTY</code>, <code>SET_RADIO_BUTTON_PROPERTY</code>,
-<code>WRITE_IMAGE_FILE</code>, <code>WRITE_SOUND_FILE</code>.</li>
-<li>Listas de valores: <code>FIND_LOV</code>, <code>GET_LOV_PROPERTY</code>, <code>SET_LOV_COLUMN_PROPERTY</code>,
-<code>SET_LOV_PROPERTY</code>, <code>SHOW_LOV</code>.</li>
-</ul>
 
 <!-- section: fix -->
 <h2>Exemplo de código não conforme</h2>

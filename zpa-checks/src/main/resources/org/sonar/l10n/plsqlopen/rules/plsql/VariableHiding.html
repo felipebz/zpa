@@ -6,11 +6,8 @@ changes the inner one.
 </p>
 
 <p>
-This rule reports a variable, constant or exception that hides a declaration of the same name visible where it is
-written: a variable, a parameter, a loop index or an exception of an enclosing block, subprogram or package body, or of
-the package specification, also when that specification is in another file of the project. Two declarations of one
-name in the same declarative part, or in a package specification and its body, are a duplicate, not hiding, and are
-not reported. Quoted names are compared as Oracle compares them.
+This rule reports a variable, constant or exception that hides a variable, parameter, loop index or exception declared
+around it, including one of the package specification.
 </p>
 
 <!-- section: fix -->

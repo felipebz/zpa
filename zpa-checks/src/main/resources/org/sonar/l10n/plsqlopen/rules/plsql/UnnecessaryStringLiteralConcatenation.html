@@ -4,10 +4,8 @@ join them to see the text, and a missing space at the junction is easy to overlo
 </p>
 
 <p>
-This rule reports adjacent non-empty string literals joined by <code>||</code> on the same line. A concatenation split
-across lines to keep long text readable is not reported, nor one with a comment between the literals, one that mixes
-national (<code>N'...'</code>) and database character literals, or one whose merged literal could exceed Oracle's limit
-for a literal.
+This rule reports adjacent string literals joined by <code>||</code> on the same line. A concatenation split across
+lines to keep long text readable is not reported.
 </p>
 
 <!-- section: fix -->

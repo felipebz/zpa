@@ -5,17 +5,10 @@ em vez de provar que ela é válida. Por isso, esta regra recomenda a declaraç�
 </p>
 
 <p>
-A recomendação é limitada a funções com parâmetros somente de entrada e uma implementação composta por estado local, literais,
-operadores determinísticos, fluxo de controle simples e nenhuma chamada para rotinas desconhecidas. Leituras do banco, efeitos
-colaterais, estado externo, sequências, comportamento explícito de exceção e construções não suportadas impedem a recomendação.
-Apenas chamadas para <code>NVL</code> numérico e chamadas de um argumento com tipos conhecidos para <code>LTRIM</code>,
-<code>RTRIM</code> e <code>TRIM</code> simples são atualmente reconhecidas como seguras.
-A ausência de um problema não prova que uma função seja determinística, e esta regra não faz uma análise completa do fluxo de exceções.
-</p>
-
-<p>
-Esta regra não é aplicada quando há metadados do Oracle Forms disponíveis. Nesse contexto, as funções são locais a um módulo Forms,
-portanto adicionar <code>DETERMINISTIC</code> não oferece o benefício de uma função armazenada no banco que esta recomendação procura.
+Esta regra recomenda a declaração só para uma função que ela consegue provar determinística: apenas parâmetros
+<code>IN</code>, sem acesso ao banco, sem efeitos colaterais e sem chamadas a rotinas desconhecidas. Não ser reportada
+não prova que uma função não é determinística. A regra não é aplicada quando os metadados do Oracle Forms são
+informados, porque ali as funções são locais a um módulo do Forms e a declaração não traz benefício.
 </p>
 
 <!-- section: fix -->

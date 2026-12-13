@@ -7,11 +7,8 @@ slows down only with certain data.
 </p>
 
 <p>
-This rule reports a comparison in a SQL condition (<code>=</code>, <code>&lt;&gt;</code>, <code>&lt;</code>,
-<code>&gt;</code>, <code>IN</code> with a list, <code>BETWEEN</code>) between a <code>VARCHAR2</code>, <code>CHAR</code>,
-<code>NVARCHAR2</code> or <code>NCHAR</code> column and a number or a date: a literal, a PL/SQL variable or parameter,
-or a column of another source. It uses the column types read from the database, or those of the tables the project's
-sources create, and reports nothing without them.
+This rule reports a comparison in a SQL condition between a character column and a number or a date. The column types
+come from the database metadata or from the tables created in the project's sources.
 </p>
 
 <!-- section: fix -->
