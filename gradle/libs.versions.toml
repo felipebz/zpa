@@ -1,6 +1,6 @@
 [versions]
 kotlin = "2.5.0"
-dokka = "2.3.0"
+dokka = "2.3.1"
 download = "5.7.0"
 jreleaser = "1.27.0"
 # The JGit version JReleaser depends on; see build-logic/build.gradle.kts.
