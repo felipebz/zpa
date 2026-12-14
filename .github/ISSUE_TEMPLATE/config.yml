@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions
+    url: https://github.com/felipebz/zpa/discussions
+    about: How to use ZPA, configuration, and anything that is not a bug.
+  - name: Documentation
+    url: https://zpa.felipebz.com/docs/
+    about: The SonarQube plugin, the rules and the core library.

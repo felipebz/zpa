@@ -1,0 +1,32 @@
+name: Feature or new rule
+description: A new rule, an option, or syntax the parser does not support yet.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste proprietary code: use invented names (`SHOP`, `pack_orders`, `save_line`).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - A new rule
+        - Syntax the parser does not support
+        - A change to an existing rule
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What you want
+      description: For a rule, what it should report and why it matters. For syntax, the Oracle feature and its documentation.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A small invented example, and what you would expect for it.
+      render: sql

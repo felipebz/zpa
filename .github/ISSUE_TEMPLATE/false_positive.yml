@@ -1,0 +1,47 @@
+name: False positive or false negative
+description: A rule reports an issue where it should not, or misses one it should report.
+labels: [false-positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste proprietary code: use a small example with invented names (`SHOP`, `pack_orders`, `save_line`).
+  - type: input
+    id: version
+    attributes:
+      label: ZPA version
+      placeholder: 4.3.0
+    validations:
+      required: true
+  - type: input
+    id: rule
+    attributes:
+      label: Rule
+      description: The rule key or name, as in the [rule list](https://zpa.felipebz.com/docs/category/rules/).
+      placeholder: UnusedVariable
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - It reports an issue where it should not (false positive)
+        - It misses an issue it should report (false negative)
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A small example, with invented names, and the line the rule reports or should report.
+      render: sql
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is wrong
+      description: What Oracle does with this code, if it matters (it compiles, it raises an error, which declaration it uses).
+    validations:
+      required: true

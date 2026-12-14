@@ -1,0 +1,58 @@
+name: Bug report
+description: The parser rejects valid code, the analysis fails, or the SonarQube plugin misbehaves.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not paste proprietary code: reduce the problem to a small example with invented names (`SHOP`,
+        `pack_orders`, `save_line`). For a rule that reports where it should not, use the false positive form.
+  - type: input
+    id: version
+    attributes:
+      label: ZPA version
+      description: The plugin or library version, or the commit.
+      placeholder: 4.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Where you saw it
+      multiple: true
+      options:
+        - Parser (a syntax error on valid code)
+        - A rule
+        - SonarQube plugin
+        - Custom rules API
+        - Oracle metadata
+        - Toolkit
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example
+      description: A small PL/SQL or SQL example, with invented names, that shows the problem.
+      render: sql
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: The error, the stack trace or the log lines.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: SonarQube version and edition, scanner, Java version, operating system, as they apply.
+      placeholder: SonarQube Community Build 26.8, SonarScanner CLI 8.0, JDK 21
