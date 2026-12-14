@@ -18,6 +18,7 @@ import com.felipebz.zpa.api.semantics.ColumnSource
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class OuterJoinDiscardedByConditionCheck : AbstractBaseCheck() {
 
     override fun init() {

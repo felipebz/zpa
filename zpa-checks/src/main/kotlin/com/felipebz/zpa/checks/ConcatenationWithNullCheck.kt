@@ -13,6 +13,8 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("1min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class ConcatenationWithNullCheck : AbstractBaseCheck() {
 
     override fun init() {

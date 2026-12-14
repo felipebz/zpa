@@ -1,6 +1,6 @@
 {
   "examples/condition16.sql" : [ 1 ],
-  "examples/examples-sql-script/procedure_with_cursor_and_limit.sql" : [ 16, 17 ],
+  "examples/examples-sql-script/procedure_with_cursor_and_limit.sql" : [ 16, 17, 23 ],
   "examples/flashback01.sql" : [ 1 ],
   "examples/pivot14.sql" : [ 2 ],
   "more-examples/analytic_query.sql" : [ 70, 87, 107, 109, 120 ],

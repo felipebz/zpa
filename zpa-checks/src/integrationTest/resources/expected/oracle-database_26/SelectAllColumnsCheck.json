@@ -69,6 +69,7 @@
   "lnpls/dml-triggers-57.sql" : [ 2 ],
   "lnpls/main-features-pl-sql-1.sql" : [ 4 ],
   "lnpls/native-dynamic-sql-11.sql" : [ 2 ],
+  "lnpls/native-dynamic-sql-13.sql" : [ 12 ],
   "lnpls/overview-polymorphic-table-functions-0.sql" : [ 2 ],
   "lnpls/overview-polymorphic-table-functions-1.sql" : [ 3, 4 ],
   "lnpls/overview-polymorphic-table-functions-10.sql" : [ 2 ],

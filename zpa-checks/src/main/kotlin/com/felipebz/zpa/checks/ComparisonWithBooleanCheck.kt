@@ -14,6 +14,8 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class ComparisonWithBooleanCheck : AbstractBaseCheck() {
 
     override fun init() {

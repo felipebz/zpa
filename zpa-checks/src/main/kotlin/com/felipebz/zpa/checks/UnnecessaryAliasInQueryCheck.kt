@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.annotations.*
 @Rule(priority = Priority.MINOR, category = RuleCategory.READABILITY)
 @ConstantRemediation("1min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class UnnecessaryAliasInQueryCheck : AbstractBaseCheck() {
 
     @RuleProperty(key = "acceptedLength", defaultValue = "" + DEFAULT_ACCEPTED_LENGTH)
@@ -32,6 +34,10 @@ public class UnnecessaryAliasInQueryCheck : AbstractBaseCheck() {
         if (node.hasAncestor(*dmlStatements)) {
             // if the current node is inside another DML statement (i.e. subquery), the node should be
             // ignored because it is considered in the analysis of the outer statement
+            return
+        }
+        // A hole of a dynamic text may write another source that needs the alias.
+        if (DynamicSqlHoles.holdsStructural(context, node)) {
             return
         }
 

@@ -15,6 +15,8 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class DuplicatedValueInInCheck : AbstractBaseCheck() {
 
     override fun init() {

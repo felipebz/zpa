@@ -20,10 +20,14 @@ public abstract class IssueLocation private constructor(private val message: Str
 
     public abstract fun endLineOffset(): Int
 
+    /** The first and last tokens of a precise location; null for a line or file location. */
+    @get:JvmSynthetic internal open val firstToken: Token? get() = null
+    @get:JvmSynthetic internal open val lastToken: Token? get() = null
+
     private class PreciseIssueLocation : IssueLocation {
 
-        private val firstToken: Token
-        private val lastToken: Token
+        override val firstToken: Token
+        override val lastToken: Token
 
         constructor(node: AstNode, message: String) : super(message) {
             this.firstToken = node.token
@@ -42,6 +46,24 @@ public abstract class IssueLocation private constructor(private val message: Str
         override fun endLine() = lastToken.endLine
 
         override fun endLineOffset() = lastToken.endColumn
+
+    }
+
+    private class RangeIssueLocation(
+        message: String,
+        private val startLine: Int,
+        private val startLineOffset: Int,
+        private val endLine: Int,
+        private val endLineOffset: Int
+    ) : IssueLocation(message) {
+
+        override fun startLine() = startLine
+
+        override fun startLineOffset() = startLineOffset
+
+        override fun endLine() = endLine
+
+        override fun endLineOffset() = endLineOffset
 
     }
 
@@ -86,5 +108,10 @@ public abstract class IssueLocation private constructor(private val message: Str
 
         public fun preciseLocation(startNode: AstNode, message: String): IssueLocation =
             PreciseIssueLocation(startNode, message)
+
+        /** A location given by its range in the scanned file. */
+        @JvmSynthetic
+        internal fun range(message: String, startLine: Int, startLineOffset: Int, endLine: Int, endLineOffset: Int): IssueLocation =
+            RangeIssueLocation(message, startLine, startLineOffset, endLine, endLineOffset)
     }
 }

@@ -1,3 +1,4 @@
 {
-  "examples/ex_pljson_table.sql" : [ 41, 53, 65 ]
+  "examples/ex_pljson_table.sql" : [ 41, 53, 65 ],
+  "testsuite/pljson_ut.package.sql" : [ 143 ]
 }

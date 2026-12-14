@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class IdenticalExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {

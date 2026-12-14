@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("20min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class SelectWithRownumAndOrderByCheck : AbstractBaseCheck() {
 
     override fun init() {

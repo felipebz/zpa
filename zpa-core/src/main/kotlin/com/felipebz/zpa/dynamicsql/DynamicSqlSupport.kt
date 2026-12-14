@@ -78,17 +78,21 @@ internal class DynamicSqlSupport(
         return byParts.getOrPut(PartsKey(copy)) { Cached(build(null, copy, isNumber)) }.text
     }
 
+    /** How many expressions and lists of parts were asked for, whether or not they gave a text. */
+    fun requests(): Int = byExpression.size + byParts.size
+
     // Parts.
 
     private sealed interface Piece {
         val node: AstNode
     }
 
-    /** Known text; [positions] holds the file position of each character. */
-    private class Known(override val node: AstNode, val value: String, val positions: LongArray) : Piece
+    /** Known text; [positions] holds the file position of each character, [ends] the position just after its encoding. */
+    private class Known(override val node: AstNode, val value: String, val positions: LongArray, val ends: LongArray) : Piece
 
     private class Unknown(override val node: AstNode) : Piece {
         val position = pack(node.token.line, node.token.column)
+        val end = node.lastToken.let { pack(it.endLine, it.endColumn) }
         lateinit var hole: DynamicSqlHole
     }
 
@@ -116,9 +120,14 @@ internal class DynamicSqlSupport(
 
     private fun literal(node: AstNode): Known? {
         val token = literalToken(node) ?: return null
-        val decoded = StringLiteralSyntax.decode(token.originalValue) ?: return null
+        val original = token.originalValue
+        val decoded = StringLiteralSyntax.decode(original) ?: return null
         val inLiteral = positionsOf(token)
-        return Known(node, decoded.value, LongArray(decoded.value.length) { inLiteral[decoded.offsets[it]] })
+        val offsets = decoded.offsets
+        // The closing delimiter: the last quote, or the character before it in an alternative-quoted literal.
+        val closing = if (original.startsWith("q'", if (original.startsWith("n", ignoreCase = true)) 1 else 0, ignoreCase = true)) original.length - 2 else original.length - 1
+        val ends = LongArray(decoded.value.length) { inLiteral[if (it + 1 < offsets.size) offsets[it + 1] else closing] }
+        return Known(node, decoded.value, LongArray(decoded.value.length) { inLiteral[offsets[it]] }, ends)
     }
 
     /** `CHR(n)` with an integer literal: that character, at the start of the call. */
@@ -132,7 +141,8 @@ internal class DynamicSqlSupport(
         if (tokens.size != 1 || tokens[0].type !== PlSqlTokenType.INTEGER_LITERAL) return null
         val code = tokens[0].originalValue.toIntOrNull() ?: return null
         if (code !in 0..0xFFFF || code.toChar().isSurrogate()) return null
-        return Known(node, code.toChar().toString(), longArrayOf(pack(node.token.line, node.token.column)))
+        val last = node.lastToken
+        return Known(node, code.toChar().toString(), longArrayOf(pack(node.token.line, node.token.column)), longArrayOf(pack(last.endLine, last.endColumn)))
     }
 
     /** The file position of every character of a token's original text (lines break like the lexer's). */
@@ -173,17 +183,19 @@ internal class DynamicSqlSupport(
         return parsed
     }
 
-    private class Built(val text: String, val positions: LongArray, val placeholders: List<Triple<Int, Int, DynamicSqlHole>>)
+    private class Built(val text: String, val positions: LongArray, val ends: LongArray, val placeholders: List<Triple<Int, Int, DynamicSqlHole>>)
 
     private fun assemble(pieces: List<Piece>, dropHoles: Boolean): Built {
         val text = StringBuilder()
         val positions = ArrayList<Long>()
+        val ends = ArrayList<Long>()
         val placeholders = ArrayList<Triple<Int, Int, DynamicSqlHole>>()
         var inString = false
         var afterPlaceholder: Long? = null
-        fun append(c: Char, position: Long) {
+        fun append(c: Char, position: Long, end: Long = position) {
             text.append(c)
             positions += position
+            ends += end
             if (c == '\'') inString = !inString
         }
         for (piece in pieces) {
@@ -194,7 +206,7 @@ internal class DynamicSqlSupport(
                         if (!touches(c) && !c.isWhitespace()) append(' ', padding)
                         afterPlaceholder = null
                     }
-                    append(c, piece.positions[index])
+                    append(c, piece.positions[index], piece.ends[index])
                 }
                 is Unknown -> {
                     if (dropHoles) continue
@@ -202,13 +214,13 @@ internal class DynamicSqlSupport(
                     // Pad unless the placeholder is inside a string of the built SQL or glued to a name or a dot.
                     if (!inString && last != null && (afterPlaceholder != null || !touches(last) && !last.isWhitespace())) append(' ', piece.position)
                     val start = text.length
-                    piece.hole.placeholder.forEach { append(it, piece.position) }
+                    piece.hole.placeholder.forEach { append(it, piece.position, piece.end) }
                     placeholders += Triple(start, text.length, piece.hole)
                     afterPlaceholder = if (inString) null else piece.position
                 }
             }
         }
-        return Built(text.toString(), positions.toLongArray(), placeholders)
+        return Built(text.toString(), positions.toLongArray(), ends.toLongArray(), placeholders)
     }
 
     /** A placeholder glues to a name character or a dot; next to anything else but a blank it gets a blank. */
@@ -235,10 +247,12 @@ internal class DynamicSqlSupport(
         val lineStarts = lineStarts(built.text)
         val holesByToken = IdentityHashMap<Token, List<DynamicSqlHole>>()
         val exactByToken = IdentityHashMap<Token, DynamicSqlHole>()
+        val ends = IdentityHashMap<Token, Long>()
         val tokens = lexed.map { token ->
             val offset = offset(token, lineStarts)
             val mapped = relocate(token, lineStarts, built)
             val end = offset + token.originalValue.length
+            if (end > offset) built.ends.getOrNull(end - 1)?.let { ends[mapped] = it }
             val inside = built.placeholders.filter { (start, stop) -> start < end && offset < stop }
             if (inside.isNotEmpty()) holesByToken[mapped] = inside.map { it.third }
             inside.singleOrNull { (start, stop) -> start == offset && stop == end }?.let { exactByToken[mapped] = it.third }
@@ -252,7 +266,7 @@ internal class DynamicSqlSupport(
         if (root.children.count { it.type !== GenericTokenType.EOF } != 1 || root.hasDescendant(PlSqlGrammar.RECOVERY)) return null
 
         val context = PlSqlVisitorContext(root, null as PlSqlFile?, null)
-        val text = DynamicSqlText(root, expression, parts, built.text, holes, dropHoles, holesByToken, exactByToken, context)
+        val text = DynamicSqlText(root, expression, parts, built.text, holes, dropHoles, holesByToken, exactByToken, context, isNumber, ends)
         // A value written into the text adds no declaration, source or statement: the text is then all its tokens.
         context.tokensAreWholeText = !dropHoles && holes.all { text.writesOnlyValue(it, isNumber) }
         PlSqlAstWalker(pipeline.create(treeFileId).all).walk(context, capabilities)

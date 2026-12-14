@@ -13,7 +13,7 @@
   "source/core/ut_suite_cache_manager.pkb" : [ 153 ],
   "source/core/ut_suite_manager.pkb" : [ 315 ],
   "source/core/ut_utils.pkb" : [ 849 ],
-  "source/expectations/data_values/ut_compound_data_helper.pkb" : [ 682, 688, 724 ],
+  "source/expectations/data_values/ut_compound_data_helper.pkb" : [ 109, 118, 682, 688, 724 ],
   "source/expectations/data_values/ut_cursor_details.tpb" : [ 178 ],
   "source/expectations/data_values/ut_data_value_json.tpb" : [ 124 ],
   "source/expectations/data_values/ut_data_value_refcursor.tpb" : [ 291 ],

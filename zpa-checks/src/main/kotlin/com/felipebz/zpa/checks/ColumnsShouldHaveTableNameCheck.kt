@@ -19,6 +19,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class ColumnsShouldHaveTableNameCheck : AbstractBaseCheck() {
 
     override fun init() {

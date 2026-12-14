@@ -1,8 +1,10 @@
 {
   "examples/employee_pipe.pkg" : [ 199, 238 ],
   "examples/mybooks_setup.sql" : [ 41, 72 ],
-  "examples/test_te_employee.pkb" : [ 179 ],
-  "examples/ut_te_employee.pkb" : [ 179 ],
+  "examples/test_te_employee.pkb" : [ 63, 65, 67, 69, 71, 73, 75, 77, 79, 179 ],
+  "examples/ut_mybooks_pkg.sql" : [ 106 ],
+  "examples/ut_te_employee.pkb" : [ 63, 65, 67, 69, 71, 73, 75, 77, 79, 179 ],
+  "examples/ut_truncit.pkb" : [ 7 ],
   "source/ut_plsql2.pkb" : [ 313, 413 ],
   "source/ut_receq.pkb" : [ 168 ],
   "source/ut_result.pkb" : [ 68, 95 ],

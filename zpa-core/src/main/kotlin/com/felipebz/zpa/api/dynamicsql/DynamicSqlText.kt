@@ -57,16 +57,23 @@ public class DynamicSqlText internal constructor(
     private val holesByToken: Map<Token, List<DynamicSqlHole>>,
     private val exactByToken: Map<Token, DynamicSqlHole>,
     /** The visitor context the text was analyzed with: its local semantic facts. */
-    @get:JvmSynthetic internal val context: PlSqlVisitorContext? = null
+    @get:JvmSynthetic internal val context: PlSqlVisitorContext? = null,
+    /** Whether a hole's expression of the scanned file is a number, as the scanned file's analysis tells. */
+    private val isNumber: (AstNode) -> Boolean = { false },
+    /** For each token of [root], the file position just after its last character, packed as line and column. */
+    private val ends: Map<Token, Long> = emptyMap()
 ) {
     public val parts: List<AstNode> = Collections.unmodifiableList(ArrayList(parts))
     public val holes: List<DynamicSqlHole> = Collections.unmodifiableList(ArrayList(holes))
 
     /**
      * Whether [hole] writes only a value into the text: its placeholder lies inside string literals of the text, or
-     * stands as an operand (a name of its own) whose expression [isNumber] says is a number. Any other hole may write a
-     * source, an alias, a column or a declaration.
+     * stands as an operand (a name of its own) whose expression the scanned file's analysis proves to be a number. Any
+     * other hole may write a source, an alias, a column, a list or a declaration, so the tree may not be the statement
+     * that runs. Always false when [holesDropped].
      */
+    public fun writesOnlyValue(hole: DynamicSqlHole): Boolean = !holesDropped && writesOnlyValue(hole, isNumber)
+
     @JvmSynthetic
     internal fun writesOnlyValue(hole: DynamicSqlHole, isNumber: (AstNode) -> Boolean): Boolean {
         val tokens = holesByToken.filterValues { hole in it }.keys
@@ -75,6 +82,18 @@ public class DynamicSqlText internal constructor(
             .any { holeOf(it) === hole && it.parent.type !== PlSqlGrammar.MEMBER_EXPRESSION && it.parent.type !== PlSqlGrammar.METHOD_CALL }
         return operand && isNumber(hole.expression)
     }
+
+    /** Whether [token] of [root] holds a placeholder, in whole or in part. */
+    @JvmSynthetic
+    internal fun holdsHole(token: Token): Boolean = holesByToken.containsKey(token)
+
+    /**
+     * The file position, packed as line and column, just after the last character of [token] of [root]: unlike
+     * `Token.endLine` and `Token.endColumn`, which are computed from the token's value, it is a position of the scanned
+     * file. Null for a token of another tree.
+     */
+    @JvmSynthetic
+    internal fun endOf(token: Token): Long? = ends[token]
 
     /**
      * The hole [node] stands for when the node is a placeholder: its tokens are exactly one token whose text is a whole

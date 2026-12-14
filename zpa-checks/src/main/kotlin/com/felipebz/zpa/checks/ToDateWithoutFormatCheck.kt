@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class ToDateWithoutFormatCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -22,7 +24,8 @@ public class ToDateWithoutFormatCheck : AbstractBaseCheck() {
 
     override fun visitNode(node: AstNode) {
         val arguments = node.getChildren(PlSqlGrammar.ARGUMENT)
-        if (arguments.size == 1 && !CheckUtils.isNullLiteralOrEmptyString(arguments.first().lastChild)) {
+        // A hole of a dynamic text written as the argument may also write the format: `to_date(' || args || ')`.
+        if (arguments.size == 1 && !CheckUtils.isNullLiteralOrEmptyString(arguments.first().lastChild) && !DynamicSqlHoles.holdsStructural(context, node)) {
             addIssue(node, getLocalizedMessage())
         }
     }

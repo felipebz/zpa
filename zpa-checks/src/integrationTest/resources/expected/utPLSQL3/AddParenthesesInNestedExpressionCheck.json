@@ -12,5 +12,6 @@
   "source/install_above_12_1.sql" : [ 6 ],
   "test/install_above_12_1.sql" : [ 13 ],
   "test/install_below_12_2.sql" : [ 13 ],
+  "test/ut3_tester/core/test_ut_utils.pkb" : [ 49 ],
   "test/ut3_tester_helper/run_helper.pkb" : [ 153, 154 ]
 }

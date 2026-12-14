@@ -15,6 +15,8 @@ import com.felipebz.zpa.api.annotations.*
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class UnnecessaryLikeCheck : AbstractBaseCheck() {
 
     private val escapeRegex = Regex("[%_]")
@@ -33,7 +35,8 @@ public class UnnecessaryLikeCheck : AbstractBaseCheck() {
         val regex = if (escapeChar.isEmpty()) escapeRegex else Regex("[^${Regex.escape(escapeChar)}][%_]")
 
         val likeNode = node.getFirstChild(PlSqlKeyword.LIKE).nextSibling
-        if (likeNode.hasDirectChildren(PlSqlGrammar.CHARACTER_LITERAL) && !likeNode.tokenValue.contains(regex)) {
+        // The pattern a hole of a dynamic text writes is not known.
+        if (likeNode.hasDirectChildren(PlSqlGrammar.CHARACTER_LITERAL) && !likeNode.tokenValue.contains(regex) && !DynamicSqlHoles.holdsAny(context, node)) {
             addIssue(node, getLocalizedMessage())
         }
     }

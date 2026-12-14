@@ -20,6 +20,7 @@ import com.felipebz.zpa.api.semantics.ValueCategory
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class InsertWithoutColumnsCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -33,6 +34,11 @@ public class InsertWithoutColumnsCheck : AbstractBaseCheck() {
         }
 
         if (!node.hasDescendant(DmlGrammar.INSERT_COLUMNS)) {
+            // A hole of a dynamic text written in the target may also write the column list: `into t ' || cols || ' values`.
+            if (node.children.takeWhile { it.type !== DmlGrammar.VALUES_CLAUSE && it.type !== DmlGrammar.SELECT_EXPRESSION }
+                    .any { DynamicSqlHoles.holdsAny(context, it) }) {
+                return
+            }
             val valuesClause = node.getFirstChildOrNull(DmlGrammar.VALUES_CLAUSE)
 
             if (valuesClause != null && !valuesClause.hasDirectChildren(PlSqlPunctuator.LPARENTHESIS) && mayBeRow(valuesClause.lastChild)) {

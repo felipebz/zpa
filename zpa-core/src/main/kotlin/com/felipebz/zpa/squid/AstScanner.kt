@@ -12,6 +12,7 @@ import com.felipebz.zpa.FormsMetadataAwareCheck
 import com.felipebz.zpa.api.PlSqlFile
 import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.annotations.RuleInfo
+import com.felipebz.zpa.api.annotations.VisitsDynamicSql
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.checks.PlSqlCheck
 import com.felipebz.zpa.api.checks.PlSqlVisitor
@@ -87,6 +88,21 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
         extraVisitors: List<PlSqlVisitor>,
         fileId: FileId,
         formsMetadata: FormsMetadata?
+    ): AstScannerResult = scanFile(inputFile, extraVisitors, fileId, formsMetadata, emptyList())
+
+    /**
+     * As [scanFile], with [fileChecks] run as rule checks of this file alone, after the checks given to the
+     * constructor, whatever their scope and whether the file has Forms metadata: a test harness that verifies one
+     * check runs it so, and the check then also visits the file's dynamic SQL texts when it opts in
+     * ([com.felipebz.zpa.api.annotations.VisitsDynamicSql]).
+     */
+    @ZpaExperimentalApi
+    public fun scanFile(
+        inputFile: PlSqlFile,
+        extraVisitors: List<PlSqlVisitor>,
+        fileId: FileId,
+        formsMetadata: FormsMetadata?,
+        fileChecks: Collection<PlSqlCheck>
     ): AstScannerResult {
         val newVisitorContext = getPlSqlVisitorContext(inputFile, formsMetadata)
         newVisitorContext.dynamicSqlSupport =
@@ -108,7 +124,7 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
         } else {
             checks.filterIsInstance<PlSqlCheck>()
                 .filter { check -> ruleHasScope(check, RuleInfo.Scope.TEST) }
-        }
+        } + fileChecks
         checksToRun.addAll(ruleChecks)
 
         checksToRun.add(metricsVisitor)
@@ -122,6 +138,8 @@ public class AstScanner @JvmOverloads constructor(private val checks: Collection
 
         val walk = {
             val newWalker = PlSqlAstWalker(checksToRun)
+            // Only rule checks that opt in visit dynamic texts: no text is parsed for a scan without one.
+            newWalker.dynamicSqlChecks = ruleChecks.filter { getAnnotation(it, VisitsDynamicSql::class.java) != null }
             newWalker.walk(newVisitorContext, semanticScanCapabilities)
 
             checksToRun.filterIsInstance<PlSqlCheck>().flatMap {

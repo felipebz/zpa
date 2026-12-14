@@ -173,7 +173,8 @@ public class PlSqlCheckVerifier : PlSqlCheck() {
             )
             val scanner = AstScanner(emptyList(), metadata, errorRecovery, StandardCharsets.UTF_8, project, conditionalCompilation)
             val verifier = PlSqlCheckVerifier()
-            scanner.scanFile(FixtureFile(file.name, file.toPath(), text), listOf(verifier, check), fileId)
+            // A rule check of the scan, so that it also visits the dynamic SQL texts when it opts in.
+            scanner.scanFile(FixtureFile(file.name, file.toPath(), text), listOf(verifier), fileId, metadata, listOf(check))
             IssueAssertions.assertIssues(verifier.expectedIssues, check.issues())
         }
     }

@@ -17,6 +17,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class NotASelectedExpressionCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -29,8 +30,8 @@ public class NotASelectedExpressionCheck : AbstractBaseCheck() {
             return
         }
         val columns = queryBlock.getChildren(DmlGrammar.SELECT_COLUMN)
-        // With `*` the selected columns are not known.
-        if (columns.any { isStar(it.firstChild) }) {
+        // With `*` the selected columns are not known, nor with a hole of a dynamic text that may write columns.
+        if (columns.any { isStar(it.firstChild) || DynamicSqlHoles.holdsStructural(context, it) }) {
             return
         }
         val query = Query(columns, sourceNames(queryBlock))

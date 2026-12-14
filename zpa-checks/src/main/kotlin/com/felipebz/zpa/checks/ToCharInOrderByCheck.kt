@@ -18,6 +18,8 @@ import java.math.RoundingMode
 @ConstantRemediation("5min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class ToCharInOrderByCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -36,7 +38,9 @@ public class ToCharInOrderByCheck : AbstractBaseCheck() {
         val queryBlock = selectExpression.getFirstChild(DmlGrammar.QUERY_BLOCK)
         val columns = queryBlock.getChildren(DmlGrammar.SELECT_COLUMN)
 
-        if (position >= BigDecimal.ONE && position <= columns.size.toBigDecimal() && toChar.matches(columns[position.toInt() - 1].firstChild)) {
+        // A hole of a dynamic text in the select list may write several columns and move the one at that position.
+        if (position >= BigDecimal.ONE && position <= columns.size.toBigDecimal() && toChar.matches(columns[position.toInt() - 1].firstChild) &&
+            columns.none { DynamicSqlHoles.holdsStructural(context, it) }) {
             addIssue(node, getLocalizedMessage())
         }
     }

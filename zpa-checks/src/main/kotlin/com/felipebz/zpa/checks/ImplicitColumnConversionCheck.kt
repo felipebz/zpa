@@ -17,6 +17,7 @@ import com.felipebz.zpa.api.semantics.ValueCategory
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class ImplicitColumnConversionCheck : AbstractBaseCheck() {
 
     private enum class Target { NUMBER, DATE }

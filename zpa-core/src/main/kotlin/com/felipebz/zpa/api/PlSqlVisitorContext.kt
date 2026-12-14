@@ -88,22 +88,54 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
         dynamicSqlSupport ?: DynamicSqlSupport.standalone(plSqlFile).also { dynamicSqlSupport = it }
 
     /**
+     * Whether [node] belongs to another tree than the file's, such as a dynamic SQL text. A node without a parent is
+     * taken as the file's. So is a placeholder of a text: its token stands at the start of its hole's expression, so
+     * the answers about that position are the hole's.
+     */
+    @OptIn(ZpaExperimentalApi::class)
+    private fun outsideFile(node: AstNode): Boolean {
+        val tree = rootTree ?: return false
+        if (node.parentOrNull == null) return false
+        val root = generateSequence(node) { it.parentOrNull }.last()
+        return root !== tree && dynamicSqlSupport?.textOf(root)?.isPlaceholder(node) != true
+    }
+
+    /**
      * The SQL text that [expression] builds, parsed as one statement, or null when the expression has no string
      * literal, or the text does not parse as exactly one statement (with placeholders, or with every hole left out).
      *
      * [expression] is a node of this file, such as the text of `EXECUTE IMMEDIATE`, `OPEN … FOR` or `DBMS_SQL.PARSE`.
      * The operands of a concatenation are its parts; a string literal or `CHR(n)` gives known text, anything else is a
-     * hole. Parsed only when asked, at most once per expression in a scan.
+     * hole. Parsed only when asked, at most once per expression in a scan. A node of a dynamic text gives null: a
+     * text nested in another is not built.
      */
     @ZpaExperimentalApi
-    public fun dynamicSql(expression: AstNode): DynamicSqlText? = dynamicSqlSupport().fromExpression(expression, ::isNumberValue)
+    public fun dynamicSql(expression: AstNode): DynamicSqlText? =
+        if (outsideFile(expression)) null else dynamicSqlSupport().fromExpression(expression, ::isNumberValue)
 
     /**
      * The SQL text built by joining [parts] in order, each a node of this file classified as in [dynamicSql]: for a
      * text gathered from several places, such as the assignments of a variable. Cached per list of nodes.
      */
     @ZpaExperimentalApi
-    public fun dynamicSql(parts: List<AstNode>): DynamicSqlText? = dynamicSqlSupport().fromParts(parts, ::isNumberValue)
+    public fun dynamicSql(parts: List<AstNode>): DynamicSqlText? =
+        if (parts.any(::outsideFile)) null else dynamicSqlSupport().fromParts(parts, ::isNumberValue)
+
+    /**
+     * The dynamic SQL text, already built by [dynamicSql] in this scan, whose tree holds [node]: for a check that visits
+     * dynamic texts ([com.felipebz.zpa.api.annotations.VisitsDynamicSql]). Null for a node of the file.
+     */
+    @ZpaExperimentalApi
+    public fun dynamicSqlTextOf(node: AstNode): DynamicSqlText? {
+        if (rootTree == null) return null
+        val root = generateSequence(node) { it.parentOrNull }.last()
+        if (root === rootTree) return null
+        return dynamicSqlSupport?.textOf(root)
+    }
+
+    /** How many texts [dynamicSql] was asked for in this scan. */
+    @JvmSynthetic
+    internal fun dynamicSqlRequests(): Int = dynamicSqlSupport?.requests() ?: 0
 
     /** Whether [expression], a hole of a dynamic text, is a number: such a value writes no name into the text. */
     private fun isNumberValue(expression: AstNode): Boolean = valueCategories?.isNumber(expression) == true
@@ -121,7 +153,8 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun usageEvidence(declaration: AstNode): UsageEvidence =
-        localSemanticFacts?.usages?.evidence(declaration) ?: UsageEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(declaration)) UsageEvidence.Unavailable(Unavailability.NOT_A_COVERED_DECLARATION)
+        else localSemanticFacts?.usages?.evidence(declaration) ?: UsageEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * Which declaration the variable or exception [declaration] (a `VARIABLE_DECLARATION` or `EXCEPTION_DECLARATION` node
@@ -134,7 +167,8 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun hidingEvidence(declaration: AstNode): HidingEvidence =
-        localSemanticFacts?.hiding?.evidence(declaration) ?: HidingEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(declaration)) HidingEvidence.Unavailable(Unavailability.NOT_A_COVERED_DECLARATION)
+        else localSemanticFacts?.hiding?.evidence(declaration) ?: HidingEvidence.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * The exception that [name] names: a `VARIABLE_NAME` or `MEMBER_EXPRESSION` written in a `RAISE` statement or as a
@@ -153,14 +187,16 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun exceptionBinding(name: AstNode): ExceptionBinding =
-        localSemanticFacts?.exceptions?.binding(name) ?: ExceptionBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(name)) ExceptionBinding.Unavailable(Unavailability.NOT_A_COVERED_NAME)
+        else localSemanticFacts?.exceptions?.binding(name) ?: ExceptionBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * What the analysis cannot see in the region that holds [node] (for a block, subprogram or trigger, the region of
      * its body): empty when that region, and every region inside it, is complete. Null when the file was not analyzed.
      */
     @ZpaExperimentalApi
-    public fun regionUncertainty(node: AstNode): Set<Uncertainty>? = localSemanticFacts?.exceptions?.regionUncertainty(node)
+    public fun regionUncertainty(node: AstNode): Set<Uncertainty>? =
+        if (outsideFile(node)) null else localSemanticFacts?.exceptions?.regionUncertainty(node)
 
     /**
      * What [name], a `VARIABLE_NAME` read in an expression (in PL/SQL, or in SQL inside PL/SQL), naming a call in a
@@ -240,7 +276,8 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun typeBinding(name: AstNode): NameBinding =
-        localSemanticFacts?.names?.typeBinding(name) ?: NameBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(name)) NameBinding.Unavailable(Unavailability.NOT_A_COVERED_NAME)
+        else localSemanticFacts?.names?.typeBinding(name) ?: NameBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * What [name], a `VARIABLE_NAME` or `MEMBER_EXPRESSION` written in static SQL of this file, reads, as Oracle resolves
@@ -434,7 +471,8 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun cursorBinding(name: AstNode): CursorBinding =
-        cursors?.takeIf { localSemanticFacts != null }?.binding(name) ?: CursorBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(name)) CursorBinding.Unavailable(Unavailability.NOT_A_COVERED_NAME)
+        else cursors?.takeIf { localSemanticFacts != null }?.binding(name) ?: CursorBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * Which field [segment] names: a segment written after a value, as the `IDENTIFIER_NAME` of a qualified name
@@ -467,7 +505,8 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun fieldBinding(segment: AstNode): FieldBinding =
-        fields?.takeIf { localSemanticFacts != null }?.binding(segment) ?: FieldBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        if (outsideFile(segment)) FieldBinding.Unavailable(Unavailability.NOT_A_COVERED_NAME)
+        else fields?.takeIf { localSemanticFacts != null }?.binding(segment) ?: FieldBinding.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
      * The category of the declared type of the value [name] denotes: a `VARIABLE_NAME`, or a `MEMBER_EXPRESSION` such as
@@ -503,6 +542,7 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
     @ZpaExperimentalApi
     public fun valueCategory(name: AstNode): ValueCategory =
         if (localSemanticFacts == null) ValueCategory.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        else if (outsideFile(name)) ValueCategory.Unavailable(Unavailability.NOT_A_COVERED_NAME)
         else valueCategories?.category(name) ?: ValueCategory.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -531,6 +571,7 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
     @ZpaExperimentalApi
     public fun declaredType(node: AstNode): DeclaredType =
         if (localSemanticFacts == null) DeclaredType.Unavailable(Unavailability.FILE_NOT_ANALYZED)
+        else if (outsideFile(node)) DeclaredType.Unavailable(Unavailability.NOT_A_COVERED_NAME)
         else valueCategories?.declaredType(node, fields) ?: DeclaredType.Unavailable(Unavailability.FILE_NOT_ANALYZED)
 
     /**
@@ -541,6 +582,6 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
      */
     @ZpaExperimentalApi
     public fun projectTypeReference(datatype: AstNode): ProjectTypeReference? =
-        localSemanticFacts?.let { valueCategories?.projectTypeReference(datatype) }
+        if (outsideFile(datatype)) null else localSemanticFacts?.let { valueCategories?.projectTypeReference(datatype) }
 
 }

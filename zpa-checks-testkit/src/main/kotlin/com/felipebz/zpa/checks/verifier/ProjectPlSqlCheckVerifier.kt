@@ -83,7 +83,8 @@ public class ProjectPlSqlCheckVerifier private constructor() {
             sources.forEach { source ->
                 val file = FixtureFile(source.fileName, source.contents)
                 val expectations = PlSqlCheckVerifier()
-                scanner.scanFile(file, extraVisitors = listOf(expectations, check), fileId = FileId(source.fileName))
+                // A rule check of the scan, so that it also visits the dynamic SQL texts when it opts in.
+                scanner.scanFile(file, listOf(expectations), FileId(source.fileName), metadata, listOf(check))
                 IssueAssertions.assertIssues(expectations.expectedIssues, check.issues(), source.fileName)
             }
         }

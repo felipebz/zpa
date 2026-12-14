@@ -40,6 +40,18 @@ public open class PlSqlCheck : PlSqlVisitor() {
 
     public fun issues(): List<PreciseIssue> = Collections.unmodifiableList(issues)
 
+    @JvmSynthetic
+    internal fun issueCount(): Int = issues.size
+
+    /** Replaces each issue added since [from] with what [transform] gives for it, or removes it when that is null. */
+    @JvmSynthetic
+    internal fun rewriteIssuesFrom(from: Int, transform: (PreciseIssue) -> PreciseIssue?) {
+        if (from >= issues.size) return
+        val rewritten = issues.subList(from, issues.size).mapNotNull(transform)
+        issues.subList(from, issues.size).clear()
+        issues.addAll(rewritten)
+    }
+
     public fun scanFileForIssues(context: PlSqlVisitorContext): List<PreciseIssue> {
         issues.clear()
         scanFile(context)

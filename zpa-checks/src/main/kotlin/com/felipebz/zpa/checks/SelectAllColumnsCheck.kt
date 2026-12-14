@@ -20,6 +20,7 @@ import com.felipebz.zpa.typeIs
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
 @OptIn(ZpaExperimentalApi::class)
+@VisitsDynamicSql
 public class SelectAllColumnsCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -46,13 +47,24 @@ public class SelectAllColumnsCheck : AbstractBaseCheck() {
             return
         }
 
-        val intoClause = node.parent.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE)
+        val intoClause = node.parent.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE) ?: dynamicInto(node.parent)
 
         if (intoClause != null && intoMayBeRow(intoClause)) {
             return
         }
 
         addIssue(node, getLocalizedMessage())
+    }
+
+    /**
+     * The `INTO` of the `EXECUTE IMMEDIATE` whose dynamic text has [queryBlock] as its outer query: the rows of that
+     * query go to its targets, as those of a static `SELECT … INTO`.
+     */
+    private fun dynamicInto(queryBlock: AstNode): AstNode? {
+        val text = context.dynamicSqlTextOf(queryBlock) ?: return null
+        if (queryBlock.hasAncestor(DmlGrammar.QUERY_BLOCK)) return null
+        val statement = text.expression?.parentOrNull?.takeIf { it.type === PlSqlGrammar.EXECUTE_IMMEDIATE_STATEMENT } ?: return null
+        return statement.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE)
     }
 
     private fun isFetchedAsRow(cursor: AstNode): Boolean {

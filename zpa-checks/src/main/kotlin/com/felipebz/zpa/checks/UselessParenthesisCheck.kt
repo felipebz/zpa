@@ -14,6 +14,8 @@ import com.felipebz.zpa.typeIs
 @ConstantRemediation("2min")
 @RuleInfo(scope = RuleInfo.Scope.ALL)
 @ActivatedByDefault
+@VisitsDynamicSql
+@OptIn(ZpaExperimentalApi::class)
 public class UselessParenthesisCheck : AbstractBaseCheck() {
 
     override fun init() {
@@ -22,7 +24,8 @@ public class UselessParenthesisCheck : AbstractBaseCheck() {
 
     override fun visitNode(node: AstNode) {
         val parent = node.parent
-        if (parent.typeIs(PlSqlGrammar.BRACKED_EXPRESSION) && parent.numberOfChildren == 3) {
+        // A hole of a dynamic text may write a list, which the inner parentheses then delimit: `in ((' || list || '))`.
+        if (parent.typeIs(PlSqlGrammar.BRACKED_EXPRESSION) && parent.numberOfChildren == 3 && !DynamicSqlHoles.holdsStructural(context, node)) {
             addIssue(node, getLocalizedMessage())
         }
     }

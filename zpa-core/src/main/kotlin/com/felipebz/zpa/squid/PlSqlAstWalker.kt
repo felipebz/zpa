@@ -14,6 +14,8 @@ import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.checks.PlSqlCheck
 import com.felipebz.zpa.api.checks.PlSqlVisitor
 import com.felipebz.zpa.api.squid.PlSqlCommentAnalyzer
+import com.felipebz.zpa.dynamicsql.DynamicSqlIssues
+import com.felipebz.zpa.dynamicsql.DynamicSqlStatements
 import java.util.*
 
 public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
@@ -28,7 +30,14 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
             null
         }
     }
+    private val fileDispatch = Dispatch(rawVisitorsByNodeType, typedVisitorsByNodeType, callbackVisitors)
     private var lastVisitedToken: Token? = null
+
+    /**
+     * The checks among [checks] that also visit the SQL text of the file's dynamic statements, between their
+     * `visitFile` and `leaveFile`, with node and token callbacks but no comment callbacks.
+     */
+    internal var dynamicSqlChecks: Collection<PlSqlVisitor> = emptyList()
 
     @OptIn(ZpaExperimentalApi::class)
     public fun walk(context: PlSqlVisitorContext) {
@@ -51,7 +60,10 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
                 for (check in checks) {
                     check.visitFile(tree)
                 }
-                visit(tree)
+                visit(tree, fileDispatch)
+                if (dynamicSqlChecks.isNotEmpty()) {
+                    visitDynamicSql(tree, context)
+                }
                 for (check in checks) {
                     check.leaveFile(tree)
                 }
@@ -84,13 +96,40 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
         }
     }
 
-    private fun visit(ast: AstNode) {
-        val rawNodeVisitors = getRawNodeVisitors(ast)
-        val typedNodeVisitors = getTypedNodeVisitors(ast)
+    /**
+     * Visits the text of each dynamic statement of the file with [dynamicSqlChecks] only, then fits the issues they
+     * reported there to the scanned file.
+     */
+    @OptIn(ZpaExperimentalApi::class)
+    private fun visitDynamicSql(tree: AstNode, context: PlSqlVisitorContext) {
+        val texts = DynamicSqlStatements.texts(tree, context)
+        if (texts.isEmpty()) return
+        val visitors: Set<PlSqlVisitor> = Collections.newSetFromMap(IdentityHashMap<PlSqlVisitor, Boolean>()).apply { addAll(dynamicSqlChecks) }
+        fun only(byType: Map<AstNodeType, List<PlSqlVisitor>>): Map<AstNodeType, List<PlSqlVisitor>> =
+            IdentityHashMap<AstNodeType, List<PlSqlVisitor>>().also { result ->
+                byType.forEach { (type, list) -> list.filter { it in visitors }.takeIf { it.isNotEmpty() }?.let { result[type] = it } }
+            }
+        // A comment inside a literal is no comment of the file: comment callbacks do not run.
+        val callbacks = callbackVisitors.filter { it.visitor in visitors && it.visitsToken }
+            .map { CallbackVisitor(it.visitor, visitsToken = true, visitsComment = false) }
+        val dispatch = Dispatch(only(rawVisitorsByNodeType), only(typedVisitorsByNodeType), callbacks)
+        val reporting = dynamicSqlChecks.filterIsInstance<PlSqlCheck>()
+        for (text in texts) {
+            val marks = IntArray(reporting.size) { reporting[it].issueCount() }
+            lastVisitedToken = null
+            visit(text.root, dispatch)
+            reporting.forEachIndexed { index, check -> DynamicSqlIssues.adjust(check, marks[index], text) }
+        }
+        lastVisitedToken = null
+    }
+
+    private fun visit(ast: AstNode, dispatch: Dispatch) {
+        val rawNodeVisitors = dispatch.raw[ast.type] ?: emptyList()
+        val typedNodeVisitors = dispatch.typed[ast.type] ?: emptyList()
         visitNode(ast, rawNodeVisitors)
         visitSyntaxViews(ast, typedNodeVisitors)
-        visitToken(ast)
-        visitChildren(ast)
+        visitToken(ast, dispatch.callbacks)
+        visitChildren(ast, dispatch)
         leaveNode(ast, rawNodeVisitors)
     }
 
@@ -100,19 +139,18 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
         }
     }
 
-    private fun visitChildren(ast: AstNode) {
+    private fun visitChildren(ast: AstNode, dispatch: Dispatch) {
         val children = ast.children
         var index = 0
         while (index < children.size) {
-            visit(children[index])
+            visit(children[index], dispatch)
             index++
         }
     }
 
-    private fun visitToken(ast: AstNode) {
+    private fun visitToken(ast: AstNode, callbacks: List<CallbackVisitor>) {
         if (ast.hasToken() && lastVisitedToken !== ast.token) {
             lastVisitedToken = ast.token
-            val callbacks = callbackVisitors
             for (i in 0 until callbacks.size) {
                 val callbackVisitor = callbacks[i]
                 if (callbackVisitor.visitsToken) {
@@ -148,11 +186,11 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
         }
     }
 
-    private fun getRawNodeVisitors(ast: AstNode) =
-        rawVisitorsByNodeType[ast.type] ?: emptyList()
-
-    private fun getTypedNodeVisitors(ast: AstNode) =
-        typedVisitorsByNodeType[ast.type] ?: emptyList()
+    private class Dispatch(
+        val raw: Map<AstNodeType, List<PlSqlVisitor>>,
+        val typed: Map<AstNodeType, List<PlSqlVisitor>>,
+        val callbacks: List<CallbackVisitor>
+    )
 
     private class CallbackVisitor(val visitor: PlSqlVisitor,
                                   val visitsToken: Boolean,
