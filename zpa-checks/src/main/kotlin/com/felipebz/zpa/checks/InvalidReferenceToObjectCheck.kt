@@ -8,6 +8,7 @@ package com.felipebz.zpa.checks
 import com.felipebz.flr.api.AstNode
 import com.felipebz.zpa.FormsMetadataAwareCheck
 import com.felipebz.zpa.api.PlSqlGrammar
+import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.annotations.*
 import com.felipebz.zpa.api.matchers.MethodMatcher
 import com.felipebz.zpa.metadata.FormsHostVariable
@@ -64,6 +65,12 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
             Verifier(MethodMatcher.create().name("write_sound_file").addParameters(5), 3, ObjectType.ITEM)
     )
 
+    private val queryCalls = listOf(
+        MethodMatcher.create().name("create_group_from_query").withNoParameterConstraint(),
+        MethodMatcher.create().name("populate_group_with_query").withNoParameterConstraint()
+    )
+    private val blockProperty = MethodMatcher.create().name("set_block_property").addParameters(3)
+
     override fun init() {
         subscribeTo(PlSqlGrammar.METHOD_CALL, PlSqlGrammar.MEMBER_EXPRESSION)
     }
@@ -73,6 +80,7 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
             checkHostVariable(node)
             return
         }
+        checkQueryText(node)
         val verifier = verifiers.firstOrNull { v -> v.matcher.matches(node) }
 
         if (verifier != null) {
@@ -106,22 +114,60 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
      * when the group is populated. A form may not list its parameters: only a list with some is checked.
      */
     private fun checkHostVariable(node: AstNode) {
-        val metadata = context.formsMetadata ?: return
         val reference = FormsHostVariableReference.of(node) ?: return
         if (isTriggerCorrelationName(node, reference.qualifier)) return
+        val (key, parameters) = missingHostVariable(node, reference) ?: return
+        addIssue(node, getLocalizedMessage(key), *parameters)
+    }
+
+    /**
+     * The `:qualifier.name` references written in the query or `WHERE` text that a built-in receives and runs later, as
+     * text, when the group is populated or the block queried. Only the parts written as string literals are read; a
+     * reference with a part whose value is unknown is skipped.
+     */
+    @OptIn(ZpaExperimentalApi::class)
+    private fun checkQueryText(call: AstNode) {
+        if (context.formsMetadata == null) return
+        val arguments = call.getFirstChildOrNull(PlSqlGrammar.ARGUMENTS)?.getChildren(PlSqlGrammar.ARGUMENT) ?: return
+        val condition = when {
+            queryCalls.any { it.matches(call) } -> false
+            blockProperty.matches(call) && positional(arguments[1])?.let(::isWhereProperty) == true -> true
+            else -> return
+        }
+        val argument = arguments.getOrNull(if (condition) 2 else 1)?.let(::positional) ?: return
+        val source = context.dynamicSqlSource(argument, call) ?: return
+        val text = (if (condition) context.dynamicSqlCondition(source) else context.dynamicSql(source)) ?: return
+        if (text.holesDropped) return
+        for (node in text.root.getDescendants(PlSqlGrammar.MEMBER_EXPRESSION)) {
+            if (text.holesIn(node).isNotEmpty()) continue
+            val reference = FormsHostVariableReference.of(node) ?: continue
+            val (key, parameters) = missingHostVariable(node, reference) ?: continue
+            addIssue(text, node, getLocalizedMessage(key), *parameters)
+        }
+    }
+
+    /** The expression of [argument] when it is written by position. */
+    private fun positional(argument: AstNode): AstNode? =
+        argument.takeIf { it.children.none { child -> child.type === PlSqlPunctuator.ASSOCIATION } }?.lastChild
+
+    private fun isWhereProperty(property: AstNode): Boolean =
+        property.type === PlSqlGrammar.VARIABLE_NAME && property.tokens.size == 1 && property.tokenValue.uppercase() in WHERE_PROPERTIES
+
+    /** The message key and its parameters when the form does not have the host variable [reference] names. */
+    private fun missingHostVariable(node: AstNode, reference: FormsHostVariableReference): Pair<String, Array<Any>>? {
+        val metadata = context.formsMetadata ?: return null
         val qualifier = reference.qualifier.originalSpelling.removeSurrounding("\"")
         val name = reference.name.originalSpelling.removeSurrounding("\"")
-        val written = node.tokens.joinToString("") { it.originalValue }
-        when (val variable = metadata.hostVariable(reference)) {
+        val parameters = arrayOf<Any>(qualifier, name, node.tokens.joinToString("") { it.originalValue })
+        return when (val variable = metadata.hostVariable(reference)) {
             is FormsHostVariable.Item -> when {
-                variable.blocks.isEmpty() -> addIssue(node, getLocalizedMessage("missingBlockMessage"), qualifier, name, written)
-                variable.items.isEmpty() -> addIssue(node, getLocalizedMessage("missingItemMessage"), qualifier, name, written)
+                variable.blocks.isEmpty() -> "missingBlockMessage" to parameters
+                variable.items.isEmpty() -> "missingItemMessage" to parameters
+                else -> null
             }
             is FormsHostVariable.Parameter ->
-                if (variable.parameters.isEmpty() && metadata.parameters.isNotEmpty()) {
-                    addIssue(node, getLocalizedMessage("missingParameterMessage"), qualifier, name, written)
-                }
-            FormsHostVariable.Global, is FormsHostVariable.System -> Unit
+                ("missingParameterMessage" to parameters).takeIf { variable.parameters.isEmpty() && metadata.parameters.isNotEmpty() }
+            FormsHostVariable.Global, is FormsHostVariable.System -> null
         }
     }
 
@@ -179,6 +225,7 @@ public class InvalidReferenceToObjectCheck : AbstractBaseCheck(), FormsMetadataA
 
     private companion object {
         val CORRELATION_NAMES = setOf("NEW", "OLD", "PARENT")
+        val WHERE_PROPERTIES = setOf("DEFAULT_WHERE", "ONETIME_WHERE")
     }
 
 }

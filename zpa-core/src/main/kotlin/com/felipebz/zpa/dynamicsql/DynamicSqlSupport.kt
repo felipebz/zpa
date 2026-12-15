@@ -9,11 +9,7 @@ import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.GenericTokenType
 import com.felipebz.flr.api.Token
 import com.felipebz.flr.api.Trivia
-import com.felipebz.zpa.api.PlSqlFile
-import com.felipebz.zpa.api.PlSqlGrammar
-import com.felipebz.zpa.api.PlSqlPunctuator
-import com.felipebz.zpa.api.PlSqlTokenType
-import com.felipebz.zpa.api.PlSqlVisitorContext
+import com.felipebz.zpa.api.*
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
 import com.felipebz.zpa.api.dynamicsql.DynamicSqlHole
 import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
@@ -53,6 +49,7 @@ internal class DynamicSqlSupport(
     private val parser get() = tools.parser
     private val byExpression = IdentityHashMap<AstNode, Cached>()
     private val byParts = HashMap<PartsKey, Cached>()
+    private val byCondition = IdentityHashMap<AstNode, Cached>()
 
     private class Cached(val text: DynamicSqlText?)
 
@@ -68,10 +65,14 @@ internal class DynamicSqlSupport(
     fun fromExpression(expression: AstNode, isNumber: (AstNode) -> Boolean = { false }): DynamicSqlText? =
         byExpression.getOrPut(expression) { Cached(build(expression, operands(expression), isNumber)) }.text
 
+    /** The condition [expression] builds, read as the `WHERE` clause of [CONDITION_QUERY]; see [PlSqlVisitorContext.dynamicSqlCondition]. */
+    fun fromCondition(expression: AstNode, isNumber: (AstNode) -> Boolean = { false }): DynamicSqlText? =
+        byCondition.getOrPut(expression) { Cached(build(expression, operands(expression), isNumber, condition = true)) }.text
+
     /** The text this support built whose root is [root], or null. */
     fun textOf(root: AstNode): DynamicSqlText? =
-        byExpression.values.firstNotNullOfOrNull { it.text?.takeIf { text -> text.root === root } }
-            ?: byParts.values.firstNotNullOfOrNull { it.text?.takeIf { text -> text.root === root } }
+        sequenceOf(byExpression.values, byParts.values, byCondition.values)
+            .firstNotNullOfOrNull { cached -> cached.firstNotNullOfOrNull { it.text?.takeIf { text -> text.root === root } } }
 
     fun fromParts(parts: List<AstNode>, isNumber: (AstNode) -> Boolean = { false }): DynamicSqlText? {
         val copy = parts.toList()
@@ -79,7 +80,7 @@ internal class DynamicSqlSupport(
     }
 
     /** How many expressions and lists of parts were asked for, whether or not they gave a text. */
-    fun requests(): Int = byExpression.size + byParts.size
+    fun requests(): Int = byExpression.size + byParts.size + byCondition.size
 
     // Parts.
 
@@ -166,7 +167,7 @@ internal class DynamicSqlSupport(
 
     // Text.
 
-    private fun build(expression: AstNode?, parts: List<AstNode>, isNumber: (AstNode) -> Boolean): DynamicSqlText? {
+    private fun build(expression: AstNode?, parts: List<AstNode>, isNumber: (AstNode) -> Boolean, condition: Boolean = false): DynamicSqlText? {
         if (parts.isEmpty()) return null
         val pieces = parts.map(::piece)
         if (pieces.none { it is Known && literalToken(it.node) != null }) return null
@@ -177,9 +178,9 @@ internal class DynamicSqlSupport(
         pieces.filterIsInstance<Unknown>().forEachIndexed { index, unknown -> unknown.hole = DynamicSqlHole("$prefix${index + 1}", unknown.node) }
         val holes = pieces.filterIsInstance<Unknown>().map { it.hole }
         val first = pieces.first().node.token
-        val treeFileId = FileId("${fileId.value}#dynamic@${first.line}:${first.column}")
-        val parsed = attempt(expression, parts, pieces, holes, dropHoles = false, treeFileId, isNumber)
-            ?: if (holes.isNotEmpty()) attempt(expression, parts, pieces, holes, dropHoles = true, treeFileId, isNumber) else null
+        val treeFileId = FileId("${fileId.value}#dynamic${if (condition) "-condition" else ""}@${first.line}:${first.column}")
+        val parsed = attempt(expression, parts, pieces, holes, dropHoles = false, treeFileId, isNumber, condition)
+            ?: if (holes.isNotEmpty()) attempt(expression, parts, pieces, holes, dropHoles = true, treeFileId, isNumber, condition) else null
         return parsed
     }
 
@@ -226,6 +227,21 @@ internal class DynamicSqlSupport(
     /** A placeholder glues to a name character or a dot; next to anything else but a blank it gets a blank. */
     private fun touches(c: Char) = c == '.' || c == '_' || c == '$' || c == '#' || c.isLetterOrDigit()
 
+    /**
+     * [built] after the query that reads a condition: [CONDITION_QUERY], then `WHERE` unless the condition starts with
+     * it. The added characters stand at the place of the condition's first character.
+     */
+    private fun asCondition(built: Built): Built {
+        val head = CONDITION_QUERY + if (LEADING_WHERE.containsMatchIn(built.text)) " " else " WHERE "
+        val at = built.positions.firstOrNull() ?: return built
+        return Built(
+            head + built.text,
+            LongArray(head.length) { at } + built.positions,
+            LongArray(head.length) { at } + built.ends,
+            built.placeholders.map { (start, stop, hole) -> Triple(start + head.length, stop + head.length, hole) }
+        )
+    }
+
     // Parse.
 
     private fun attempt(
@@ -235,9 +251,10 @@ internal class DynamicSqlSupport(
         holes: List<DynamicSqlHole>,
         dropHoles: Boolean,
         treeFileId: FileId,
-        isNumber: (AstNode) -> Boolean
+        isNumber: (AstNode) -> Boolean,
+        condition: Boolean
     ): DynamicSqlText? {
-        val built = assemble(pieces, dropHoles)
+        val built = assemble(pieces, dropHoles).let { if (condition) asCondition(it) else it }
         if (built.text.isBlank()) return null
         val lexed = try {
             lexer.lex(built.text)
@@ -298,6 +315,11 @@ internal class DynamicSqlSupport(
     companion object {
         /** Placeholder spelling: `ZPA$` and the hole's number, extended with `$` while the known text contains it. */
         const val PLACEHOLDER_PREFIX = "ZPA$"
+
+        /** The query whose `WHERE` clause a condition text is read as. */
+        const val CONDITION_QUERY = "SELECT NULL FROM DUAL"
+
+        private val LEADING_WHERE = Regex("^\\s*WHERE(?![A-Za-z0-9_$#])", RegexOption.IGNORE_CASE)
 
         private fun pack(line: Int, column: Int) = (line.toLong() shl 32) or column.toLong()
         private fun line(position: Long) = (position ushr 32).toInt()

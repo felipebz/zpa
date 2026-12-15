@@ -5,10 +5,11 @@ renomeado ou removido do form, compila e só falha quando o código é executado
 </p>
 
 <p>
-O mesmo acontece com uma variável de host na consulta de um record group. O Forms compila o PL/SQL de triggers e
-program units, onde <code>:bloco.item</code> precisa nomear um item do form, mas guarda a consulta de um record group
-como texto e só a executa quando o grupo é populado. Um <code>:bloco.item</code> ali que nomeia um bloco ou item
-inexistente compila, e a lista de valores que usa o grupo só falha em tempo de execução.
+O mesmo acontece com uma variável de host numa consulta guardada como texto: a consulta de um record group, ou o texto
+de consulta ou de <code>WHERE</code> passado a built-ins como <code>CREATE_GROUP_FROM_QUERY</code> ou
+<code>SET_BLOCK_PROPERTY</code>. O Forms compila o PL/SQL de triggers e program units, onde <code>:bloco.item</code>
+precisa nomear um item do form, mas só executa esse texto depois. Um <code>:bloco.item</code> ali que nomeia um bloco ou
+item inexistente compila e só falha em tempo de execução.
 </p>
 
 <p>
@@ -37,6 +38,15 @@ select code, label
  where shelf_id = :crate.shelf_no -- Noncompliant
 </pre>
 
+Ou, no texto passado a um built-in:
+
+<pre data-diff-id="3" data-diff-type="noncompliant">
+-- O form tem o bloco CRATE com os itens CODE e SHELF_ID.
+begin
+  set_block_property('LABEL', default_where, 'where shelf_id = :crate.shelf_no'); -- Noncompliant
+end;
+</pre>
+
 <h2>Solução conforme</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
@@ -49,4 +59,10 @@ end;
 select code, label
   from shelf_slot
  where shelf_id = :crate.shelf_id
+</pre>
+
+<pre data-diff-id="3" data-diff-type="compliant">
+begin
+  set_block_property('LABEL', default_where, 'where shelf_id = :crate.shelf_id');
+end;
 </pre>

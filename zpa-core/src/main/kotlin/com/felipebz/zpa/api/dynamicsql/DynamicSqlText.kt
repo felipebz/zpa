@@ -11,6 +11,7 @@ import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlTokenType
 import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.checks.IssueLocation
 import java.util.*
 
 /** A part of a dynamic statement whose text is not known statically, written into the built text as [placeholder]. */
@@ -94,6 +95,14 @@ public class DynamicSqlText internal constructor(
      */
     @JvmSynthetic
     internal fun endOf(token: Token): Long? = ends[token]
+
+    /** The range of the scanned file that writes [node] of [root], or null when its end is not known there. */
+    @JvmSynthetic
+    internal fun location(node: AstNode, message: String): IssueLocation? {
+        val first = node.tokenOrNull ?: return null
+        val end = endOf(node.lastToken) ?: return null
+        return IssueLocation.range(message, first.line, first.column, (end ushr 32).toInt(), end.toInt())
+    }
 
     /**
      * The hole [node] stands for when the node is a placeholder: its tokens are exactly one token whose text is a whole

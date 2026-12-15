@@ -131,6 +131,16 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
         if (parts.any(::outsideFile)) null else dynamicSqlSupport().fromParts(parts, ::isNumberValue)
 
     /**
+     * The condition that [expression] builds, such as the `WHERE` clause a Forms built-in receives as text, written with
+     * or without its leading `WHERE`; null as in [dynamicSql]. Its parts are classified as in [dynamicSql], and the text
+     * is parsed as the `WHERE` clause of `SELECT NULL FROM DUAL`: that query is the start of [DynamicSqlText.text] and of
+     * the tree, and its tokens stand at the place of the condition's first character.
+     */
+    @ZpaExperimentalApi
+    public fun dynamicSqlCondition(expression: AstNode): DynamicSqlText? =
+        if (outsideFile(expression)) null else dynamicSqlSupport().fromCondition(expression, ::isNumberValue)
+
+    /**
      * The dynamic SQL text, already built by [dynamicSql] in this scan, whose tree holds [node]: for a check that visits
      * dynamic texts ([com.felipebz.zpa.api.annotations.VisitsDynamicSql]). Null for a node of the file.
      */
@@ -155,6 +165,14 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
     @ZpaExperimentalApi
     public fun dynamicSqlSource(statement: AstNode): AstNode? =
         if (outsideFile(statement)) null else dynamicSqlSources()?.source(statement)
+
+    /**
+     * The expression whose text [expression], an actual of [call], gives: [expression] itself, or the one value of the
+     * local variable written there, followed by the rules of [dynamicSqlSource]; null when that variable is not followed.
+     */
+    @ZpaExperimentalApi
+    public fun dynamicSqlSource(expression: AstNode, call: AstNode): AstNode? =
+        if (outsideFile(expression)) null else dynamicSqlSources()?.source(expression, call)
 
     /**
      * The dynamic statements of this file that run [text], in order: each statement whose [dynamicSqlSource] is the

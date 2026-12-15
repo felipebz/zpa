@@ -44,6 +44,9 @@ internal class DynamicSqlSources(private val context: PlSqlVisitorContext, priva
         return source
     }
 
+    /** See [PlSqlVisitorContext.dynamicSqlSource] with a call. */
+    fun source(expression: AstNode, call: AstNode): AstNode? = followed(expression, call)
+
     /** Every value some dynamic statement of the file runs, once, in the order of its first statement. */
     fun values(): List<AstNode> = runs().values
 

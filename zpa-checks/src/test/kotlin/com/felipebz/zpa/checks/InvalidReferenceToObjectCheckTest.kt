@@ -25,7 +25,7 @@ class InvalidReferenceToObjectCheckTest : BaseCheckTest() {
     }
 
     private fun forms(vararg parameters: String) = FormsMetadata().apply {
-        blocks = listOf(Block("ORDERS", arrayOf("REGION_ID", "CODE")))
+        blocks = listOf(Block("ORDERS", arrayOf("REGION_ID", "CODE")), Block("LINES", arrayOf("ORDER_ID")))
         this.parameters = parameters.map { FormsParameter(it) }
     }
 
@@ -54,5 +54,20 @@ class InvalidReferenceToObjectCheckTest : BaseCheckTest() {
     @Test
     fun globalsSystemVariablesUnqualifiedNamesAndTriggerCorrelationNamesAreNotChecked() {
         PlSqlCheckVerifier.verify(getPath("invalid_reference_to_host_variable_ignored.sql"), InvalidReferenceToObjectCheck(), forms("P_REGION"))
+    }
+
+    @Test
+    fun theQueryAndWhereTextsOfFormsBuiltInsAreChecked() {
+        PlSqlCheckVerifier.verify(getPath("invalid_reference_to_query_text.sql"), InvalidReferenceToObjectCheck(), forms())
+    }
+
+    @Test
+    fun withoutMetadataNoQueryTextIsReported(@TempDir dir: File) {
+        PlSqlCheckVerifier.verify(unmarked(dir, "invalid_reference_to_query_text.sql"), InvalidReferenceToObjectCheck())
+    }
+
+    @Test
+    fun anIssueInAQueryTextCoversTheReferenceAsTheFileWritesIt() {
+        PlSqlCheckVerifier.verify(getPath("invalid_reference_to_query_text_range.sql"), InvalidReferenceToObjectCheck(), forms())
     }
 }

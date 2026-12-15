@@ -5,10 +5,11 @@ from the form, compiles and fails only when the code runs.
 </p>
 
 <p>
-The same happens to a host variable in the query of a record group. Forms compiles the PL/SQL of triggers and program
-units, where <code>:block.item</code> must name an item of the form, but it keeps the query of a record group as text
-and runs it only when the group is populated. A <code>:block.item</code> there that names a missing block or item
-compiles, and the list of values that uses the group fails only at run time.
+The same happens to a host variable in a query kept as text: the query of a record group, or the query or
+<code>WHERE</code> text given to built-ins such as <code>CREATE_GROUP_FROM_QUERY</code> or
+<code>SET_BLOCK_PROPERTY</code>. Forms compiles the PL/SQL of triggers and program units, where <code>:block.item</code>
+must name an item of the form, but it runs such a text only later. A <code>:block.item</code> there that names a missing
+block or item compiles and fails only at run time.
 </p>
 
 <p>
@@ -37,6 +38,15 @@ select code, label
  where shelf_id = :crate.shelf_no -- Noncompliant
 </pre>
 
+Or, in the text given to a built-in:
+
+<pre data-diff-id="3" data-diff-type="noncompliant">
+-- The form has the block CRATE with the items CODE and SHELF_ID.
+begin
+  set_block_property('LABEL', default_where, 'where shelf_id = :crate.shelf_no'); -- Noncompliant
+end;
+</pre>
+
 <h2>Compliant Solution</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
@@ -49,4 +59,10 @@ end;
 select code, label
   from shelf_slot
  where shelf_id = :crate.shelf_id
+</pre>
+
+<pre data-diff-id="3" data-diff-type="compliant">
+begin
+  set_block_property('LABEL', default_where, 'where shelf_id = :crate.shelf_id');
+end;
 </pre>

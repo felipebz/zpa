@@ -9,6 +9,7 @@ import com.felipebz.flr.api.AstNode
 import com.felipebz.flr.api.Token
 import com.felipebz.zpa.api.PlSqlVisitorContext
 import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
+import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
 import com.felipebz.zpa.api.project.ProjectAnalysis
 import com.felipebz.zpa.api.squid.SemanticAstNode
 import com.felipebz.zpa.api.syntax.SyntaxView
@@ -82,6 +83,17 @@ public open class PlSqlCheck : PlSqlVisitor() {
         val newIssue = PreciseIssue(primaryLocation)
         issues.add(newIssue)
         return newIssue
+    }
+
+    /**
+     * An issue on [node] of the dynamic SQL [text], over the range of the scanned file that writes it: inside the string
+     * literals the text was built from, escapes and line breaks included. On the node's own tokens when that range is
+     * not known.
+     */
+    @ZpaExperimentalApi
+    public fun addIssue(text: DynamicSqlText, node: AstNode, message: String, vararg messageParameters: Any): PreciseIssue {
+        val formatted = format(message, messageParameters)
+        return addIssue(text.location(node, formatted) ?: IssueLocation.preciseLocation(node, formatted))
     }
 
     public fun addLineIssue(message: String, lineNumber: Int): PreciseIssue {
