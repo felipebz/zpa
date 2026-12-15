@@ -121,6 +121,17 @@ internal class LocalForwardCalls(
 
     private val analyses = HashMap<LocalReference, LocalCallAnalysis?>()
 
+    /** The typed resolution of a call by what it depends on: spelled target, kind, notation, compilation schema and argument types. */
+    private data class TypedCallKey(
+        val target: List<String>,
+        val kind: ProjectCallKind,
+        val labels: List<String?>,
+        val schema: String?,
+        val argumentTypes: List<ProjectArgumentTypeKey>
+    )
+
+    private val typedCalls = HashMap<TypedCallKey, ProjectTypedCallResolution>()
+
     /** Every call of the file, in reference order. */
     fun analyze(): List<LocalCallAnalysis> = references.mapNotNull(::callOf)
 
@@ -265,8 +276,16 @@ internal class LocalForwardCalls(
             actual.actual.label?.let { ProjectCallArgument.named(ProjectIdentifier.fromSource(it.originalSpelling)) } ?: ProjectCallArgument.positional()
         })
         val typed by lazy {
-            val structural = view(reference.region).resolveCall(ProjectCallTarget.written(ProjectQualifiedName.wrap(target)), kind, notation)
-            snapshot.narrowCall(structural, actuals.map { it.evidence.argumentType }, external.metadata, walk.compilationSchema(reference.region))
+            val schema = walk.compilationSchema(reference.region)
+            val key = TypedCallKey(
+                target.segments.map { it.originalSpelling }, kind, actuals.map { it.actual.label?.originalSpelling },
+                schema?.originalSpelling, actuals.map { it.evidence.argumentType.valueKey() }
+            )
+            typedCalls.getOrPut(key) {
+                val structural = snapshot.preferring(schema, external.metadata)
+                    .resolveCall(ProjectCallTarget.written(ProjectQualifiedName.wrap(target)), kind, notation)
+                snapshot.narrowCall(structural, actuals.map { it.evidence.argumentType }, external.metadata, schema)
+            }
         }
         if (outcome != LocalCallOutcome.PROJECT) {
             val local = if (call != null && call.actuals == null) null else localCallee(reference)?.let { (set, complete) ->

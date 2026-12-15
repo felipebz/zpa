@@ -86,6 +86,13 @@ public class ProjectArgumentType private constructor(
         if (fields == null) this
         else ProjectArgumentType(kind, familyOrNull, unclassified, shadowName, shadowScope, rank, compositeKind, declaredType, objectType, predefinedJsonAlternative, fields, fieldBase)
 
+    @JvmSynthetic
+    internal fun valueKey(): ProjectArgumentTypeKey = ProjectArgumentTypeKey(
+        kind, familyOrNull, unclassified, shadowName?.originalSpelling, shadowScope?.segments?.map { it.originalSpelling }, rank, compositeKind,
+        declaredType, objectType, (objectType as? ObjectTypeRef.External)?.let { listOf(it.owner.originalSpelling, it.name.originalSpelling) },
+        predefinedJsonAlternative, recordFields, fieldBase
+    )
+
     public companion object {
         private val UNKNOWN = ProjectArgumentType(Kind.UNKNOWN, null, false, null, null)
         private val NULL = ProjectArgumentType(Kind.NULL_LITERAL, null, false, null, null)
@@ -194,3 +201,24 @@ public class ProjectArgumentType private constructor(
         }
     }
 }
+
+/**
+ * What two argument types must share for narrowing to answer alike: every field, with the written spelling of the
+ * identifiers, and the record fields by identity as they have no value to compare.
+ */
+@OptIn(ZpaExperimentalApi::class)
+internal data class ProjectArgumentTypeKey(
+    val kind: ProjectArgumentType.Kind,
+    val family: ProjectDatatypeFamily?,
+    val unclassified: Boolean,
+    val shadowName: String?,
+    val shadowScope: List<String>?,
+    val rank: OverloadRank?,
+    val compositeKind: CompositeKind?,
+    val declaredType: DeclaredCompositeType?,
+    val objectType: ObjectTypeRef?,
+    val externalObjectTypeSpelling: List<String>?,
+    val predefinedJsonAlternative: Boolean,
+    val recordFields: RecordFields?,
+    val fieldBase: FieldBase?
+)
