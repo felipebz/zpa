@@ -6,6 +6,7 @@
   "examples/ut_te_employee.pkb" : [ 63, 65, 67, 69, 71, 73, 75, 77, 79, 179 ],
   "examples/ut_truncit.pkb" : [ 7 ],
   "source/ut_plsql2.pkb" : [ 313, 413 ],
+  "source/ut_plsql_util.pkb" : [ 886 ],
   "source/ut_receq.pkb" : [ 168 ],
   "source/ut_result.pkb" : [ 68, 95 ],
   "source/ut_suite.pkb" : [ 247, 265 ],

@@ -13,6 +13,7 @@ import com.felipebz.zpa.api.project.ProjectTypeReference
 import com.felipebz.zpa.api.semantics.*
 import com.felipebz.zpa.api.symbols.Scope
 import com.felipebz.zpa.api.symbols.SymbolTable
+import com.felipebz.zpa.dynamicsql.DynamicSqlSources
 import com.felipebz.zpa.dynamicsql.DynamicSqlSupport
 import com.felipebz.zpa.metadata.FormsMetadata
 import com.felipebz.zpa.symbols.SymbolTableImpl
@@ -87,6 +88,14 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
     private fun dynamicSqlSupport(): DynamicSqlSupport =
         dynamicSqlSupport ?: DynamicSqlSupport.standalone(plSqlFile).also { dynamicSqlSupport = it }
 
+    private var dynamicSqlSources: DynamicSqlSources? = null
+
+    /** Which values the dynamic statements of the file run; null without a tree. */
+    internal fun dynamicSqlSources(): DynamicSqlSources? {
+        val tree = rootTree ?: return null
+        return dynamicSqlSources ?: DynamicSqlSources(this, tree).also { dynamicSqlSources = it }
+    }
+
     /**
      * Whether [node] belongs to another tree than the file's, such as a dynamic SQL text. A node without a parent is
      * taken as the file's. So is a placeholder of a text: its token stands at the start of its hole's expression, so
@@ -132,6 +141,28 @@ public open class PlSqlVisitorContext private constructor(private val rootTree: 
         if (root === rootTree) return null
         return dynamicSqlSupport?.textOf(root)
     }
+
+    /**
+     * The expression whose text [statement] runs, when [statement] is a dynamic statement of this file: an
+     * `EXECUTE IMMEDIATE`, an `OPEN … FOR` without a static query, or a `DBMS_SQL.PARSE` call. That is the expression
+     * written in the statement; when it is a local variable, the one value the variable holds instead, or null when the
+     * variable is not followed to one value. Null for any other node.
+     *
+     * A local variable is followed when it is declared in a block or subprogram whose analysis is complete, where no other
+     * variable or parameter has its name, and gets one value there: its default value or one `:=` of the whole variable
+     * that does not read it, with no other write (of a part of it, by an `INTO`, or as an actual that a call may write).
+     */
+    @ZpaExperimentalApi
+    public fun dynamicSqlSource(statement: AstNode): AstNode? =
+        if (outsideFile(statement)) null else dynamicSqlSources()?.source(statement)
+
+    /**
+     * The dynamic statements of this file that run [text], in order: each statement whose [dynamicSqlSource] is the
+     * expression [text] was built from, and each other statement written with the same local variable. Empty for a text
+     * that no statement runs.
+     */
+    @ZpaExperimentalApi
+    public fun dynamicSqlStatements(text: DynamicSqlText): List<AstNode> = dynamicSqlSources()?.statements(text).orEmpty()
 
     /** How many texts [dynamicSql] was asked for in this scan. */
     @JvmSynthetic

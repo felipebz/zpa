@@ -15,7 +15,6 @@ import com.felipebz.zpa.api.checks.PlSqlCheck
 import com.felipebz.zpa.api.checks.PlSqlVisitor
 import com.felipebz.zpa.api.squid.PlSqlCommentAnalyzer
 import com.felipebz.zpa.dynamicsql.DynamicSqlIssues
-import com.felipebz.zpa.dynamicsql.DynamicSqlStatements
 import java.util.*
 
 public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
@@ -62,7 +61,7 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
                 }
                 visit(tree, fileDispatch)
                 if (dynamicSqlChecks.isNotEmpty()) {
-                    visitDynamicSql(tree, context)
+                    visitDynamicSql(context)
                 }
                 for (check in checks) {
                     check.leaveFile(tree)
@@ -97,12 +96,12 @@ public class PlSqlAstWalker(private val checks: Collection<PlSqlVisitor>) {
     }
 
     /**
-     * Visits the text of each dynamic statement of the file with [dynamicSqlChecks] only, then fits the issues they
-     * reported there to the scanned file.
+     * Visits the text of each value that the dynamic statements of the file run, once, with [dynamicSqlChecks] only,
+     * then fits the issues they reported there to the scanned file.
      */
     @OptIn(ZpaExperimentalApi::class)
-    private fun visitDynamicSql(tree: AstNode, context: PlSqlVisitorContext) {
-        val texts = DynamicSqlStatements.texts(tree, context)
+    private fun visitDynamicSql(context: PlSqlVisitorContext) {
+        val texts = context.dynamicSqlSources()?.values().orEmpty().mapNotNull(context::dynamicSql).filter { !it.holesDropped }
         if (texts.isEmpty()) return
         val visitors: Set<PlSqlVisitor> = Collections.newSetFromMap(IdentityHashMap<PlSqlVisitor, Boolean>()).apply { addAll(dynamicSqlChecks) }
         fun only(byType: Map<AstNodeType, List<PlSqlVisitor>>): Map<AstNodeType, List<PlSqlVisitor>> =

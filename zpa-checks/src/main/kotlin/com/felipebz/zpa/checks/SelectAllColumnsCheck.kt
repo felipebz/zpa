@@ -47,9 +47,9 @@ public class SelectAllColumnsCheck : AbstractBaseCheck() {
             return
         }
 
-        val intoClause = node.parent.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE) ?: dynamicInto(node.parent)
+        val intoClause = node.parent.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE)
 
-        if (intoClause != null && intoMayBeRow(intoClause)) {
+        if (intoClause?.let(::intoMayBeRow) ?: runsIntoRow(node.parent)) {
             return
         }
 
@@ -57,14 +57,17 @@ public class SelectAllColumnsCheck : AbstractBaseCheck() {
     }
 
     /**
-     * The `INTO` of the `EXECUTE IMMEDIATE` whose dynamic text has [queryBlock] as its outer query: the rows of that
-     * query go to its targets, as those of a static `SELECT … INTO`.
+     * Whether [queryBlock] is the outer query of a dynamic text that some statement runs `INTO` a destination that may
+     * be a whole row: the rows of that query go to its targets, as those of a static `SELECT … INTO`. An issue on a
+     * text that several statements run stands only when it stands for each of them.
      */
-    private fun dynamicInto(queryBlock: AstNode): AstNode? {
-        val text = context.dynamicSqlTextOf(queryBlock) ?: return null
-        if (queryBlock.hasAncestor(DmlGrammar.QUERY_BLOCK)) return null
-        val statement = text.expression?.parentOrNull?.takeIf { it.type === PlSqlGrammar.EXECUTE_IMMEDIATE_STATEMENT } ?: return null
-        return statement.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE)
+    private fun runsIntoRow(queryBlock: AstNode): Boolean {
+        val text = context.dynamicSqlTextOf(queryBlock) ?: return false
+        if (queryBlock.hasAncestor(DmlGrammar.QUERY_BLOCK)) return false
+        return context.dynamicSqlStatements(text).any { statement ->
+            val into = statement.takeIf { it.type === PlSqlGrammar.EXECUTE_IMMEDIATE_STATEMENT }?.getFirstChildOrNull(DmlGrammar.INTO_CLAUSE)
+            into != null && intoMayBeRow(into)
+        }
     }
 
     private fun isFetchedAsRow(cursor: AstNode): Boolean {

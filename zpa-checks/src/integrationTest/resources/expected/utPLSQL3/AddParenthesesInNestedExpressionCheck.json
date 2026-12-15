@@ -7,7 +7,7 @@
   "source/core/output_buffers/ut_output_table_buffer.tpb" : [ 57 ],
   "source/core/ut_suite_cache_manager.pkb" : [ 210 ],
   "source/core/ut_utils.pkb" : [ 357 ],
-  "source/expectations/data_values/ut_compound_data_helper.pkb" : [ 735 ],
+  "source/expectations/data_values/ut_compound_data_helper.pkb" : [ 539, 735 ],
   "source/expectations/matchers/ut_be_within.tpb" : [ 114, 116 ],
   "source/install_above_12_1.sql" : [ 6 ],
   "test/install_above_12_1.sql" : [ 13 ],

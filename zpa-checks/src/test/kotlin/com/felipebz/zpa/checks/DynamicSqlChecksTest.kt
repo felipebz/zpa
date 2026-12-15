@@ -40,6 +40,9 @@ class DynamicSqlChecksTest : BaseCheckTest() {
     fun comparisonWithNull() = verify("comparison_with_null.sql", ComparisonWithNullCheck())
 
     @Test
+    fun comparisonWithNullInVariable() = verify("comparison_with_null_in_variable.sql", ComparisonWithNullCheck())
+
+    @Test
     fun concatenationWithNull() = verify("concatenation_with_null.sql", ConcatenationWithNullCheck())
 
     @Test

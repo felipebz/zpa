@@ -9,25 +9,11 @@ import com.felipebz.flr.api.AstNode
 import com.felipebz.zpa.api.DmlGrammar
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlKeyword
-import com.felipebz.zpa.api.PlSqlVisitorContext
-import com.felipebz.zpa.api.annotations.ZpaExperimentalApi
-import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
 
-/** The texts that the dynamic statements of a file write themselves, as rule checks visit them. */
-@OptIn(ZpaExperimentalApi::class)
+/** The dynamic statements of a file: `EXECUTE IMMEDIATE`, `OPEN … FOR` without a static query and `DBMS_SQL.PARSE`. */
 internal object DynamicSqlStatements {
 
-    /**
-     * The text of each `EXECUTE IMMEDIATE`, `OPEN … FOR` without a static query and `DBMS_SQL.PARSE` of [root], in order,
-     * that [context] parses with its holes in place. A text held in a variable has no string literal and no text.
-     */
-    fun texts(root: AstNode, context: PlSqlVisitorContext): List<DynamicSqlText> =
-        root.getDescendants(PlSqlGrammar.EXECUTE_IMMEDIATE_STATEMENT, PlSqlGrammar.OPEN_FOR_STATEMENT, PlSqlGrammar.METHOD_CALL)
-            .mapNotNull(::textExpression)
-            .mapNotNull(context::dynamicSql)
-            .filter { !it.holesDropped }
-
-    /** The expression that gives the text [statement] runs; null for any other node. */
+    /** The expression written in [statement] for the text it runs; null for any other node. */
     fun textExpression(statement: AstNode): AstNode? = when (statement.type) {
         PlSqlGrammar.EXECUTE_IMMEDIATE_STATEMENT -> after(statement, PlSqlKeyword.IMMEDIATE)
         PlSqlGrammar.OPEN_FOR_STATEMENT -> if (statement.hasDirectChildren(DmlGrammar.SELECT_EXPRESSION)) null else after(statement, PlSqlKeyword.FOR)
