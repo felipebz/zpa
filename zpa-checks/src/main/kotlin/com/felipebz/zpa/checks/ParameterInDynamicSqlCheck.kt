@@ -10,6 +10,7 @@ import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.PlSqlKeyword
 import com.felipebz.zpa.api.PlSqlPunctuator
 import com.felipebz.zpa.api.PlSqlTokenType
+import com.felipebz.zpa.api.SingleRowSqlFunctionsGrammar
 import com.felipebz.zpa.api.annotations.*
 import com.felipebz.zpa.api.dynamicsql.DynamicSqlHole
 import com.felipebz.zpa.api.dynamicsql.DynamicSqlText
@@ -41,21 +42,20 @@ public class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
 
     override fun visitNode(node: AstNode) {
         val value = context.dynamicSqlSource(node) ?: return
-        val whole = parameter(value)
-        if (whole != null) {
-            report(whole, valueOnly = false)
+        val whole = parameters(value)
+        if (whole.isNotEmpty()) {
+            whole.forEach { report(it, valueOnly = false) }
             return
         }
         val built = context.dynamicSql(value)
         if (built == null) {
             // A text that does not parse still runs every operand of the concatenation: without a tree, a value cannot
             // be told from a name.
-            operands(value).forEach { operand -> parameter(operand)?.let { report(it, valueOnly = false) } }
+            operands(value).flatMap(::parameters).forEach { report(it, valueOnly = false) }
             return
         }
         for (hole in built.holes) {
-            val name = parameter(hole.expression) ?: continue
-            report(name, writesOnlyValue(built, hole))
+            parameters(hole.expression).forEach { report(it, writesOnlyValue(built, hole)) }
         }
     }
 
@@ -96,26 +96,36 @@ public class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
     }
 
     /**
-     * The name of a character `IN` or `IN OUT` parameter that [expression] is directly, or passed to `DBMS_ASSERT.NOOP`;
-     * null for anything else.
+     * The character `IN` or `IN OUT` parameters whose text [expression] writes: the parameter itself, or a parameter
+     * passed to a standard function that returns text of its arguments. Any other function may check what it receives.
      */
-    private fun parameter(expression: AstNode): AstNode? {
-        val name = plainName(expression) ?: noopArgument(expression) ?: return null
+    private fun parameters(expression: AstNode): List<AstNode> {
+        val node = unwrapped(expression)
+        return when (node.type) {
+            PlSqlGrammar.VARIABLE_NAME -> listOfNotNull(parameter(node))
+            SingleRowSqlFunctionsGrammar.TRIM_EXPRESSION -> written(node.children[node.numberOfChildren - 2])
+            PlSqlGrammar.METHOD_CALL -> writtenArguments(node).flatMap(::written)
+            else -> emptyList()
+        }
+    }
+
+    private fun written(argument: AstNode): List<AstNode> = operands(unwrapped(argument)).flatMap(::parameters)
+
+    /** The arguments of [call] whose text its result may hold. */
+    private fun writtenArguments(call: AstNode): List<AstNode> {
+        val callee = call.firstChild.tokens.joinToString("") { it.value }.uppercase().removePrefix("SYS.").removePrefix("STANDARD.")
+        if (callee !in TEXT_FUNCTIONS || context.callBinding(call.firstChild) is CallBinding.Local) return emptyList()
+        val arguments = call.getFirstChildOrNull(PlSqlGrammar.ARGUMENTS)?.getChildren(PlSqlGrammar.ARGUMENT).orEmpty()
+        return arguments.filterIndexed { index, _ -> index != 1 || callee !in SECOND_ONLY_MATCHED }.map { it.lastChild }
+    }
+
+    private fun parameter(name: AstNode): AstNode? {
         val declaration = (context.nameBinding(name) as? NameBinding.Local)?.declaration ?: return null
         if (declaration.kind != NameDeclarationKind.PARAMETER || declaration.fileId != null) return null
         val node = declarationNode(name, declaration)?.takeIf { it.type === PlSqlGrammar.PARAMETER_DECLARATION } ?: return null
         if (node.hasDirectChildren(PlSqlKeyword.OUT) && !node.hasDirectChildren(PlSqlKeyword.IN)) return null
         val category = context.valueCategory(name) as? ValueCategory.Scalar ?: return null
         return name.takeIf { category.family == ScalarFamily.CHARACTER || category.family == ScalarFamily.CLOB }
-    }
-
-    /** The argument of `DBMS_ASSERT.NOOP(x)`, which returns `x` unchanged. */
-    private fun noopArgument(expression: AstNode): AstNode? {
-        if (expression.type !== PlSqlGrammar.METHOD_CALL) return null
-        val callee = expression.firstChild.tokens.joinToString("") { it.value }.uppercase()
-        if (callee != "DBMS_ASSERT.NOOP" && callee != "SYS.DBMS_ASSERT.NOOP") return null
-        val argument = expression.getFirstChildOrNull(PlSqlGrammar.ARGUMENTS)?.getChildren(PlSqlGrammar.ARGUMENT)?.singleOrNull() ?: return null
-        return plainName(argument)
     }
 
     private fun declarationNode(from: AstNode, declaration: NameDeclaration): AstNode? {
@@ -132,10 +142,20 @@ public class ParameterInDynamicSqlCheck : AbstractBaseCheck() {
 
     private fun position(line: Int, column: Int) = line.toLong() shl 32 or column.toLong()
 
-    /** The plain name [node] is, through wrappers of one child. */
-    private fun plainName(node: AstNode): AstNode? {
+    private fun unwrapped(node: AstNode): AstNode {
         var current = node
         while (current.numberOfChildren == 1 && current.type !== PlSqlGrammar.VARIABLE_NAME) current = current.firstChild
-        return current.takeIf { it.type === PlSqlGrammar.VARIABLE_NAME }
+        return current
+    }
+
+    private companion object {
+        val TEXT_FUNCTIONS = setOf(
+            "DBMS_ASSERT.NOOP", "UPPER", "LOWER", "INITCAP", "TRIM", "LTRIM", "RTRIM", "REPLACE", "TRANSLATE", "SUBSTR",
+            "SUBSTRB", "LPAD", "RPAD", "CONCAT", "NVL", "COALESCE", "GREATEST", "LEAST", "TO_CHAR", "TO_NCHAR", "TO_CLOB",
+            "REGEXP_REPLACE", "REGEXP_SUBSTR"
+        )
+
+        /** The functions that only look for their second argument in the first. */
+        val SECOND_ONLY_MATCHED = setOf("LTRIM", "RTRIM", "REPLACE", "TRANSLATE", "REGEXP_REPLACE", "REGEXP_SUBSTR")
     }
 }

@@ -8,12 +8,12 @@ it: <code>x' or '1'='1</code> turns a lookup of one row into a lookup of all row
 Pass a value as a bind variable with <code>USING</code>: Oracle never reads it as part of the statement. A name, such as
 a table or a column, cannot be bound: check it with <code>DBMS_ASSERT</code> (<code>SIMPLE_SQL_NAME</code>,
 <code>ENQUOTE_NAME</code>), which raises an error for anything that is not a name. <code>DBMS_ASSERT.NOOP</code> checks
-nothing.
+nothing, and neither do functions such as <code>UPPER</code> or a <code>REPLACE</code> that doubles the quotes.
 </p>
 
 <p>
-This rule reports a character parameter concatenated into the text of a dynamic statement, directly or through a local
-variable.
+This rule reports a character parameter concatenated into the text of a dynamic statement, directly, through one of these
+functions or through a local variable.
 </p>
 
 <!-- section: fix -->

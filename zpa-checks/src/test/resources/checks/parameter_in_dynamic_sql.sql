@@ -13,6 +13,8 @@ begin
   execute immediate 'select count(*) from crate where code = ''' || dbms_assert.noop(p_code) || '''' into n; -- Noncompliant
 end;
 /
+create function crate_label(p_code varchar2) return varchar2 is begin return p_code; end;
+/
 create procedure open_crates(p_where varchar2, p_order in out varchar2, p_out out varchar2, p_id number, p_day date) is
   c sys_refcursor;
   v_local varchar2(10) := 'x';
@@ -20,6 +22,7 @@ create procedure open_crates(p_where varchar2, p_order in out varchar2, p_out ou
   v_append varchar2(200) := 'select id from crate where ';
   v_into varchar2(200);
   h integer;
+  function lpad(p_code varchar2) return varchar2 is begin return dbms_assert.simple_sql_name(p_code); end;
 begin
   open c for 'select id from crate where ' || p_where; -- Noncompliant
   open c for 'select id from crate order by ' || p_order; -- Noncompliant
@@ -31,9 +34,26 @@ begin
   open c for 'select id from crate where id = ' || p_id;
   open c for 'select id from crate where day = ''' || p_day || '''';
   open c for 'select id from crate where code = ''' || v_local || '''';
-  -- A parameter inside another expression is not decided here.
-  open c for 'select id from crate where code = ''' || replace(p_where, '''', '''''') || '''';
-  open c for 'select id from crate where code = ''' || upper(p_where) || '''';
+  -- A standard function still writes the parameter's text; doubling the quotes does not replace a bind.
+  open c for 'select id from crate where code = ''' || replace(p_where, '''', '''''') || ''''; -- Noncompliant {{Parameter "p_where" is concatenated into the SQL text as a value: bind it with USING.}}
+  open c for 'select id from crate where code = ''' || upper(p_where) || ''''; -- Noncompliant
+  open c for 'select id from crate where ' || nvl(trim(p_where), '1 = 1'); -- Noncompliant {{Parameter "p_where" is concatenated into the SQL text: bind a value with USING, or check a name with DBMS_ASSERT.}}
+  open c for 'select id from crate where code = ''' || lower(p_where || '%') || ''''; -- Noncompliant
+  open c for replace('select id from crate where code = ''$code''', '$code', p_where); -- Noncompliant
+  open c for upper(p_where); -- Noncompliant
+  -- A function of the project may check its argument, and so may one that hides a standard function.
+  open c for 'select id from crate where code = ''' || crate_label(p_where) || '''';
+  open c for 'select id from crate where code = ''' || lpad(p_where) || '''';
+  -- The text to look for is not written into the result.
+  open c for 'select id from crate where code = ''' || replace('box-1', p_where, 'x') || '''';
+  -- A result that is not text, and the DBMS_ASSERT functions that check or quote, write no text of the caller.
+  open c for 'select id from crate where id = ' || length(p_where);
+  open c for 'select id from crate where code = ' || dbms_assert.enquote_literal(upper(p_where));
+  open c for 'select id from ' || sys.dbms_assert.qualified_sql_name(p_order);
+  open c for 'select id from ' || dbms_assert.schema_name(p_order) || '.crate';
+  open c for 'select id from ' || dbms_assert.sql_object_name(p_order);
+  open c for 'select id from crate order by ' || upper(dbms_assert.simple_sql_name(p_order));
+  open c for 'select id from crate where code = ''' || upper(dbms_assert.noop(p_where)) || ''''; -- Noncompliant
   -- Variables written more than once, appended to or read into are not followed.
   v_twice := 'select id from crate where ' || p_where;
   v_twice := 'select id from crate';

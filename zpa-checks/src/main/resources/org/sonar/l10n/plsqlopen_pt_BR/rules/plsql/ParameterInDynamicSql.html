@@ -8,12 +8,13 @@ altera: <code>x' or '1'='1</code> transforma a busca de uma linha na busca de to
 Passe um valor como variável de ligação com <code>USING</code>: o Oracle nunca o lê como parte do comando. Um nome,
 como uma tabela ou uma coluna, não pode ser passado assim: verifique-o com <code>DBMS_ASSERT</code>
 (<code>SIMPLE_SQL_NAME</code>, <code>ENQUOTE_NAME</code>), que causa um erro para qualquer coisa que não seja um nome.
-<code>DBMS_ASSERT.NOOP</code> não verifica nada.
+<code>DBMS_ASSERT.NOOP</code> não verifica nada, assim como funções como <code>UPPER</code> ou um <code>REPLACE</code>
+que dobra as aspas.
 </p>
 
 <p>
-Esta regra reporta um parâmetro de caracteres concatenado ao texto de um comando dinâmico, diretamente ou por uma
-variável local.
+Esta regra reporta um parâmetro de caracteres concatenado ao texto de um comando dinâmico, diretamente, por uma dessas
+funções ou por uma variável local.
 </p>
 
 <!-- section: fix -->
