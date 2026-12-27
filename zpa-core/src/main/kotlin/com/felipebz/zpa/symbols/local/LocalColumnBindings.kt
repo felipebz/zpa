@@ -119,6 +119,7 @@ internal class LocalColumnBindings(
         val ownSide = when (node.type) {
             DmlGrammar.OUTER_JOIN_CLAUSE -> outerJoinType(node) in RIGHT_SIDE_NULLS
             DmlGrammar.CROSS_OUTER_APPLY_CLAUSE -> node.hasDirectChildren(PlSqlKeyword.OUTER)
+            DmlGrammar.JOIN_TO_ONE_ITEM -> !node.hasDirectChildren(PlSqlKeyword.INNER)
             else -> false
         }
         if (ownSide || node.type !in JOIN_LISTS) return ownSide

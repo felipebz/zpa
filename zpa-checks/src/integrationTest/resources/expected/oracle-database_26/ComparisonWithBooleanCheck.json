@@ -3,5 +3,7 @@
   "lnpls/assigning-values-variables-7.sql" : [ 7 ],
   "lnpls/expressions-12.sql" : [ 9 ],
   "lnpls/expressions-46.sql" : [ 8, 14 ],
-  "lnpls/expressions-57.sql" : [ 17 ]
+  "lnpls/expressions-57.sql" : [ 17 ],
+  "sqlrf/retail_day_exists-0.sql" : [ 6 ],
+  "sqlrf/retail_day_exists-1.sql" : [ 4 ]
 }

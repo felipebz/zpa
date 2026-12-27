@@ -167,4 +167,17 @@ class CreateIndexTest : RuleTest() {
         assertThat(p).notMatches("create index if exists employee_ix on employees(employee_id);")
         assertThat(p).notMatches("create indextype custom_index_type using implementation_type;")
     }
+
+    @Test
+    fun matchesUniqueMultivalueIndex() {
+        listOf(
+            "create unique multivalue index ix on t (t.data.codes[*].string());",
+            "create json unique multivalue index ix on t (t.data.codes[*].string());",
+        ).forEach { assertThat(p).describedAs(it).matches(it) }
+        listOf(
+            "create multivalue unique index ix on t (a);",
+            "create unique bitmap index ix on t (a);",
+            "create bitmap multivalue index ix on t (a);",
+        ).forEach { assertThat(p).describedAs(it).notMatches(it) }
+    }
 }

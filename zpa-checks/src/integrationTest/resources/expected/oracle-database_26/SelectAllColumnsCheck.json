@@ -1,6 +1,7 @@
 {
   "adjsn/creating-view-json-data-using-json_table-0.sql" : [ 3 ],
   "adjsn/creating-view-json-data-using-json_table-1.sql" : [ 5 ],
+  "adjsn/function-based-vector-indexes-8.sql" : [ 10 ],
   "adjsn/json-data-type-9.sql" : [ 2 ],
   "adjsn/json-query-rewrite-use-materialized-view-json_table-0.sql" : [ 5 ],
   "adjsn/json-schema-11.sql" : [ 6 ],
@@ -267,6 +268,7 @@
   "sqlrf/SELECT-113.sql" : [ 2 ],
   "sqlrf/SELECT-126.sql" : [ 2 ],
   "sqlrf/SELECT-13.sql" : [ 2 ],
+  "sqlrf/SELECT-151.sql" : [ 4, 7 ],
   "sqlrf/SELECT-23.sql" : [ 2 ],
   "sqlrf/SELECT-25.sql" : [ 11 ],
   "sqlrf/SELECT-40.sql" : [ 2 ],

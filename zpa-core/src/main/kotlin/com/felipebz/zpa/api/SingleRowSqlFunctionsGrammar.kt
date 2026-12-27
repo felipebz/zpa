@@ -141,6 +141,7 @@ public enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
     CHR_USING_EXPRESSION,
     TRANSLATE_USING_EXPRESSION,
     VALIDATE_CONVERSION_EXPRESSION,
+    TIME_BUCKET_EXPRESSION,
     TABLE_EXPRESSION,
     THE_EXPRESSION,
     CURSOR_EXPRESSION,
@@ -184,6 +185,7 @@ public enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
             FunctionAlternative(XMLROOT_EXPRESSION, XMLROOT),
             FunctionAlternative(XMLSEQUENCE_EXPRESSION, XMLSEQUENCE),
             FunctionAlternative(XMLSERIALIZE_EXPRESSION, XMLSERIALIZE),
+            FunctionAlternative(TIME_BUCKET_EXPRESSION, TIME_BUCKET),
             FunctionAlternative(XMLTABLE_EXPRESSION, XMLTABLE),
             FunctionAlternative(XMLTRANSFORM_EXPRESSION, XMLTRANSFORM),
             FunctionAlternative(TREAT_AS_EXPRESSION, TREAT, LPARENTHESIS),
@@ -471,6 +473,17 @@ public enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
 
         private fun createDateFunctions(b: PlSqlGrammarBuilder) {
             b.rule(EXTRACT_DATETIME_EXPRESSION).define(EXTRACT, LPARENTHESIS, IDENTIFIER_NAME, FROM, EXPRESSION, RPARENTHESIS)
+
+            // https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/time_bucket-datetime.html
+            // Only a call with one of the keyword arguments is this rule: any other stays a generic call.
+            val bucketSide = b.sequence(COMMA, b.firstOf(START, END))
+            val bucketRule = b.firstOf(
+                b.sequence(ON, OVERFLOW, b.firstOf(ROUND, ERROR)),
+                b.sequence(LAST, DAY, OF, MONTH))
+            b.rule(TIME_BUCKET_EXPRESSION).define(
+                TIME_BUCKET, LPARENTHESIS, EXPRESSION, COMMA, EXPRESSION, COMMA, EXPRESSION,
+                b.firstOf(b.sequence(bucketSide, b.optional(bucketRule)), bucketRule),
+                RPARENTHESIS)
         }
 
         private fun createXmlFunctions(b: PlSqlGrammarBuilder) {
@@ -1044,7 +1057,7 @@ public enum class SingleRowSqlFunctionsGrammar : GrammarRuleKey {
                     BFILE, BLOB, NCLOB, XMLTYPE,
                     SDO_GEOMETRY,
                     JSON_VALUE_RETURN_OBJECT_INSTANCE,
-                    VECTOR
+                    VECTOR_DATATYPE
                 )
             )
 

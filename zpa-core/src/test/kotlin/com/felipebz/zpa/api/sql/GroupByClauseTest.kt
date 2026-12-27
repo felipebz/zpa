@@ -88,4 +88,17 @@ class GroupByClauseTest : RuleTest() {
         assertThat(p).matches("group by grouping sets (col, col2, rollup (col), cube (col))")
     }
 
+    @Test
+    fun matchesGroupByAll() {
+        listOf(
+            "group by all",
+        ).forEach { assertThat(p).describedAs(it).matches(it) }
+        listOf(
+            "group by all, col",
+            "group by col, all",
+            "group by (all)",
+            "group by rollup (all)",
+            "group by all col",
+        ).forEach { assertThat(p).describedAs(it).notMatches(it) }
+    }
 }

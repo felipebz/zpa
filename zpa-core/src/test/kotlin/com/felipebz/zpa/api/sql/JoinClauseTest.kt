@@ -10,6 +10,7 @@ import com.felipebz.zpa.api.DmlGrammar
 import com.felipebz.zpa.api.RuleTest
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.assertj.core.api.Assertions.assertThat as assertThatAst
 
 class JoinClauseTest : RuleTest() {
 
@@ -218,5 +219,48 @@ class JoinClauseTest : RuleTest() {
     @Test
     fun doesNotMatchNestedInnerJoinWithoutACondition() {
         assertThat(p).notMatches("a join b join c on c.id = b.id")
+    }
+
+    @Test
+    fun matchesJoinToOne() {
+        listOf(
+            "sale s join to one (store t)",
+            "shop.sale s join to one (shop.store t, shop.item i)",
+            "sale s join to one (store t on t.id = s.store_id, item)",
+            "sale join to one (left outer join store left outer join item)",
+            "sale join to one (outer join store t on t.id = store_id inner join item)",
+            "sale join to one (store t inner join item i, clerk)",
+            "sale s join to one (store t) join region r on r.id = t.region_id",
+            "sale join to one (store) right join region on region.id = store.region_id",
+            "sale join to one (store) cross join region",
+            "(sale join to one (store))",
+        ).forEach { assertThat(p).describedAs(it).matches(it) }
+    }
+
+    @Test
+    fun rejectsJoinToOneFormsOracleRejects() {
+        listOf(
+            "sale join to one ()",
+            "sale join to one store",
+            "sale join to one (left join store)",
+            "sale join to one (store join item)",
+            "sale join to one (store, inner join item)",
+            "sale join to one (store using (id))",
+            "sale join to one (store,)",
+            "sale join to one (natural join store)",
+            "sale inner join to one (store)",
+            "sale left join to one (store)",
+            "sale join to one (store) join to one (item)",
+        ).forEach { assertThat(p).describedAs(it).notMatches(it) }
+    }
+
+    @Test
+    fun keepsEachItemOfJoinToOneApart() {
+        val clause = p.parse("sale join to one (store t on t.id = store_id inner join item, clerk)")
+            .getFirstChild(DmlGrammar.JOIN_TO_ONE_CLAUSE)
+        assertThatAst(clause.getChildren(DmlGrammar.JOIN_TO_ONE_ITEM).map { item -> item.children.map { it.name } }).containsExactly(
+            listOf("DML_TABLE_EXPRESSION_CLAUSE", "ON_OR_USING_EXPRESSION"),
+            listOf("INNER", "JOIN", "DML_TABLE_EXPRESSION_CLAUSE"),
+            listOf("DML_TABLE_EXPRESSION_CLAUSE"))
     }
 }

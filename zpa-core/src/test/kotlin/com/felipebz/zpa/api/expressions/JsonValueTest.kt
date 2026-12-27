@@ -148,4 +148,19 @@ class JsonValueTest : RuleTest() {
         val plain = p.parse(handlers("default 1 on error")).getFirstDescendant(SingleRowSqlFunctionsGrammar.JSON_VALUE_ON_ERROR_CLAUSE)
         assertThatAst(plain.children.map { it.name }).containsExactly("DEFAULT", "LITERAL", "ON", "ERROR")
     }
+
+    @Test
+    fun matchesVectorReturnType() {
+        listOf(
+            "json_value(doc, '\$.v' returning vector)",
+            "json_value(doc, '\$.v' returning vector(8))",
+            "json_value(doc, '\$.v' returning vector(8, float32))",
+            "json_value(doc, '\$.v' returning vector(*, *))",
+            "json_value(doc, '\$.v' returning vector(8, float32, sparse) error on error)",
+        ).forEach { assertThat(p).describedAs(it).matches(it) }
+        listOf(
+            "json_value(doc, '\$.v' returning vector(8 float32))",
+            "json_value(doc, '\$.v' returning vector(1+1))",
+        ).forEach { assertThat(p).describedAs(it).notMatches(it) }
+    }
 }

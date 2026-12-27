@@ -194,6 +194,10 @@ public enum class DdlGrammar : GrammarRuleKey {
     CREATE_ROLE,
     ALTER_ROLE,
     ROLE_IDENTIFICATION_CLAUSE,
+    CREATE_DATA_GRANT,
+    DATA_GRANT_PRIVILEGE,
+    CREATE_DATA_ROLE,
+    SET_USE_DATA_GRANTS_ONLY,
     CREATE_ROLLBACK_SEGMENT,
     ALTER_ROLLBACK_SEGMENT,
     CREATE_CLUSTER,
@@ -494,7 +498,7 @@ public enum class DdlGrammar : GrammarRuleKey {
                         b.optional(b.firstOf(SINGLEVALUE, MULTIVALUE))),
                     b.sequence(
                         b.optional(JSON),
-                        b.optional(b.firstOf(UNIQUE, BITMAP, MULTIVALUE, SPARSE, DENSE)))
+                        b.optional(b.firstOf(b.sequence(UNIQUE, b.optional(MULTIVALUE)), BITMAP, MULTIVALUE, SPARSE, DENSE)))
                 ),
                 INDEX,
                 b.optional(IF, NOT, EXISTS),
@@ -3052,6 +3056,7 @@ public enum class DdlGrammar : GrammarRuleKey {
             createProfile(b)
             createTablespace(b)
             createRole(b)
+            createDataGrantsAndRoles(b)
             createRollbackSegment(b)
             administerKeyManagement(b)
             alterPluggableDatabase(b)
@@ -3557,6 +3562,9 @@ public enum class DdlGrammar : GrammarRuleKey {
                 ALTER_TABLESPACE_SET,
                 CREATE_ROLE,
                 ALTER_ROLE,
+                CREATE_DATA_GRANT,
+                CREATE_DATA_ROLE,
+                SET_USE_DATA_GRANTS_ONLY,
                 CREATE_ROLLBACK_SEGMENT,
                 ALTER_ROLLBACK_SEGMENT,
                 CREATE_CLUSTER,
@@ -5736,6 +5744,45 @@ public enum class DdlGrammar : GrammarRuleKey {
 
             b.rule(ALTER_ROLE).define(
                 ALTER, ROLE, b.optional(IF, EXISTS), IDENTIFIER_NAME, b.oneOrMore(roleOption),
+                b.optional(SEMICOLON))
+        }
+
+        // https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-data-grant.html
+        // https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-data-role.html
+        // https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/set-use-data-grants-only.html
+        private fun createDataGrantsAndRoles(b: PlSqlGrammarBuilder) {
+            // OR REPLACE and IF NOT EXISTS cannot be combined (ORA-11541).
+            fun createOrReplace(kind: PlSqlKeyword) = b.sequence(
+                CREATE,
+                b.firstOf(
+                    b.sequence(OR, REPLACE, DATA, kind),
+                    b.sequence(DATA, kind, b.optional(IF, NOT, EXISTS))))
+
+            // Oracle rejects a column list after DELETE only once it has parsed it (ORA-52502).
+            b.rule(DATA_GRANT_PRIVILEGE).define(
+                b.firstOf(SELECT, INSERT, UPDATE, DELETE),
+                b.optional(
+                    LPARENTHESIS, b.optional(ALL, COLUMNS, EXCEPT),
+                    IDENTIFIER_NAME, b.zeroOrMore(COMMA, IDENTIFIER_NAME), RPARENTHESIS))
+
+            b.rule(CREATE_DATA_GRANT).define(
+                createOrReplace(GRANT), UNIT_NAME, AS,
+                DATA_GRANT_PRIVILEGE, b.zeroOrMore(COMMA, DATA_GRANT_PRIVILEGE),
+                ON, UNIT_NAME,
+                b.optional(WHERE, EXPRESSION),
+                TO, IDENTIFIER_NAME, b.zeroOrMore(COMMA, IDENTIFIER_NAME),
+                b.optional(START, TIME, EXPRESSION),
+                b.optional(END, TIME, EXPRESSION),
+                b.optional(SEMICOLON))
+
+            b.rule(CREATE_DATA_ROLE).define(
+                createOrReplace(ROLE), IDENTIFIER_NAME,
+                b.optional(b.firstOf(b.sequence(MAPPED, TO, CHARACTER_LITERAL), ENABLED, DISABLED)),
+                b.optional(SEMICOLON))
+
+            b.rule(SET_USE_DATA_GRANTS_ONLY).define(
+                SET, USE, DATA, GRANTS, ONLY, ON, UNIT_NAME,
+                b.optional(b.firstOf(ENABLED, DISABLED)),
                 b.optional(SEMICOLON))
         }
 

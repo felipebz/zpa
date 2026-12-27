@@ -225,6 +225,7 @@ class SqlFunctionsAdmissionCompletenessTest : RuleTest() {
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.CHR_USING_EXPRESSION, PlSqlKeyword.CHR, "chr(x using nchar_cs)"),
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.TRANSLATE_USING_EXPRESSION, PlSqlKeyword.TRANSLATE, "translate(x using char_cs)"),
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.VALIDATE_CONVERSION_EXPRESSION, PlSqlKeyword.VALIDATE_CONVERSION, "validate_conversion(x as number)"),
+            SingleRowTestCase(SingleRowSqlFunctionsGrammar.TIME_BUCKET_EXPRESSION, PlSqlKeyword.TIME_BUCKET, "time_bucket(d, 'P1Y', o, start)"),
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.TO_BINARY_DOUBLE_EXPRESSION, PlSqlKeyword.TO_BINARY_DOUBLE, "to_binary_double('1.0')"),
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.TO_BINARY_FLOAT_EXPRESSION, PlSqlKeyword.TO_BINARY_FLOAT, "to_binary_float('1.0')"),
             SingleRowTestCase(SingleRowSqlFunctionsGrammar.TO_BOOLEAN_EXPRESSION, PlSqlKeyword.TO_BOOLEAN, "to_boolean('true')"),

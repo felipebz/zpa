@@ -52,6 +52,8 @@ public enum class DmlGrammar : GrammarRuleKey {
     OUTER_JOIN_TYPE,
     QUERY_PARTITION_CLAUSE,
     OUTER_JOIN_CLAUSE,
+    JOIN_TO_ONE_CLAUSE,
+    JOIN_TO_ONE_ITEM,
     NESTED_CLAUSE,
     JOIN_CLAUSE,
     SELECT_COLUMN,
@@ -304,13 +306,30 @@ public enum class DmlGrammar : GrammarRuleKey {
                 JSON_COLUMNS_CLAUSE
             )
 
+            // https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
+            // An item without a join type is a left outer join. Oracle wants OUTER after LEFT (ORA-02000), rejects a
+            // bare JOIN and USING (ORA-00907), and takes either a comma or a join type between two items, not both.
+            val joinToOneType = b.sequence(b.firstOf(b.sequence(b.optional(LEFT), OUTER), INNER), JOIN)
+            b.rule(JOIN_TO_ONE_ITEM).define(
+                b.optional(joinToOneType), DML_TABLE_EXPRESSION_CLAUSE, b.optional(b.next(ON), ON_OR_USING_EXPRESSION))
+
+            b.rule(JOIN_TO_ONE_CLAUSE).define(
+                JOIN, TO, ONE, LPARENTHESIS,
+                JOIN_TO_ONE_ITEM,
+                b.zeroOrMore(b.firstOf(
+                    b.sequence(COMMA, b.nextNot(joinToOneType), JOIN_TO_ONE_ITEM),
+                    b.sequence(b.next(joinToOneType), JOIN_TO_ONE_ITEM))),
+                RPARENTHESIS)
+
             b.rule(JOIN_CLAUSE).define(
                 b.firstOf(
                     b.sequence(
                         b.firstOf(
                             b.sequence(LPARENTHESIS, JOIN_CLAUSE, RPARENTHESIS),
                             DML_TABLE_EXPRESSION_CLAUSE),
-                        b.oneOrMore(b.firstOf(INNER_CROSS_JOIN_CLAUSE, OUTER_JOIN_CLAUSE))),
+                        b.firstOf(
+                            b.sequence(JOIN_TO_ONE_CLAUSE, nestedJoins),
+                            b.oneOrMore(b.firstOf(INNER_CROSS_JOIN_CLAUSE, OUTER_JOIN_CLAUSE)))),
                     b.sequence(LPARENTHESIS, JOIN_CLAUSE, RPARENTHESIS)
                 ))
 
@@ -516,8 +535,11 @@ public enum class DmlGrammar : GrammarRuleKey {
 
             b.rule(GROUP_BY_CLAUSE).define(
                 GROUP, BY,
-                b.firstOf(ROLLUP_CUBE_CLAUSE, GROUPING_SETS_CLAUSE, EXPRESSION),
-                b.zeroOrMore(COMMA, b.firstOf(ROLLUP_CUBE_CLAUSE, GROUPING_SETS_CLAUSE, EXPRESSION)))
+                b.firstOf(
+                    ALL,
+                    b.sequence(
+                        b.firstOf(ROLLUP_CUBE_CLAUSE, GROUPING_SETS_CLAUSE, EXPRESSION),
+                        b.zeroOrMore(COMMA, b.firstOf(ROLLUP_CUBE_CLAUSE, GROUPING_SETS_CLAUSE, EXPRESSION)))))
 
             b.rule(HAVING_CLAUSE).define(HAVING, EXPRESSION)
 

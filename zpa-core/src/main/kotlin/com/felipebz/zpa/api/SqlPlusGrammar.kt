@@ -20,7 +20,9 @@ public enum class SqlPlusGrammar : GrammarRuleKey {
 
         private fun createSqlPlusCommands(b: PlSqlGrammarBuilder) {
             b.rule(SQLPLUS_COMMAND).define(
-                    b.nextNot(PlSqlKeyword.SET, b.firstOf(PlSqlKeyword.ROLE, PlSqlKeyword.CONSTRAINT, PlSqlKeyword.CONSTRAINTS)),
+                    b.nextNot(PlSqlKeyword.SET, b.firstOf(
+                        PlSqlKeyword.ROLE, PlSqlKeyword.CONSTRAINT, PlSqlKeyword.CONSTRAINTS,
+                        b.sequence(PlSqlKeyword.USE, PlSqlKeyword.DATA))),
                     b.firstOf(
                             "@",
                             "A", "APPEND",
