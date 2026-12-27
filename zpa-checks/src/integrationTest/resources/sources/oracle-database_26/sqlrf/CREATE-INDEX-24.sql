@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-INDEX.html
-CREATE BITMAP INDEX product_bm_ix 
+CREATE BITMAP INDEX product_bm_ix
    ON hash_products(list_price)
    LOCAL(PARTITION ix_p1 TABLESPACE tbs_01,
          PARTITION ix_p2,

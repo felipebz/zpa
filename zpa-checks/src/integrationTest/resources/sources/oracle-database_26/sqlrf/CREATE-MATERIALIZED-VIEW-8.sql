@@ -1,11 +1,10 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-MATERIALIZED-VIEW.html
-CREATE MATERIALIZED VIEW all_customers
-   PCTFREE 5 PCTUSED 60 
-   TABLESPACE example 
-   STORAGE (INITIAL 50K) 
-   USING INDEX STORAGE (INITIAL 25K)
-   REFRESH START WITH ROUND(SYSDATE + 1) + 11/24 
-   NEXT NEXT_DAY(TRUNC(SYSDATE), 'MONDAY') + 15/24 
-   AS SELECT * FROM sh.customers@remote 
-         UNION
-      SELECT * FROM sh.customers@local;
+CREATE MATERIALIZED VIEW LOG ON employees
+   WITH PRIMARY KEY
+   INCLUDING NEW VALUES;
+CREATE MATERIALIZED VIEW emp_data
+   PCTFREE 5 PCTUSED 60
+   TABLESPACE example
+   STORAGE (INITIAL 50K)
+   REFRESH FAST NEXT sysdate + 7
+   AS SELECT * FROM employees;

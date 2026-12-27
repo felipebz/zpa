@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/constraint.html
 CREATE TABLE locations_demo
-    ( location_id    NUMBER(4) 
+    ( location_id    NUMBER(4)
     , street_address VARCHAR2(40)
     , postal_code    VARCHAR2(12)
     , city           VARCHAR2(30)

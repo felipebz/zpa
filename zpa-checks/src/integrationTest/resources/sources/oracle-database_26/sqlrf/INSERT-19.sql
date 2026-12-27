@@ -1,3 +1,2 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html
-INSERT INTO lob_tab 
-   SELECT pic_id, TO_LOB(long_pics) FROM long_tab;
+CREATE TABLE lob_tab (pic_id NUMBER, lob_pics BLOB);

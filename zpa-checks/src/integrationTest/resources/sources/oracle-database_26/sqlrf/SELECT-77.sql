@@ -1,5 +1,8 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT last_name, job_id, departments.department_id, department_name
-   FROM employees, departments
-   WHERE employees.department_id = departments.department_id
-   ORDER BY last_name, job_id;
+SELECT e.employee_id, e.salary, e.commission_pct
+   FROM employees e, departments d
+   WHERE job_id = 'SA_REP'
+   AND e.department_id = d.department_id
+   AND location_id = 2500
+   ORDER BY e.employee_id
+   FOR UPDATE;

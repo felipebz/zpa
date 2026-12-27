@@ -1,2 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/domain_check.html
-SELECT DOMAIN_CHECK (dgreater, 1) one_expr;
+CREATE DOMAIN dgreater AS (
+  c1 AS NUMBER, c2 AS NUMBER
+)
+  CHECK (c1 > c2);

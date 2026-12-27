@@ -23,7 +23,7 @@ ATTRIBUTES
     CLASSIFICATION description VALUE 'Quarter End Date',
   quarter_of_year
     CLASSIFICATION caption VALUE 'QUARTER_OF_YEAR'
-    CLASSIFICATION description VALUE 'Quarter of Year',    
+    CLASSIFICATION description VALUE 'Quarter of Year',
   month_id
     CLASSIFICATION caption VALUE 'MONTH_ID'
     CLASSIFICATION description VALUE 'MONTH ID',

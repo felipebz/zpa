@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/REVOKE.html
-REVOKE dw_manager 
+REVOKE dw_manager
     FROM sh;

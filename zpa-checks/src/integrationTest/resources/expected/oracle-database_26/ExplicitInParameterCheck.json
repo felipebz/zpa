@@ -15,7 +15,7 @@
   "lnpls/CREATE-TYPE-statement-1.sql" : [ 4, 8 ],
   "lnpls/CREATE-TYPE-statement-15.sql" : [ 11, 11 ],
   "lnpls/CREATE-TYPE-statement-16.sql" : [ 4, 4 ],
-  "lnpls/DEPRECATE-pragma-8.sql" : [ 3, 3, 3, 5, 5 ],
+  "lnpls/DEPRECATE-pragma-5.sql" : [ 3, 3, 3, 5, 5 ],
   "lnpls/SQL_MACRO-clause-1.sql" : [ 2 ],
   "lnpls/SQL_MACRO-clause-16.sql" : [ 2 ],
   "lnpls/SQL_MACRO-clause-19.sql" : [ 2, 2 ],
@@ -135,10 +135,10 @@
   "sqlrf/CALL-4.sql" : [ 2 ],
   "sqlrf/CREATE-OPERATOR-0.sql" : [ 2, 2 ],
   "sqlrf/CURSOR-Expressions-1.sql" : [ 2, 2 ],
-  "sqlrf/SELECT-17.sql" : [ 2 ],
-  "sqlrf/SELECT-20.sql" : [ 2, 3, 4 ],
-  "sqlrf/SELECT-21.sql" : [ 2 ],
-  "sqlrf/SELECT-23.sql" : [ 3 ],
+  "sqlrf/SELECT-18.sql" : [ 2 ],
+  "sqlrf/SELECT-21.sql" : [ 2, 3, 4 ],
+  "sqlrf/SELECT-22.sql" : [ 2 ],
+  "sqlrf/SELECT-24.sql" : [ 3 ],
   "sqlrf/Using-Extensible-Indexing-1.sql" : [ 12, 12, 12, 13, 14, 15, 16, 17, 17, 18, 18, 19, 19, 19, 20, 21, 21, 21, 22, 22, 23, 24, 24, 25, 25, 25, 26, 26, 27, 28, 30, 41, 41, 41, 55, 55, 65, 65, 74, 74, 75, 75, 86, 86, 86, 87, 98, 98, 98, 99, 99, 109, 110, 110, 111, 111, 111, 112, 112, 174, 175, 202 ],
   "sqlrf/Using-Extensible-Indexing-2.sql" : [ 3, 3, 3 ]
 }

@@ -1,3 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Arithmetic-Operators.html
-UPDATE employees
-  SET salary = salary * 1.1;
+SELECT hire_date
+  FROM employees
+  WHERE SYSDATE - hire_date > 365
+  ORDER BY hire_date;

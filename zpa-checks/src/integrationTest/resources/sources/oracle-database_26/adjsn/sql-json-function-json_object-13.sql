@@ -1,5 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/sql-json-function-json_object.html
-SELECT JSON {'city'     : city,
-             'province' : state_province ABSENT ON NULL} 
-  FROM hr.locations
-  WHERE city LIKE 'S%';
+CREATE TABLE po_ship
+  AS SELECT json_value(data, '$.ShippingInstructions'
+                       RETURNING shipping_t)
+  shipping
+  FROM j_purchaseorder;
+DESCRIBE po_ship;

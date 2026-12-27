@@ -1,4 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT avgsal
-   FROM (SELECT AVG(salary) AS avgsal FROM employees GROUP BY job_id)
-   FOR UPDATE;
+SELECT employee_id FROM (SELECT employee_id+1 AS employee_id FROM employees)
+   FOR UPDATE OF employee_id;

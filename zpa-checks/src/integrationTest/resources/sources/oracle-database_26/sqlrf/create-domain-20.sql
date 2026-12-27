@@ -25,9 +25,9 @@ CREATE DOMAIN w2_form AS JSON VALIDATE USING '{
     "description": "withheld of social security tax"
   }
  },
- "required": [ 
-   "social_security_number", 
-   "wages", 
+ "required": [
+   "social_security_number",
+   "wages",
    "Federal Income Tax Withheld"
   ]
  }';

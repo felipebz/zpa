@@ -1,4 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED (1);
-SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED(4);
-SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED (1);
+SELECT * FROM sales PARTITION (sales_q2_2000) s
+   WHERE s.amount_sold > 1500
+   ORDER BY cust_id, time_id, channel_id;

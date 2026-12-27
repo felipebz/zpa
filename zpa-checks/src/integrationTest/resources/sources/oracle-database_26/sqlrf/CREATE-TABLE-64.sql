@@ -1,19 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLE.html
-CREATE TYPE address_t AS OBJECT
-  ( hno    NUMBER,
-    street VARCHAR2(40),
-    city   VARCHAR2(20),
-    zip    VARCHAR2(5),
-    phone  VARCHAR2(10) );
+CREATE TYPE employees_typ AS OBJECT
+   (e_no NUMBER, e_address CHAR(30));
 /
-CREATE TYPE person AS OBJECT
-  ( name        VARCHAR2(40),
-    dateofbirth DATE,
-    homeaddress address_t,
-    manager     REF person );
-/
-CREATE TABLE persons OF person
-  ( homeaddress NOT NULL,
-      UNIQUE (homeaddress.phone),
-      CHECK (homeaddress.zip IS NOT NULL),
-      CHECK (homeaddress.city <> 'San Francisco') );
+CREATE TABLE employees_obj_t OF employees_typ (e_no PRIMARY KEY)
+   OBJECT IDENTIFIER IS PRIMARY KEY;

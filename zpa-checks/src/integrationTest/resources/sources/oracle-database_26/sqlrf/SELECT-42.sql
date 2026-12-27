@@ -1,4 +1,11 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT * FROM sales PARTITION (sales_q2_2000) s
-   WHERE s.amount_sold > 1500
-   ORDER BY cust_id, time_id, channel_id;
+SELECT a.department_id "Department",
+   a.num_emp/b.total_count "%_Employees",
+   a.sal_sum/b.total_sal "%_Salary"
+FROM
+(SELECT department_id, COUNT(*) num_emp, SUM(salary) sal_sum
+   FROM employees
+   GROUP BY department_id) a,
+(SELECT COUNT(*) total_count, SUM(salary) total_sal
+   FROM employees) b
+ORDER BY a.department_id;

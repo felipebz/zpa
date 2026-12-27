@@ -1,7 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-domain.html
 CREATE DOMAIN day_of_week AS CHAR(3 CHAR)
    CONSTRAINT day_of_week_c
-     CHECK (day_of_week IN ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'))   
+     CHECK (day_of_week IN ('MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'))
    INITIALLY DEFERRED
    ORDER CASE day_of_week
       WHEN 'MON' THEN 0

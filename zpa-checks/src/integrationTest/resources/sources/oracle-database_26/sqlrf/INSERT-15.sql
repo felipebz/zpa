@@ -1,5 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html
-INSERT INTO persons VALUES (person_t('Bob', 1234));
-INSERT INTO persons VALUES (employee_t('Joe', 32456, 12, 100000));
-INSERT INTO persons VALUES (
-   part_time_emp_t('Tim', 5678, 13, 1000, 20));
+INSERT INTO employees
+      (employee_id, last_name, email, hire_date, job_id, salary)
+   VALUES
+   (employees_seq.nextval, 'Doe', 'john.doe@example.com',
+       SYSDATE, 'SH_CLERK', 2400)
+   RETURNING salary*12, job_id INTO :bnd1, :bnd2;

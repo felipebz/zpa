@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/graph_table-operator.html
-CREATE PROPERTY GRAPH students_graph
+CREATE PROPERTY GRAPH IF NOT EXISTS students_graph
   VERTEX TABLES (
     persons KEY (person_id)
       LABEL person

@@ -5,4 +5,4 @@ SELECT order_id,
        DOMAIN_DISPLAY(currency_code, amount) domain_cols_wrong_order,
        DOMAIN_DISPLAY(order_id, product_id) nondomain_cols,
        DOMAIN_DISPLAY(amount) domain_cols_subset
-  FROM order_items;
+  FROM pre_order;

@@ -3,16 +3,16 @@ CREATE OR REPLACE TYPE position_im AUTHID CURRENT_USER AS OBJECT
 (
   curnum  NUMBER,
   howmany NUMBER,
-  lower_bound NUMBER,  
-  upper_bound NUMBER,  
+  lower_bound NUMBER,
+  upper_bound NUMBER,
 /* lower_bound and upper_bound are used for the
 index-based functional implementation */
-  STATIC FUNCTION ODCIGETINTERFACES(ifclist OUT SYS.ODCIOBJECTLIST) RETURN NUMBER, 
-  STATIC FUNCTION ODCIINDEXCREATE 
+  STATIC FUNCTION ODCIGETINTERFACES(ifclist OUT SYS.ODCIOBJECTLIST) RETURN NUMBER,
+  STATIC FUNCTION ODCIINDEXCREATE
     (ia SYS.ODCIINDEXINFO, parms VARCHAR2, env SYS.ODCIEnv) RETURN NUMBER,
   STATIC FUNCTION ODCIINDEXTRUNCATE (ia SYS.ODCIINDEXINFO,
                                      env SYS.ODCIEnv) RETURN NUMBER,
-  STATIC FUNCTION ODCIINDEXDROP(ia SYS.ODCIINDEXINFO, 
+  STATIC FUNCTION ODCIINDEXDROP(ia SYS.ODCIINDEXINFO,
                                 env SYS.ODCIEnv) RETURN NUMBER,
   STATIC FUNCTION ODCIINDEXINSERT(ia SYS.ODCIINDEXINFO, rid ROWID,
                                   newval NUMBER, env SYS.ODCIEnv) RETURN NUMBER,
@@ -24,8 +24,8 @@ index-based functional implementation */
                                  op SYS.ODCIPREDINFO, qi SYS.ODCIQUERYINFO,
                                  strt NUMBER, stop NUMBER, lower_pos NUMBER,
                                  upper_pos NUMBER, env SYS.ODCIEnv) RETURN NUMBER,
-  MEMBER FUNCTION ODCIINDEXFETCH(SELF IN OUT position_im, nrows NUMBER, 
-                                 rids OUT SYS.ODCIRIDLIST, env SYS.ODCIEnv) 
+  MEMBER FUNCTION ODCIINDEXFETCH(SELF IN OUT position_im, nrows NUMBER,
+                                 rids OUT SYS.ODCIRIDLIST, env SYS.ODCIEnv)
                                  RETURN NUMBER,
   MEMBER FUNCTION ODCIINDEXCLOSE(env SYS.ODCIEnv) RETURN NUMBER
 );
@@ -47,7 +47,7 @@ IS
    stmt := 'Create Table ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME ||
            '_STORAGE_TAB' || '(col_val, base_rowid, constraint pk PRIMARY KEY ' ||
            '(col_val, base_rowid)) ORGANIZATION INDEX AS SELECT ' ||
-           ia.INDEXCOLS(1).COLNAME || ', ROWID FROM ' || 
+           ia.INDEXCOLS(1).COLNAME || ', ROWID FROM ' ||
            ia.INDEXCOLS(1).TABLESCHEMA || '.' || ia.INDEXCOLS(1).TABLENAME;
    EXECUTE IMMEDIATE stmt;
    RETURN ODCICONST.SUCCESS;
@@ -76,7 +76,7 @@ IS
    stmt VARCHAR2(2000);
   BEGIN
 /* Construct the SQL statement */
-   stmt := 'INSERT INTO ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME || 
+   stmt := 'INSERT INTO ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME ||
           '_STORAGE_TAB  VALUES (''' || newval || ''' , ''' || rid || ''' )';
 /* Execute the SQL statement */
    EXECUTE IMMEDIATE stmt;
@@ -89,18 +89,18 @@ IS
    stmt VARCHAR2(2000);
   BEGIN
 /* Construct the SQL statement */
-   stmt := 'DELETE FROM ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME || 
+   stmt := 'DELETE FROM ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME ||
           '_STORAGE_TAB WHERE col_val = ''' || oldval || ''' AND base_rowid = ''' || rid || '''';
 /* Execute the statement */
    EXECUTE IMMEDIATE stmt;
    RETURN ODCICONST.SUCCESS;
   END;
   STATIC FUNCTION ODCIINDEXUPDATE(ia SYS.ODCIINDEXINFO, rid ROWID, oldval NUMBER,
-                          newval NUMBER, env SYS.ODCIEnv) RETURN NUMBER IS 
+                          newval NUMBER, env SYS.ODCIEnv) RETURN NUMBER IS
    stmt VARCHAR2(2000);
   BEGIN
 /* Construct the SQL statement */
-   stmt := 'UPDATE ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME || 
+   stmt := 'UPDATE ' || ia.INDEXSCHEMA || '.' || ia.INDEXNAME ||
           '_STORAGE_TAB SET col_val = ''' || newval || ''' WHERE f2 = '''|| rid ||'''';
 /* Execute the statement */
    EXECUTE IMMEDIATE stmt;
@@ -125,12 +125,12 @@ IS
     The only predicates in which position operator can appear are
        op() = 1     OR
        op() = 0     OR
-       op() between 0 and 1 
+       op() between 0 and 1
 */
     IF (((strt != 1) AND (strt != 0)) OR
         ((stop != 1) AND (stop != 0)) OR
         ((strt = 1) AND (stop = 0))) THEN
-      RAISE_APPLICATION_ERROR(-20101, 
+      RAISE_APPLICATION_ERROR(-20101,
                               'incorrect predicate for position_between operator');
     END IF;
     IF (lower_pos > upper_pos) THEN
@@ -148,11 +148,11 @@ IS
                         'col_val DESC) WHERE rownum <= ' || lower_pos;
     EXECUTE IMMEDIATE upper_bound_stmt INTO upper_bound;
     IF (lower_pos != upper_pos) THEN
-      lower_bound_stmt := 'Select MIN(col_val) FROM (Select /*+ INDEX_DESC(' || 
+      lower_bound_stmt := 'Select MIN(col_val) FROM (Select /*+ INDEX_DESC(' ||
                           storage_tab_name || ') */ DISTINCT ' ||
                           'col_val FROM ' || storage_tab_name ||
                           ' WHERE col_val < ' || upper_bound || ' ORDER BY ' ||
-                          'col_val DESC) WHERE rownum <= ' || 
+                          'col_val DESC) WHERE rownum <= ' ||
                           (upper_pos - lower_pos);
       EXECUTE IMMEDIATE lower_bound_stmt INTO lower_bound;
     ELSE

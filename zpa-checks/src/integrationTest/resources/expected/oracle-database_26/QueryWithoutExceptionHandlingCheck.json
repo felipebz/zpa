@@ -1,5 +1,6 @@
 {
   "adjsn/adding-and-dropping-virtual-columns-json-fields-based-data-guide-information-0.sql" : [ 5 ],
+  "adjsn/using-sql-json-function-json_value-boolean-json-value-2.sql" : [ 6 ],
   "lnpls/CREATE-FUNCTION-statement-0.sql" : [ 6 ],
   "lnpls/CREATE-PACKAGE-BODY-statement-0.sql" : [ 11, 26, 50, 63 ],
   "lnpls/CREATE-TYPE-statement-13.sql" : [ 7 ],

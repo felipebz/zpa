@@ -1,26 +1,18 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLE.html
-CREATE TABLE dept_external (
-   deptno     NUMBER(6),
-   dname      VARCHAR2(20),
-   loc        VARCHAR2(25) 
-)
-ORGANIZATION EXTERNAL
-(TYPE oracle_loader
- DEFAULT DIRECTORY admin
- ACCESS PARAMETERS
- (
-  RECORDS DELIMITED BY newline
-  BADFILE 'ulcase1.bad'
-  DISCARDFILE 'ulcase1.dis'
-  LOGFILE 'ulcase1.log'
-  SKIP 20
-  FIELDS TERMINATED BY ","  OPTIONALLY ENCLOSED BY '"'
-  (
-   deptno     INTEGER EXTERNAL(6),
-   dname      CHAR(20),
-   loc        CHAR(25)
-  )
- )
- LOCATION ('ulcase1.ctl')
-)
-REJECT LIMIT UNLIMITED;
+CREATE TABLE print_media_new
+    ( product_id        NUMBER(6)
+    , ad_id             NUMBER(6)
+    , ad_composite      BLOB
+    , ad_sourcetext     CLOB
+    , ad_finaltext      CLOB
+    , ad_fltextn        NCLOB
+    , ad_textdocs_ntab  textdoc_tab
+    , ad_photo          BLOB
+    , ad_graphic        BFILE
+    , ad_header         adheader_typ
+    ) NESTED TABLE ad_textdocs_ntab STORE AS textdocs_nestedtab_new
+    LOB (ad_sourcetext, ad_finaltext) STORE AS
+      (TABLESPACE example
+       STORAGE (INITIAL 6144)
+       CHUNK 4000
+       NOCACHE LOGGING);

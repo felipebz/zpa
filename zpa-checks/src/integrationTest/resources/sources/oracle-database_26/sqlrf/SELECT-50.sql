@@ -1,8 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-UPDATE employees SET salary =      
-   (SELECT salary FROM employees
-   AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '2' MINUTE)
-   WHERE last_name = 'Chung')
-   WHERE last_name = 'Chung';
-SELECT salary FROM employees
-   WHERE last_name = 'Chung';
+SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED (1);
+SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED(4);
+SELECT COUNT(*) * 10 FROM orders SAMPLE(10) SEED (1);

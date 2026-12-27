@@ -1,11 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT a.department_id "Department",
-   a.num_emp/b.total_count "%_Employees",
-   a.sal_sum/b.total_sal "%_Salary"
-FROM
-(SELECT department_id, COUNT(*) num_emp, SUM(salary) sal_sum
+SELECT last_name, job_id, salary, department_id
    FROM employees
-   GROUP BY department_id) a,
-(SELECT COUNT(*) total_count, SUM(salary) total_sal
-   FROM employees) b
-ORDER BY a.department_id;
+   WHERE NOT (job_id = 'PU_CLERK' AND department_id = 30)
+   ORDER BY last_name;

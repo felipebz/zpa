@@ -1,2 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLE.html
-CREATE TABLE staging_table (col1 number, col2 varchar2(100)) FOR STAGING;
+CREATE TABLE department_snapshot AS
+  SELECT *, d.department_name AS display_name
+    FROM departments d;

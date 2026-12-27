@@ -11,7 +11,7 @@ DIMENSION BY
     HIERARCHIES (
       product_hier DEFAULT),
    geography_attr_dim                    -- An attribute dimension of store data
-    KEY state_province_id 
+    KEY state_province_id
     REFERENCES state_province_id HIERARCHIES (
       geography_hier DEFAULT)
    )

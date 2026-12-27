@@ -1,8 +1,9 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/value-expressions-graph_table.html
 SELECT *
 FROM GRAPH_TABLE ( students_graph
-       MATCH (u1 IS university) -[e]-{,3} (u2 IS university)
-       WHERE u1.name = 'ABC' AND u2.name = 'XYZ'
-       COLUMNS (JSON_ARRAYAGG(CASE WHEN e.subject IS NOT NULL THEN e.subject
-                              ELSE CAST(e.friendship_id AS VARCHAR(100)) END) AS path))
-ORDER BY path;
+       MATCH (p IS person) -[e IS friends]-{2,5} (friend IS person)
+       WHERE p.name = 'Alice' AND
+             COUNT(edge_id(e)) = COUNT(DISTINCT edge_id(e))
+       COLUMNS (LISTAGG(e.friendship_id, ', ') AS friendship_ids,
+                COUNT(edge_id(e)) AS path_length))
+ORDER BY path_length, friendship_ids;

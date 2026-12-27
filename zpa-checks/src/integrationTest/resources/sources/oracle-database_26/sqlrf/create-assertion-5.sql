@@ -7,7 +7,7 @@ CHECK (
     FROM hr.employees staff,
          hr.employees mgr
     WHERE staff.manager_id = mgr.employee_id
-    AND staff.manager_id IS NOT NULL 
+    AND staff.manager_id IS NOT NULL
   ) staff
   SATISFY (
     staff_salary < manager_salary

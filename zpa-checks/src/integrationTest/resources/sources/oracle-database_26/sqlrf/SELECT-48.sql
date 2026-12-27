@@ -1,4 +1,2 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT salary FROM employees
-   AS OF TIMESTAMP (SYSTIMESTAMP - INTERVAL '1' MINUTE)
-   WHERE last_name = 'Chung';
+SELECT COUNT(*) * 10 FROM orders SAMPLE (10);

@@ -5,6 +5,6 @@ SELECT json_object('id'          : employee_id,
                                                'phone' : phone_number),
                    'hireDate'    : hire_date,
                    'pay'         : salary
-                   RETURNING JSON) 
+                   RETURNING JSON)
   FROM hr.employees
   WHERE salary > 15000;

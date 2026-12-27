@@ -1,2 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT COUNT(*) * 10 FROM orders SAMPLE (10);
+SELECT d.*, d.*
+  FROM departments d
+  WHERE d.department_id = 10;

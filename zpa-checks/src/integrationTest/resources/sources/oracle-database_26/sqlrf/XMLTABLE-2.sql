@@ -4,7 +4,7 @@ SELECT warehouse_name warehouse,
    FROM warehouses,
    XMLTABLE('/Warehouse'
       PASSING warehouses.warehouse_spec
-      COLUMNS 
+      COLUMNS
          "Water" varchar2(6) PATH 'WaterAccess',
-         "Rail" varchar2(6) PATH 'RailAccess') 
+         "Rail" varchar2(6) PATH 'RailAccess')
       warehouse2;

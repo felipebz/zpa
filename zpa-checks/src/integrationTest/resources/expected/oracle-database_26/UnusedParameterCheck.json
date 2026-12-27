@@ -13,5 +13,5 @@
   "lnpls/subprogram-parameters-10.sql" : [ 3 ],
   "sqlrf/Using-Extensible-Indexing-1.sql" : [ 41, 41, 55, 65, 75, 87, 98, 99, 110, 110, 112, 175, 202 ],
   "sqlrf/Using-Extensible-Indexing-2.sql" : [ 3 ],
-  "sqlrf/create-property-graph-32.sql" : [ 8 ]
+  "sqlrf/create-property-graph-30.sql" : [ 8 ]
 }

@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/COMMIT.html
-COMMIT 
+COMMIT
     COMMENT 'In-doubt transaction Code 36, Call (415) 555-2637';

@@ -1,6 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-UPDATE table1 t_alias1 
-    SET column = 
-        (SELECT expr 
-            FROM table2 t_alias2 
-            WHERE t_alias1.column = t_alias2.column);
+INSERT INTO TABLE(SELECT h.people FROM hr_info h
+   WHERE h.department_id = 280)
+   VALUES ('Smith', 280, 1750);

@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CAST.html
-SELECT 
+SELECT
     CAST ( 'yes' AS BOOLEAN ),
     CAST ( true AS NUMBER ),
     CAST ( false AS VARCHAR2(10) );

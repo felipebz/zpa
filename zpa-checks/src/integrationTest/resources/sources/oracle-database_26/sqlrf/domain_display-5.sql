@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/domain_display.html
-CREATE TABLE order_items (
+CREATE TABLE pre_order (
   order_id      INTEGER,
   product_id    INTEGER,
   amount        NUMBER(10, 2),

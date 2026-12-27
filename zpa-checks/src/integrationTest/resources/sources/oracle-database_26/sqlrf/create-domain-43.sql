@@ -1,7 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-domain.html
 CREATE DOMAIN days_of_week AS
   ENUM (
-    Sunday     = Su  = 0,     
+    Sunday     = Su  = 0,
     Monday     = Mo,
     Tuesday    = Tu,
     Wednesday  = We,

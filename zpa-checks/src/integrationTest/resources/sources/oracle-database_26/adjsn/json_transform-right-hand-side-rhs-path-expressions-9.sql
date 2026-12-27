@@ -1,3 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/json_transform-right-hand-side-rhs-path-expressions.html
-SELECT json_transform('{"a":[ 1,2 ], b:[ {c:3}, {c:4} ]}',
-                      PREPEND '$.a' = PATH '$.b[*].c')
+SELECT json_transform('{travel:[ {"name":"Jack", "approval":[ 2023, 2024 ]},
+                                 {"name":"Jill", "approval":[ 2024 ]} ]}',
+                      SET '$var' = JSON('[ 2025,2026 ]'),
+                      APPEND '$.travel.approval' = PATH '$var[*]');

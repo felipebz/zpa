@@ -1,16 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT *
-FROM Ticker MATCH_RECOGNIZE (
-     PARTITION BY symbol
-     ORDER BY tstamp
-     MEASURES STRT.tstamp AS start_tstamp,
-              LAST(DOWN.tstamp) AS bottom_tstamp,
-              LAST(UP.tstamp) AS end_tstamp
-     ONE ROW PER MATCH
-     AFTER MATCH SKIP TO LAST UP
-     PATTERN (STRT DOWN+ UP+)
-     DEFINE
-        DOWN AS DOWN.price < PREV(DOWN.price),
-        UP AS UP.price > PREV(UP.price)
-     ) MR
-ORDER BY MR.symbol, MR.start_tstamp;
+SELECT LPAD(' ',2*(LEVEL-1)) || last_name org_chart,
+        employee_id, manager_id, job_id
+    FROM employees
+    WHERE job_id != 'FI_MGR'
+    START WITH job_id = 'AD_VP'
+    CONNECT BY PRIOR employee_id = manager_id;

@@ -1,7 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-XML-in-SQL-Statements.html
 INSERT INTO xwarehouses VALUES(   xmltype.createxml('<?xml version="1.0"?>
-   <who:Warehouse xmlns:who="http://www.example.com/xwarehouses.xsd" 
-   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" 
+   <who:Warehouse xmlns:who="http://www.example.com/xwarehouses.xsd"
+   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
    xsi:schemaLocation="http://www.example.com/xwarehouses.xsd
    http://www.example.com/xwarehouses.xsd">
       <WarehouseId>1</WarehouseId>

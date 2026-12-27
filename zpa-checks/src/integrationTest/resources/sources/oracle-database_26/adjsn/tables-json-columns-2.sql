@@ -22,7 +22,8 @@ INSERT INTO j_purchaseorder
       "LineItems"            :
         [{"ItemNumber" : 1,
           "Part"       : {"Description" : "One Magic Christmas",
-                          "UnitPrice"   : 19.95,
+                          "UnitPrice"   :
+19.95,
                           "UPCCode"     : 13131092899},
           "Quantity"   : 9.0},
          {"ItemNumber" : 2,

@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ALTER-DATABASE.html
-ALTER DATABASE 
+ALTER DATABASE
     RECOVER AUTOMATIC UNTIL TIME '2001-10-27:14:00:00';

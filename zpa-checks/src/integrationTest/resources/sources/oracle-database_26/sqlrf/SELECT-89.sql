@@ -1,5 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT department_id AS d_e_dept_id, e.last_name
-   FROM departments d FULL OUTER JOIN employees e
-   USING (department_id)
-   ORDER BY department_id, e.last_name;
+SELECT last_name, job_id, departments.department_id, department_name
+   FROM employees, departments
+   WHERE employees.department_id = departments.department_id
+   AND job_id = 'SA_MAN'
+   ORDER BY last_name;

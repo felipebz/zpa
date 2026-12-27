@@ -2,7 +2,7 @@
 CREATE ASSERTION employee_in_every_dept
 CHECK (
   ALL (
-    SELECT d.department_id 
+    SELECT d.department_id
     FROM departments d
   ) d
   SATISFY (

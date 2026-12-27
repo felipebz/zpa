@@ -1,5 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT employee_id, last_name
-  FROM employees
-  ORDER BY employee_id
-  OFFSET 5 ROWS FETCH NEXT 5 ROWS ONLY;
+SELECT last_name, department_id, salary
+   FROM employees
+   ORDER BY 2 ASC, 3 DESC, 1;

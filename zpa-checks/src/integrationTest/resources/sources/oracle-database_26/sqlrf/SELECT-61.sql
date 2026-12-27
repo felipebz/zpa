@@ -1,5 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT * 
-   FROM employees
-   WHERE job_id = 'PU_CLERK' 
-   ORDER BY salary DESC;
+SELECT last_name, employee_id, manager_id FROM employees
+   CONNECT BY employee_id = manager_id
+   ORDER BY last_name;

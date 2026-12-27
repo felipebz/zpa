@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLESPACE-SET.html
 CREATE TABLESPACE SET ts1
-  IN SHARDSPACE sgr1 
+  IN SHARDSPACE sgr1
   USING TEMPLATE
   ( DATAFILE SIZE 100m
     EXTENT MANAGEMENT LOCAL

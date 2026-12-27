@@ -1,7 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT e1.last_name||' works for '||e2.last_name 
-   "Employees and Their Managers"
-   FROM employees e1, employees e2 
-   WHERE e1.manager_id = e2.employee_id
-      AND e1.last_name LIKE 'R%'
-   ORDER BY e1.last_name;
+INSERT INTO (SELECT department_id, department_name, location_id
+   FROM departments WHERE location_id < 2000)
+   VALUES (9999, 'Entertainment', 2500);

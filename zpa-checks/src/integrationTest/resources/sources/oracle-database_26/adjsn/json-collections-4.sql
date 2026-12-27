@@ -1,7 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/json-collections.html
 CREATE JSON COLLECTION VIEW empview AS
   SELECT JSON {'_id'         : employee_id,
-               last_name,             
+               last_name,
                'contactInfo' : {email, phone_number},
                hire_date,
                salary}

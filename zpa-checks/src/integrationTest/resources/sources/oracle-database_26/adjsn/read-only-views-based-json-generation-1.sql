@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/read-only-views-based-json-generation.html
-CREATE VIEW department_view AS 
+CREATE VIEW department_view AS
   SELECT  dep.department_id id,
           JSON {'id'                : dep.department_id,
                 'departmentName'    : dep.department_name,
@@ -11,10 +11,10 @@ CREATE VIEW department_view AS
                 'employees'         : [ SELECT
                                           JSON {'id'    : emp.employee_id,
                                                 'name'  : emp.first_name || ' ' || emp.last_name,
-                                                'title' : (SELECT job_title 
-                                                             FROM jobs job 
+                                                'title' : (SELECT job_title
+                                                             FROM jobs job
                                                              WHERE job.job_id = emp.job_id)}
-                                          FROM employees emp 
+                                          FROM employees emp
                                           WHERE emp.department_id = dep.department_id ]} data
     FROM departments dep, locations loc
     WHERE dep.location_id = loc.location_id;

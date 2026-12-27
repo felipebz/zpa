@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/GRANT.html
-GRANT CREATE SESSION 
+GRANT CREATE SESSION
    TO hr;

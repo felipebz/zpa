@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/GROUPING.html
-SELECT 
+SELECT
     DECODE(GROUPING(department_name), 1, 'ALL DEPARTMENTS', department_name)
       AS department,
     DECODE(GROUPING(job_id), 1, 'All Jobs', job_id) AS job,

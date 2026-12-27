@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ALTER-DATABASE-LINK.html
-ALTER DATABASE LINK private_link 
+ALTER DATABASE LINK private_link
   CONNECT TO hr IDENTIFIED BY hr_new_password;
 ALTER PUBLIC DATABASE LINK public_link
   CONNECT TO scott IDENTIFIED BY scott_new_password;

@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-ATTRIBUTE-DIMENSION.html
 CREATE OR REPLACE ATTRIBUTE DIMENSION product_attr_dim
-USING product_dim 
+USING product_dim
 ATTRIBUTES
  (department_id,
   department_name,

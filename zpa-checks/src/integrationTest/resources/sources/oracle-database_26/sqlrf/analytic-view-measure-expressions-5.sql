@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/analytic-view-measure-expressions.html
-SELECT geography_hier.member_name AS "Region", 
-       units AS "Units", 
+SELECT geography_hier.member_name AS "Region",
+       units AS "Units",
        units_geog_rank_level AS "Rank"
   FROM ANALYTIC VIEW (
     USING sales_av HIERARCHIES (geography_hier)

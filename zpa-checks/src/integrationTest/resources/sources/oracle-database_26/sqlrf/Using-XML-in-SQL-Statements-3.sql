@@ -1,9 +1,9 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-XML-in-SQL-Statements.html
 begin
  dbms_xmlschema.registerSchema(
-  'http://www.example.com/xwarehouses.xsd',  
-  '<schema xmlns="http://www.w3.org/2001/XMLSchema" 
-       targetNamespace="http://www.example.com/xwarehouses.xsd" 
+  'http://www.example.com/xwarehouses.xsd',
+  '<schema xmlns="http://www.w3.org/2001/XMLSchema"
+       targetNamespace="http://www.example.com/xwarehouses.xsd"
        xmlns:who="http://www.example.com/xwarehouses.xsd"
        version="1.0">
 

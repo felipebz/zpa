@@ -5,6 +5,6 @@ SELECT *
   ORDER BY name;
 SELECT *
   FROM test
-  WHERE NLSSORT(name, 'NLS_SORT = XDanish') > 
+  WHERE NLSSORT(name, 'NLS_SORT = XDanish') >
         NLSSORT('Gaberd', 'NLS_SORT = XDanish')
   ORDER BY name;

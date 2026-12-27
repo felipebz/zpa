@@ -1,18 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/JSON_TABLE.html
-SELECT c.*
-FROM customer t,
-JSON_TABLE(t.json, '$' COLUMNS(
-id PATH '$.id',
-name PATH '$.name',
-phone PATH '$.phone',
-address PATH '$.address',
-NESTED PATH '$.orders[*]' COLUMNS(
-updated PATH '$.updated',
-status PATH '$.status',
-NESTED PATH '$.lineitems[*]' COLUMNS(
-description PATH '$.description',
-quantity NUMBER PATH '$.quantity',
-price NUMBER PATH '$.price'
-)
-)
-)) c;
+SELECT *
+FROM JSON_TABLE('[1,2,["a","b"]]', '$'
+COLUMNS (outer_value_0 NUMBER PATH '$[0]',
+         outer_value_1 NUMBER PATH '$[1]',
+         outer_value_2 VARCHAR2(20) FORMAT JSON PATH '$[2]'));

@@ -29,8 +29,8 @@ CREATE VIEW j_purchaseorder_detail_view
                                  PATH '$.ShippingInstructions.Phone[0].number',
                 NESTED PATH '$.LineItems[*]'
                   COLUMNS (
-                    itemno      NUMBER(38)         PATH '$.ItemNumber', 
-                    description VARCHAR2(256 CHAR) PATH '$.Part.Description', 
-                    upc_code    NUMBER             PATH '$.Part.UPCCode', 
-                    quantity    NUMBER(12,4)       PATH '$.Quantity', 
+                    itemno      NUMBER(38)         PATH '$.ItemNumber',
+                    description VARCHAR2(256 CHAR) PATH '$.Part.Description',
+                    upc_code    NUMBER             PATH '$.Part.UPCCode',
+                    quantity    NUMBER(12,4)       PATH '$.Quantity',
                     unitprice   NUMBER(14,2)       PATH '$.Part.UnitPrice'))) jt;

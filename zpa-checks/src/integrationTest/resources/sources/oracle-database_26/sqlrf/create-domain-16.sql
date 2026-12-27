@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-domain.html
-CREATE DOMAIN w2_form AS JSON 
-  CONSTRAINT CHECK (VALUE IS JSON VALIDATE USING '{ 
+CREATE DOMAIN w2_form AS JSON
+  CONSTRAINT CHECK (VALUE IS JSON VALIDATE USING '{
     "title": "W2_form",
     "type": "object",
     "properties": {
@@ -15,7 +15,7 @@ CREATE DOMAIN w2_form AS JSON
    },
    "social_security_wages": {
      "type": "number",
-     "description": "wages subject to social security tax" 
+     "description": "wages subject to social security tax"
    },
    "Federal Income Tax Withheld": {
      "type": "number",
@@ -27,9 +27,9 @@ CREATE DOMAIN w2_form AS JSON
    }
    },
    "required": [
-     "social_security_number", 
-     "wages", 
-     "Federal Income Tax Withheld" 
+     "social_security_number",
+     "wages",
+     "Federal Income Tax Withheld"
     ]
    }'
  );

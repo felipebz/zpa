@@ -1,17 +1,16 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
 WITH
-  org_chart (eid, emp_last, mgr_id, reportLevel, salary, job_id) AS
+  reports_to_101 (eid, emp_last, mgr_id, reportLevel) AS
   (
-    SELECT employee_id, last_name, manager_id, 0 reportLevel, salary, job_id
+    SELECT employee_id, last_name, manager_id, 0 reportLevel
     FROM employees
-    WHERE manager_id is null
+    WHERE employee_id = 101
   UNION ALL
-    SELECT e.employee_id, e.last_name, e.manager_id,
-           r.reportLevel+1 reportLevel, e.salary, e.job_id
-    FROM org_chart r, employees e
+    SELECT e.employee_id, e.last_name, e.manager_id, reportLevel+1
+    FROM reports_to_101 r, employees e
     WHERE r.eid = e.manager_id
   )
-  SEARCH DEPTH FIRST BY emp_last SET order1
-SELECT lpad(' ',2*reportLevel)||emp_last emp_name, eid, mgr_id, salary, job_id
-FROM org_chart
-ORDER BY order1;
+SELECT eid, emp_last, mgr_id, reportLevel
+FROM reports_to_101
+WHERE reportLevel <= 1
+ORDER BY reportLevel, eid;

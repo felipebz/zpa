@@ -1,9 +1,9 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CAST.html
 SELECT s.custno, s.name,
-       CAST(MULTISET(SELECT ca.street_address,   
-                            ca.postal_code, 
-                            ca.city, 
-                            ca.state_province, 
+       CAST(MULTISET(SELECT ca.street_address,
+                            ca.postal_code,
+                            ca.city,
+                            ca.state_province,
                             ca.country_id
                        FROM cust_address ca
                        WHERE s.custno = ca.custno)

@@ -1,4 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-UPDATE employees 
-    SET salary = salary * 1.1
-    WHERE employee_id IN (SELECT employee_id FROM job_history);
+SELECT ename, sal
+FROM emp
+ORDER BY sal DESC
+FETCH FIRST 3 ROWS ONLY
+FOR UPDATE SKIP LOCKED;

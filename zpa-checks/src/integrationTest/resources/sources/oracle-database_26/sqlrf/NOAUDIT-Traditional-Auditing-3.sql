@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/NOAUDIT-Traditional-Auditing.html
-NOAUDIT SELECT 
+NOAUDIT SELECT
    ON hr.employees;

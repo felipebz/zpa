@@ -1,2 +1,2 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/persistent-data-guide-information-part-json-search-index.html
-ALTER INDEX po_search_idx REBUILD PARAMETERS ('DATAGUIDE ON');
+EXEC DBMS_STATS.gather_index_stats(docuser, po_search_idx, NULL, 100);

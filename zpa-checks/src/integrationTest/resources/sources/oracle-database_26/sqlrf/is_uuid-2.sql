@@ -1,2 +1,8 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/is_uuid.html
-SELECT IS_UUID('{d20f8c3cde134b958d25eff3fbdb7e71}') FROM DUAL;
+SELECT IS_UUID(
+         RAW_TO_UUID(UUID(5, 'dns', 'www.example.com')),
+         5,
+         'dns',
+         'www.example.com'
+       )
+FROM DUAL;

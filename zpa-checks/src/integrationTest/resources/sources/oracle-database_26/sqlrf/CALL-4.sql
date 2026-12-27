@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CALL.html
-CREATE OR REPLACE FUNCTION ret_warehouse_typ(x warehouse_typ) 
+CREATE OR REPLACE FUNCTION ret_warehouse_typ(x warehouse_typ)
   RETURN warehouse_typ
   IS
     BEGIN

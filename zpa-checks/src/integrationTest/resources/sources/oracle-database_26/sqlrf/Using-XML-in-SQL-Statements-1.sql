@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Using-XML-in-SQL-Statements.html
-INSERT INTO xwarehouses VALUES 
+INSERT INTO xwarehouses VALUES
   (xmltype('<?xml version="1.0"?>
   <Warehouse>
     <WarehouseId>1</WarehouseId>

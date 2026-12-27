@@ -1,2 +1,2 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Data-Types.html
-CREATE TABLE my_vectors (id NUMBER, embedding VECTOR(768, INT8));
+SELECT * FROM example WHERE c1 OR c2;

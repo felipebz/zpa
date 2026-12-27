@@ -1,6 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-  SELECT ENAME, SAL, DNAME, LOC
-    FROM EMP, DEPT
-    WHERE EMP.DEPTNO = DEPT.DEPTNO
-    QUALIFY AVG(SAL) OVER (PARTITION BY LOC) > 2000
-    ORDER BY ENAME;
+SELECT department_id, last_name, salary
+   FROM employees x
+   WHERE salary > (SELECT AVG(salary)
+      FROM employees
+      WHERE x.department_id = department_id)
+   ORDER BY department_id;

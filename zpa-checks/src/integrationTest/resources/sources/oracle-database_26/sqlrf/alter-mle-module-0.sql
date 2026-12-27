@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/alter-mle-module.html
-ALTER MLE MODULE myMLEModule 
+ALTER MLE MODULE myMLEModule
 SET METADATA USING CLOB (
 SELECT JSON(
   '{

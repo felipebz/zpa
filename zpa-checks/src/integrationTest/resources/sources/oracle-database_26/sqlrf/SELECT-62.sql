@@ -1,4 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT last_name, department_id, salary
-   FROM employees
-   ORDER BY department_id ASC, salary DESC, last_name;
+SELECT last_name, employee_id, manager_id FROM employees
+   CONNECT BY PRIOR employee_id = manager_id
+   AND salary > commission_pct
+   ORDER BY last_name;

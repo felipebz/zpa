@@ -1,6 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-TABLE.html
-CREATE OR REPLACE TYPE salesrep_typ AS OBJECT
-  ( repId NUMBER,
-    repName VARCHAR2(64));
-
-CREATE TABLE salesreps OF salesrep_typ;
+CREATE TYPE department_typ AS OBJECT
+   ( d_name   VARCHAR2(100),
+     d_address VARCHAR2(200) );
+/

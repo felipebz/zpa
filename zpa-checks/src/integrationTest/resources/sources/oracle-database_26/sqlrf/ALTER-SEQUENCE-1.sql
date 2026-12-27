@@ -1,4 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/ALTER-SEQUENCE.html
-ALTER SEQUENCE customers_seq 
+ALTER SEQUENCE customers_seq
    CYCLE
    CACHE 5;

@@ -20,7 +20,7 @@
       "reason": "The line is DBA_TYPE_VERSIONS.TEXT query output from the documentation, not a statement; SQL*Plus reports an unknown command beginning with TYPE."
     }
   },
-  "lnpls/DEPRECATE-pragma-18.sql": {
+  "lnpls/DEPRECATE-pragma-10.sql": {
     "2": {
       "classification": "INVALID_SOURCE",
       "oracleError": "ORA-00900",
@@ -167,32 +167,11 @@
       "reason": "The certificate DN is written as a double-quoted identifier; Oracle requires a character literal after IDENTIFIED EXTERNALLY AS."
     }
   },
-  "sqlrf/JSON_TRANSFORM-1.sql": {
-    "2": {
-      "classification": "INVALID_SOURCE",
-      "oracleError": "ORA-00911",
-      "reason": "The WHERE clause is an elided placeholder (…), an invalid character."
-    }
-  },
-  "sqlrf/SELECT-87.sql": {
+  "sqlrf/SELECT-97.sql": {
     "7": {
       "classification": "INVALID_SOURCE",
       "oracleError": "ORA-00990",
       "reason": "Extracted output text \"Grant Zeuss\" follows the query and parses as an invalid GRANT."
-    }
-  },
-  "sqlrf/create-property-graph-16.sql": {
-    "2": {
-      "classification": "INVALID_SOURCE",
-      "oracleError": "ORA-14155",
-      "reason": "RENAME requires COLUMN, CONSTRAINT or a partition keyword; RENAME c TO c2 is rejected."
-    }
-  },
-  "sqlrf/create-property-graph-23.sql": {
-    "3": {
-      "classification": "INVALID_SOURCE",
-      "oracleError": "ORA-00911",
-      "reason": "The label names use typographic quotation marks instead of SQL double quotes; Oracle rejects the character after LABEL."
     }
   }
 }

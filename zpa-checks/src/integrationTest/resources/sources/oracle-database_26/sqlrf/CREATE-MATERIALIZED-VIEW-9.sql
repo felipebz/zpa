@@ -1,11 +1,11 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-MATERIALIZED-VIEW.html
-CREATE MATERIALIZED VIEW LOG ON inventories
-   WITH (quantity_on_hand);
-CREATE MATERIALIZED VIEW warranty_orders REFRESH FAST AS
-  SELECT order_id, line_item_id, product_id FROM order_items o
-    WHERE EXISTS
-    (SELECT * FROM inventories i WHERE o.product_id = i.product_id
-      AND i.quantity_on_hand IS NOT NULL)
-  UNION
-    SELECT order_id, line_item_id, product_id FROM order_items
-    WHERE quantity > 5;
+CREATE MATERIALIZED VIEW all_customers
+   PCTFREE 5 PCTUSED 60
+   TABLESPACE example
+   STORAGE (INITIAL 50K)
+   USING INDEX STORAGE (INITIAL 25K)
+   REFRESH START WITH ROUND(SYSDATE + 1) + 11/24
+   NEXT NEXT_DAY(TRUNC(SYSDATE), 'MONDAY') + 15/24
+   AS SELECT * FROM sh.customers@remote
+         UNION
+      SELECT * FROM sh.customers@local;

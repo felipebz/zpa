@@ -1,7 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT department_id, last_name, salary 
-   FROM employees x 
-   WHERE salary > (SELECT AVG(salary) 
-      FROM employees 
-      WHERE x.department_id = department_id) 
-   ORDER BY department_id;
+UPDATE TABLE(SELECT h.people FROM hr_info h
+   WHERE h.department_id = 280) p
+   SET p.salary = p.salary + 100;

@@ -1,4 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT deptno, ename FROM emp
-ORDER BY sal DESC
-FETCH FIRST 2 PARTITIONS BY deptno, 3 ROWS ONLY;
+SELECT LPAD(' ',2*(LEVEL-1)) || last_name org_chart,
+employee_id, manager_id, job_id
+    FROM employees
+    START WITH job_id = 'AD_PRES'
+    CONNECT BY PRIOR employee_id = manager_id AND LEVEL <= 2;

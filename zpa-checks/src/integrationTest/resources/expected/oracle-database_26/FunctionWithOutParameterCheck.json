@@ -7,5 +7,5 @@
   "lnpls/overview-polymorphic-table-functions-30.sql" : [ 4 ],
   "sqlrf/Using-Extensible-Indexing-1.sql" : [ 10, 23, 27, 28, 35, 109, 174, 175 ],
   "sqlrf/Using-Extensible-Indexing-2.sql" : [ 5 ],
-  "sqlrf/create-property-graph-32.sql" : [ 3, 8 ]
+  "sqlrf/create-property-graph-30.sql" : [ 3, 8 ]
 }

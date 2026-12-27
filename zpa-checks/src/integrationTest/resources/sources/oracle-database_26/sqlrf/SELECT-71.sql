@@ -1,8 +1,15 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT e.employee_id, e.salary, e.commission_pct
-   FROM employees e, departments d
-   WHERE job_id = 'SA_REP'
-   AND e.department_id = d.department_id
-   AND location_id = 2500
-   ORDER BY e.employee_id
-   FOR UPDATE;
+SELECT country, year, sale, csum
+   FROM
+   (SELECT country, year, SUM(sale) sale
+    FROM sales_view_ref
+    GROUP BY country, year
+   )
+   MODEL DIMENSION BY (country, year)
+         MEASURES (sale, 0 csum)
+         RULES (csum[any, any]=
+                  SUM(sale) OVER (PARTITION BY country
+                                  ORDER BY year
+                                  ROWS UNBOUNDED PRECEDING)
+                )
+   ORDER BY country, year;

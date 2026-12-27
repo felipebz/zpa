@@ -7,7 +7,7 @@ exec :person_id := 2;
 exec :first_name := 'Alice';
 exec :last_name := 'Jones';
 exec :title := 'Mrs';
-MERGE INTO people_target 
+MERGE INTO people_target
    ON (person_id = :person_id)
 WHEN MATCHED THEN UPDATE
 SET first_name = :first_name,

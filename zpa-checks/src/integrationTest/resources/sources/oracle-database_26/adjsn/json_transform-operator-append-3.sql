@@ -2,4 +2,4 @@
 SELECT json_transform('{"a": [ {"b": [ 1,2 ]},
                                {"b": [ 3,4 ]} ]}',
                       SET '$var' = json_array(5, 'cat'),
-                      APPEND '$.a[*].b' = PATH '$var[*]');
+                      APPEND '$.a[].b' = PATH '$var[]');

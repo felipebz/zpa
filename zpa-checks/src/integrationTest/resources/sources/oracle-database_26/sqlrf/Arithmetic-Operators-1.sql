@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Arithmetic-Operators.html
-SELECT hire_date 
+SELECT *
   FROM employees
-  WHERE SYSDATE - hire_date > 365
-  ORDER BY hire_date;
+  WHERE -salary < 0
+  ORDER BY employee_id;

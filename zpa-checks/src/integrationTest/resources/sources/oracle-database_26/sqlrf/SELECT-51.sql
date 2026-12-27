@@ -1,5 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT department_id, MIN(salary), MAX (salary)
-     FROM employees
-     GROUP BY department_id
-   ORDER BY department_id;
+SELECT salary FROM employees
+   WHERE last_name = 'Chung';
+UPDATE employees SET salary = 4000
+   WHERE last_name = 'Chung';
+SELECT salary FROM employees
+   WHERE last_name = 'Chung';

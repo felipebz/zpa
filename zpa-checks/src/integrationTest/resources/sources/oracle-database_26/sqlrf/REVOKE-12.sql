@@ -1,3 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/REVOKE.html
-REVOKE SELECT 
+REVOKE SELECT
     ON hr.departments_seq FROM oe;

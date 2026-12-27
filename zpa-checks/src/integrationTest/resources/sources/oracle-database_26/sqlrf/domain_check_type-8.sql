@@ -1,14 +1,16 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/domain_check_type.html
-CREATE TABLE order_items (
-  order_id      INTEGER,
-  product_id    INTEGER,
-  amount        NUMBER(10, 2),
-  currency_code CHAR(3 CHAR),
-  DOMAIN currency(amount, currency_code)
+CREATE DOMAIN day_of_week AS CHAR(3 CHAR);
+CREATE TABLE calendar_dates (
+  calendar_date    DATE,
+  day_of_week_abbr day_of_week
 );
-INSERT INTO order_items
-VALUES (1, 1,    9.99, 'USD'),
-       (2, 2, 1234.56, 'GBP'),
-       (3, 3, -999999, 'JPY'),
-       (4, 4, 3141592, 'XXX') ,
-       (5, 5, 2718281, '123');
+INSERT INTO calendar_dates
+VALUES(DATE'2023-05-01', 'MON'),
+      (DATE'2023-05-02', 'tue'),
+      (DATE'2023-05-05', 'fRI');
+SELECT day_of_week_abbr,
+       DOMAIN_CHECK_TYPE(day_of_week, day_of_week_abbr) domain_column,
+       DOMAIN_CHECK_TYPE(day_of_week, calendar_date) nondomain_column,
+       DOMAIN_CHECK_TYPE(day_of_week, CAST('MON' AS day_of_week)) domain_value,
+       DOMAIN_CHECK_TYPE(day_of_week, 'mon') nondomain_value
+  FROM calendar_dates;

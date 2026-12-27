@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/sql-json-function-json_arrayagg.html
-SELECT json_object('id'         VALUE mgr.employee_id, 
+SELECT json_object('id'         VALUE mgr.employee_id,
                    'manager'    VALUE (mgr.first_name || ' '|| mgr.last_name),
                    'numReports' VALUE count(rpt.employee_id),
                    'reports'    VALUE json_arrayagg(rpt.employee_id

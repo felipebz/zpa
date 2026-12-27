@@ -1,5 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html
-INSERT INTO employees@remote
-   VALUES (8002, 'Juan', 'Fernandez', 'juanf@example.com', NULL, 
-   TO_DATE('04-OCT-1992', 'DD-MON-YYYY'), 'SH_CLERK', 3000, 
-   NULL, 121, 20);
+INSERT INTO raises
+   SELECT employee_id, salary*1.1 FROM employees
+   WHERE commission_pct > .2
+   LOG ERRORS INTO errlog ('my_bad') REJECT LIMIT 10;
+SELECT ORA_ERR_MESG$, ORA_ERR_TAG$, emp_id, sal FROM errlog;

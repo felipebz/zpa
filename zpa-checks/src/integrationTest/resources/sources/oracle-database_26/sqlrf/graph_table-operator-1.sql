@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/graph_table-operator.html
-CREATE TABLE persons (
+CREATE TABLE IF NOT EXISTS persons (
      person_id NUMBER GENERATED ALWAYS AS IDENTITY (START WITH 1 INCREMENT
      BY 1),
      name VARCHAR2(10),

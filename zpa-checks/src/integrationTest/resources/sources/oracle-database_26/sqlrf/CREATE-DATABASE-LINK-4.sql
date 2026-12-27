@@ -4,5 +4,5 @@ INSERT INTO employees@local
    VALUES (999, 'Claus', 'sclaus@example.com', SYSDATE, 'SH_CLERK');
 UPDATE jobs@local SET min_salary = 3000
    WHERE job_id = 'SH_CLERK';
-DELETE FROM employees@local 
+DELETE FROM employees@local
    WHERE employee_id = 999;

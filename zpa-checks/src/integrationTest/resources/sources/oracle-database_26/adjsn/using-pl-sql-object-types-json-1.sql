@@ -6,8 +6,8 @@ DECLARE
   keys_string VARCHAR2(100);
 BEGIN
   ja := new JSON_ARRAY_T;
-  jo := JSON_OBJECT_T.parse('{"name":"Beda", 
-                              "jobTitle":"codmonki", 
+  jo := JSON_OBJECT_T.parse('{"name":"Beda",
+                              "jobTitle":"codmonki",
                               "projects":[ "json", "xml" ]}');
   keys := jo.get_keys;
   FOR i IN 1..keys.COUNT LOOP

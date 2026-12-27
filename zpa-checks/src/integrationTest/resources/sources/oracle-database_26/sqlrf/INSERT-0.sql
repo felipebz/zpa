@@ -1,3 +1,7 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html
-  INSERT INTO employees SET
-   employee_id = 210, last_name = 'Smith', email = 'ASMITH', hire_date = SYSDATE, job_id = 'AD_ASST';
+INSERT INTO departments
+  (department_id, department_name, manager_id, location_id)
+SELECT 300, *
+  FROM (SELECT department_name, manager_id, location_id
+          FROM departments
+         WHERE department_id = 10) d;

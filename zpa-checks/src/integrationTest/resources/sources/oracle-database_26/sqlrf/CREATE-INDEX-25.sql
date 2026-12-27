@@ -23,7 +23,7 @@ CREATE TABLE hash_products
  STORE IN (example);
 CREATE TABLE sales_quota
     ( product_id          NUMBER(6)
-    , customer_name       VARCHAR2(50)  
+    , customer_name       VARCHAR2(50)
     , order_qty           NUMBER(6)
   ,CONSTRAINT u_product_id UNIQUE(product_id)
  );

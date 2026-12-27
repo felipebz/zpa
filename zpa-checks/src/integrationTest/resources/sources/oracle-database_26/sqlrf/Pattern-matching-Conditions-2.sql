@@ -1,5 +1,5 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Pattern-matching-Conditions.html
-SELECT salary 
+SELECT salary
     FROM employees
     WHERE last_name LIKE 'R%'
     ORDER BY salary;

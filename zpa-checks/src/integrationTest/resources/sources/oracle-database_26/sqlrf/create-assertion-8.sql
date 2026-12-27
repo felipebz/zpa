@@ -12,7 +12,7 @@ CHECK (
       AND e.department_id IS NOT NULL
       AND NOT EXISTS (
         SELECT 'a criminal record'
-        FROM criminal_records cr   
+        FROM criminal_records cr
         WHERE cr.employee_id = e.employee_id
       )
     )

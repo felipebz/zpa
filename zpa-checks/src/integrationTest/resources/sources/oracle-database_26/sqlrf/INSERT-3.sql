@@ -1,5 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/INSERT.html
-  INSERT INTO job_history
-  BY NAME
-  SELECT employee_id, hire_date AS start_date, SYSDATE - 1 AS end_date, department_id, job_id FROM employees
-  WHERE employee_id = 206
+INSERT INTO employees SET
+ (employee_id = 210, last_name = 'Smith', email = 'ASMITH', hire_date = SYSDATE, job_id = 'AD_ASST'),
+ (employee_id = 211, last_name = 'Roddick', email = 'ARODDICK', hire_date = SYSDATE, job_id = 'IT_PROG');

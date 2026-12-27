@@ -1,3 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT * FROM orders
-   WHERE order_date < TO_DATE('2006-06-15', 'YYYY-MM-DD');
+SELECT department_id, *, department_name AS display_name
+  FROM departments
+  WHERE department_id = 10;

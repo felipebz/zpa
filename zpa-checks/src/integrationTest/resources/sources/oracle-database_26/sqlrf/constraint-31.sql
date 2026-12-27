@@ -9,5 +9,5 @@ CREATE TABLE promotions_var3
     , CONSTRAINT promo_id_u UNIQUE (promo_id, promo_cost)
          USING INDEX (CREATE UNIQUE INDEX promo_ix1
             ON promotions_var3 (promo_id, promo_cost))
-    , CONSTRAINT promo_id_u2 UNIQUE (promo_cost, promo_id) 
+    , CONSTRAINT promo_id_u2 UNIQUE (promo_cost, promo_id)
          USING INDEX promo_ix1);

@@ -1,4 +1,4 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/adjsn/json-data-type.html
-SELECT * 
-  FROM emp t
-  WHERE t.data.dept = 'SALES' ORDER BY t.data.name
+SELECT json_serialize(data PRETTY ORDERED)
+  FROM j_purchaseorder po
+  WHERE po.data.PONumber = 1600;

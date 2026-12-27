@@ -1,2 +1,3 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/create-property-graph.html
-ALTER TABLE t RENAME C TO C2;
+CREATE PROPERTY GRAPH "myGraph"
+     VERTEX TABLES ("myschema". "mytable" LABEL "person");

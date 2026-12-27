@@ -1,6 +1,2 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/CREATE-MATERIALIZED-VIEW.html
-CREATE MATERIALIZED VIEW foreign_customers
-   AS SELECT * FROM sh.customers@remote cu
-   WHERE EXISTS
-     (SELECT * FROM sh.countries@remote co
-      WHERE co.country_id = cu.country_id);
+CREATE MATERIALIZED VIEW mv1 AS SELECT * FROM hr.employees;

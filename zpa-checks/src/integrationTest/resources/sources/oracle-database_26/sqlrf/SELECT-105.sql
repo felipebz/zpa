@@ -1,6 +1,6 @@
 -- https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/SELECT.html
-SELECT LPAD(' ',2*(LEVEL-1)) || last_name org_chart, 
-        employee_id, manager_id, job_id
-    FROM employees
-    START WITH job_id = 'AD_VP' 
-    CONNECT BY PRIOR employee_id = manager_id;
+SELECT d.department_name, v.employee_id, v.last_name
+  FROM departments d OUTER APPLY (SELECT * FROM employees e
+                                  WHERE e.department_id = d.department_id) v
+  WHERE d.department_name IN ('Marketing', 'Operations', 'Public Relations')
+  ORDER by d.department_name, v.employee_id;
