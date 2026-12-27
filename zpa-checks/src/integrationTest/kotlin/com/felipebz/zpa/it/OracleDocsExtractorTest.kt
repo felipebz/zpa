@@ -9,6 +9,8 @@ import org.jsoup.Jsoup
 import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
 import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 class OracleDocsExtractorTest {
 
@@ -118,21 +120,124 @@ class OracleDocsExtractorTest {
         assertEquals(listOf("CREATE PACKAGE p IS END;"), seen)
     }
 
+    private val pageNames = mapOf(
+        "adjsn" to mapOf("json-page" to "json-page"),
+        "lnpls" to mapOf("block-page" to "block-page"),
+        "sqlrf" to mapOf("page-name" to "PAGE-NAME", "other-page" to "other_page"),
+    )
+
+    private fun docsExtractor() = OracleDocsExtractor(extractor(), pageNames)
+
+    private fun section(id: String, content: String) = """<section class="book-page" id="$id">$content</section>"""
+
+    private fun book(partNumber: String, vararg sections: String) = """
+        <!doctype html>
+        <html><body><main class="book-content">
+        ${sections.joinToString("\n")}
+        <footer class="book-footer">Some Title | Release 26 | $partNumber-42</footer>
+        </main></body></html>
+    """.trimIndent()
+
+    private val jsonBook = book("G44344", section("json-page", """<pre class="language-sql copy"><code>SELECT 1 FROM dual;</code></pre>"""))
+    private val blockBook = book("G43964", section("block-page", """<pre class="oac_no_warn">SELECT 2 FROM dual;</pre>"""))
+    private val sqlBook = book("G57157", section("page-name", """<pre class="copy"><code>SELECT 3 FROM dual;</code></pre>"""))
+
+    /** Runs the extraction over an output directory that already has a fixture, and returns the files it has afterwards. */
+    private fun extractArchive(vararg books: String, verify: (() -> Unit) -> Unit = { it() }): Map<String, String> {
+        val root = Files.createTempDirectory("zpa-docs-archive").toFile()
+        try {
+            val archive = root.resolve("docs.zip")
+            ZipOutputStream(archive.outputStream()).use { zip ->
+                books.forEachIndexed { index, html ->
+                    zip.putNextEntry(ZipEntry("Title ’$index.html"))
+                    zip.write(html.toByteArray())
+                }
+            }
+            val output = root.resolve("sources")
+            output.resolve("sqlrf").mkdirs()
+            output.resolve("sqlrf/OLD-0.sql").writeText("old")
+            verify { docsExtractor().extract(archive, output, root.resolve("audit")) }
+            return output.walk().filter { it.isFile }.associate { it.relativeTo(output).invariantSeparatorsPath to it.readText() }
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
     @Test
     fun keepsProvenanceForEveryBlockOfAPage() {
-        val html = """
-            <html><body>
-            <pre class="oac_no_warn">SELECT 1 FROM dual;</pre>
-            <p>text</p>
-            <pre class="codeblock"><code>CREATE NEWSYNTAX x;</code></pre>
-            </body></html>
-        """.trimIndent()
-        val results = OracleDocsExtractor().extractPage("sqlrf", "some/dir/sqlrf/PAGE-NAME.html", Jsoup.parse(html))
-        assertEquals(listOf(0, 1), results.map { it.blockIndex })
+        val html = book(
+            "G57157",
+            section("page-name", """
+                <pre class="oac_no_warn">SELECT 1 FROM dual;</pre>
+                <p>text</p>
+                <pre class="pre codeblock"><code>CREATE NEWSYNTAX x;</code></pre>
+            """),
+            section("other-page", """<pre class="copy"><code>SELECT 2 FROM dual;</code></pre>"""),
+        )
+        val results = docsExtractor().extractBook("sqlrf", Jsoup.parse(html))
+        assertEquals(listOf(0, 1, 0), results.map { it.blockIndex })
+        assertEquals(listOf("PAGE-NAME-0.sql", "PAGE-NAME-1.sql", "other_page-0.sql"), results.map { it.fixtureName })
         assertEquals("sqlrf/PAGE-NAME.html", results[0].page)
         assertEquals("https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/PAGE-NAME.html", results[1].url)
-        assertEquals("PAGE-NAME-0.sql", results[0].fixtureName)
         assertEquals("SELECT 1 FROM dual;", results[0].extraction.acceptedSql)
+        assertEquals("SELECT 2 FROM dual;", results[2].extraction.acceptedSql)
+    }
+
+    @Test
+    fun readsEachCodeBlockOnceAndSkipsDiagramDescriptions() {
+        val html = section("page-name", """
+            <pre class="copy"><code>SELECT 1 FROM dual;</code></pre>
+            <div class="image-description"><pre class="text copy"><code>SELECT 2 FROM dual;</code></pre></div>
+            <div class="image-description"><div><pre class="oac_no_warn">SELECT 3 FROM dual;</pre></div></div>
+            <pre class="pre codeblock"><code>SELECT <code class="codeph">4</code> FROM dual;</code></pre>
+            <pre class="highlight"><code>SELECT 5 FROM dual;</code></pre>
+            <pre class="language-sql runsqlbutton copy"><code>SELECT 6 FROM dual;</code></pre>
+        """)
+        val results = docsExtractor().extractBook("sqlrf", Jsoup.parse(html))
+        assertEquals(
+            listOf("SELECT 1 FROM dual;", "SELECT 4 FROM dual;", "SELECT 6 FROM dual;"),
+            results.map { it.extraction.acceptedSql })
+        assertEquals(listOf(0, 1, 2), results.map { it.blockIndex })
+    }
+
+    @Test
+    fun failsForACodeBlockInAPageWithoutAName() {
+        val withoutCode = section("copyright-information", "<p>text</p>")
+        assertTrue(docsExtractor().extractBook("sqlrf", Jsoup.parse(withoutCode)).isEmpty())
+
+        val withCode = section("new-page", """<pre class="copy"><code>SELECT 1 FROM dual;</code></pre>""")
+        val error = assertThrows(IllegalStateException::class.java) {
+            docsExtractor().extractBook("sqlrf", Jsoup.parse(withCode))
+        }
+        assertTrue(error.message!!.contains("new-page"))
+    }
+
+    @Test
+    fun findsTheBooksByThePartNumberOfTheirFooter() {
+        val url = "https://docs.oracle.com/en/database/oracle/oracle-database/26"
+        assertEquals(
+            mapOf(
+                "adjsn/json-page-0.sql" to "-- $url/adjsn/json-page.html\nSELECT 1 FROM dual;",
+                "lnpls/block-page-0.sql" to "-- $url/lnpls/block-page.html\nSELECT 2 FROM dual;",
+                "sqlrf/PAGE-NAME-0.sql" to "-- $url/sqlrf/PAGE-NAME.html\nSELECT 3 FROM dual;",
+            ),
+            extractArchive(sqlBook, book("G99999", section("page-name", "")), "<html></html>", jsonBook, blockBook))
+    }
+
+    @Test
+    fun keepsTheOutputWhenABookIsMissingEmptyOrRepeated() {
+        val emptyBook = book("G57157", section("page-name", "<p>text</p>"))
+        listOf(
+            arrayOf(jsonBook, blockBook) to "sqlrf",
+            arrayOf(jsonBook, blockBook, emptyBook) to "sqlrf",
+            arrayOf(jsonBook, blockBook, sqlBook, jsonBook) to "adjsn",
+        ).forEach { (books, culprit) ->
+            val output = extractArchive(*books) { extract ->
+                val error = assertThrows(IllegalStateException::class.java) { extract() }
+                assertTrue(error.message!!.contains(culprit), error.message)
+            }
+            assertEquals(mapOf("sqlrf/OLD-0.sql" to "old"), output)
+        }
     }
 
     private fun block(book: String, page: String, index: Int, extraction: BlockExtraction) =

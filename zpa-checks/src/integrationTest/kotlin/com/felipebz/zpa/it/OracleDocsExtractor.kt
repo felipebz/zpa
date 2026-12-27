@@ -5,6 +5,7 @@
 
 package com.felipebz.zpa.it
 
+import com.fasterxml.jackson.core.type.TypeReference
 import com.fasterxml.jackson.databind.ObjectMapper
 import com.fasterxml.jackson.databind.SerializationFeature
 import com.felipebz.zpa.api.PlSqlFile
@@ -16,6 +17,7 @@ import oracle.dbtools.parser.Lexer
 import oracle.dbtools.parser.plsql.SyntaxError
 import oracle.dbtools.raptor.newscriptrunner.ScriptParser
 import org.jsoup.Jsoup
+import org.jsoup.nodes.Document
 import org.jsoup.nodes.Element
 import java.io.File
 import java.nio.charset.StandardCharsets
@@ -198,43 +200,84 @@ internal class OracleDocsBlockExtractor(
     }
 }
 
-class OracleDocsExtractor internal constructor(private val blockExtractor: OracleDocsBlockExtractor) {
+private val BOOKS_BY_PART_NUMBER = mapOf(
+    "G44344" to "adjsn", // JSON Developer's Guide
+    "G43964" to "lnpls", // PL/SQL Language Reference
+    "G57157" to "sqlrf", // SQL Language Reference
+)
+
+private val BOOK_FOOTER = Regex("""<footer class="book-footer">[^<]*\b([A-Z]\d{5})-\d+\s*</footer>""")
+
+private const val PAGE_NAMES_RESOURCE = "/oracle-docs-pages.json"
+
+/** The book of [html], from the part number in its footer without the revision. */
+private fun oracleDocsBook(html: ByteArray): String? =
+    BOOK_FOOTER.find(html.toString(Charsets.ISO_8859_1))?.let { BOOKS_BY_PART_NUMBER[it.groupValues[1]] }
+
+/**
+ * Page names by book and section id. The archive only has the ids, in lower case, and the URLs of the documentation are
+ * case-sensitive. The names come from the toc.htm of each book on docs.oracle.com; an id is its page name in lower case
+ * with each run of other characters replaced by a hyphen.
+ */
+private fun loadPageNames(): Map<String, Map<String, String>> =
+    OracleDocsExtractor::class.java.getResourceAsStream(PAGE_NAMES_RESOURCE)!!.use {
+        ObjectMapper().readValue(it, object : TypeReference<Map<String, Map<String, String>>>() {})
+    }
+
+class OracleDocsExtractor internal constructor(
+    private val blockExtractor: OracleDocsBlockExtractor = OracleDocsBlockExtractor(),
+    private val pageNames: Map<String, Map<String, String>> = loadPageNames(),
+) {
 
     constructor() : this(OracleDocsBlockExtractor())
 
     fun extract() {
         // you need to get the file from https://docs.oracle.com/en/database/oracle/oracle-database/26/zip/oracle-database_26.zip
-        val results = ZipFile(System.getProperty("oracleDocs")).use { archive ->
-            archive.entries().asSequence()
-                .filter { !it.isDirectory }
-                .map { entry -> entry to entry.name.substringBeforeLast('/').substringAfterLast('/') }
-                .filter { (_, parent) -> parent in BOOKS_TO_EXTRACT }
-                .sortedBy { (entry, _) -> entry.name }
-                .flatMap { (entry, parent) ->
-                    archive.getInputStream(entry).use { stream ->
-                        extractPage(parent, entry.name, Jsoup.parse(stream, Charsets.UTF_8.name(), "")).asSequence()
-                    }
-                }
-                .toList()
-        }
-        writeFixtures(results, oracleDocsOutputDirectory())
-        val auditDir = oracleDocsAuditDirectory()
+        val outputDir = System.getProperty("oracleDocsOutput")?.let(::File) ?: oracleDocsOutputDirectory()
+        extract(File(System.getProperty("oracleDocs")), outputDir, oracleDocsAuditDirectory())
+    }
+
+    internal fun extract(archive: File, outputDir: File, auditDir: File) {
+        val results = extractBooks(archive)
+        writeFixtures(results, outputDir)
         writeAudit(results, auditDir)
         println(renderConsoleSummary(oracleDocsAuditSummary(results)))
     }
 
-    internal fun extractPage(book: String, entryName: String, page: org.jsoup.nodes.Document): List<BlockResult> {
-        val pagePath = "$book/${entryName.substringAfter("$book/")}"
-        return page.select("pre.oac_no_warn, pre.codeblock code").mapIndexed { index, element ->
-            BlockResult(
-                book,
-                pagePath,
-                index,
-                "https://docs.oracle.com/en/database/oracle/oracle-database/26/$pagePath",
-                blockExtractor.extract(oracleDocsCodeBlockText(element)),
-            )
+    private fun extractBooks(archive: File): List<BlockResult> = ZipFile(archive).use { zip ->
+        val books = sortedMapOf<String, ByteArray>()
+        zip.entries().asSequence().filter { it.name.endsWith(".html") }.forEach { entry ->
+            val html = zip.getInputStream(entry).use { it.readBytes() }
+            val book = oracleDocsBook(html) ?: return@forEach
+            check(books.put(book, html) == null) { "More than one file in $archive is the book $book" }
+        }
+        val missing = BOOKS_BY_PART_NUMBER.filterValues { it !in books }
+        check(missing.isEmpty()) { "Books not found in $archive by the part number of their footer: $missing" }
+
+        books.flatMap { (book, html) ->
+            val blocks = extractBook(book, Jsoup.parse(html.inputStream(), Charsets.UTF_8.name(), ""))
+            check(blocks.isNotEmpty()) { "No code block found in the book $book of $archive" }
+            blocks
         }
     }
+
+    internal fun extractBook(book: String, document: Document): List<BlockResult> =
+        document.select("section.book-page").flatMap { section ->
+            section.select("pre.oac_no_warn, pre.codeblock, pre.copy")
+                .filter { it.closest(".image-description") == null }
+                .mapIndexed { index, element ->
+                    val page = pageNames[book]?.get(section.id())
+                        ?: error("The page '${section.id()}' of the book $book has no name in $PAGE_NAMES_RESOURCE")
+                    val pagePath = "$book/$page.html"
+                    BlockResult(
+                        book,
+                        pagePath,
+                        index,
+                        "https://docs.oracle.com/en/database/oracle/oracle-database/26/$pagePath",
+                        blockExtractor.extract(oracleDocsCodeBlockText(element)),
+                    )
+                }
+        }
 
     internal fun writeFixtures(results: List<BlockResult>, outputDir: File) {
         if (outputDir.exists()) {
@@ -255,14 +298,6 @@ class OracleDocsExtractor internal constructor(private val blockExtractor: Oracl
         val mapper = ObjectMapper().enable(SerializationFeature.INDENT_OUTPUT)
         mapper.writeValue(auditDir.resolve("summary.json"), oracleDocsAuditSummary(results))
         mapper.writeValue(auditDir.resolve("candidates.json"), oracleDocsAuditCandidates(results))
-    }
-
-    private companion object {
-        val BOOKS_TO_EXTRACT = setOf(
-            "adjsn", // JSON Developer's Guide
-            "lnpls", // PL/SQL Language Reference
-            "sqlrf", // SQL Language Reference
-        )
     }
 }
 
