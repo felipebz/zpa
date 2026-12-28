@@ -1,19 +1,19 @@
 <p>
-Declarações de cursores podem ser separadas em duas partes: especificação e corpo. Ao declarar um
-cursor em uma especificação de pacote, a especificação do pacote deveria conter apenas a especificação
-do cursor e o corpo do cursor deve ser incluído no corpo do pacote.
+Em versões mais novas do Oracle Forms, um cursor declarado com corpo em uma especificação de pacote pode causar o erro
+de compilação "internal error [Unexpected fragile external reference.]". Declare ali apenas a especificação do cursor e
+mova a consulta para o corpo do pacote.
 </p>
 
 <p>
-Em versões mais novas do Oracle Forms, o uso de cursores declarados com corpo em especificação de pacote
-também causa o erro de compilação "internal error [Unexpected fragile external reference.]". 
+Esta regra só é executada quando os metadados do Oracle Forms são informados: a propriedade
+<code>sonar.zpa.forms.metadata</code> no SonarQube, ou a opção <code>--forms-metadata</code> do zpa-cli.
 </p>
 
 <!-- section: fix -->
 <h2>Exemplo de código não conforme</h2>
 
 <pre data-diff-id="1" data-diff-type="noncompliant">
-create or replace package pkg is
+package pkg is
   cursor cur is
     select dummy from dual;
 end;
@@ -22,14 +22,13 @@ end;
 <h2>Solução conforme</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
-create or replace package pkg is
+package pkg is
   type cur_type is record(dummy varchar2(1));
   cursor cur return cur_type;
 end;
-/
-create or replace package body pkg is
+
+package body pkg is
   cursor cur return cur_type is
     select dummy from dual;
 end;
-/
 </pre>

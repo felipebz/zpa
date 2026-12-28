@@ -1,19 +1,19 @@
 <p>
-Cursor declarations can be splitted in two parts: specification and body. When declaring a cursor 
-in a package specification, the package specification should contains only the cursor specification 
-and the cursor body should be added to the package body. 
+In newer versions of Oracle Forms, a cursor declared with its body in a package specification can cause the compilation
+error "internal error [Unexpected fragile external reference.]". Declare only the cursor specification there and move
+the query to the package body.
 </p>
 
 <p>
-In newer versions of Oracle Forms, the usage of cursors declared with body in a package specification 
-also causes the compilation error "internal error [Unexpected fragile external reference.]". 
+This rule runs only when Oracle Forms metadata is given: the <code>sonar.zpa.forms.metadata</code> property in
+SonarQube, or the <code>--forms-metadata</code> option of zpa-cli.
 </p>
 
 <!-- section: fix -->
 <h2>Noncompliant Code Example</h2>
 
 <pre data-diff-id="1" data-diff-type="noncompliant">
-create or replace package pkg is
+package pkg is
   cursor cur is
     select dummy from dual;
 end;
@@ -22,14 +22,13 @@ end;
 <h2>Compliant Solution</h2>
 
 <pre data-diff-id="1" data-diff-type="compliant">
-create or replace package pkg is
+package pkg is
   type cur_type is record(dummy varchar2(1));
   cursor cur return cur_type;
 end;
-/
-create or replace package body pkg is
+
+package body pkg is
   cursor cur return cur_type is
     select dummy from dual;
 end;
-/
 </pre>

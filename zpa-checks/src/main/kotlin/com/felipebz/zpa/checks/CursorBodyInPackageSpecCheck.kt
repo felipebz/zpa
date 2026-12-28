@@ -6,6 +6,7 @@
 package com.felipebz.zpa.checks
 
 import com.felipebz.flr.api.AstNode
+import com.felipebz.zpa.FormsMetadataAwareCheck
 import com.felipebz.zpa.api.DmlGrammar
 import com.felipebz.zpa.api.PlSqlGrammar
 import com.felipebz.zpa.api.annotations.*
@@ -13,7 +14,7 @@ import com.felipebz.zpa.api.annotations.*
 @Rule(priority = Priority.MAJOR, category = RuleCategory.DESIGN)
 @ConstantRemediation("10min")
 @RuleInfo(scope = RuleInfo.Scope.MAIN)
-public class CursorBodyInPackageSpecCheck : AbstractBaseCheck() {
+public class CursorBodyInPackageSpecCheck : AbstractBaseCheck(), FormsMetadataAwareCheck {
 
     override fun init() {
         subscribeTo(PlSqlGrammar.CREATE_PACKAGE)
